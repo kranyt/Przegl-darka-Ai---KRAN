@@ -1,0 +1,6 @@
+{
+  "providers": [
+    { "type": "bitmap", "file": "minecraft:font/rangi/admin.png", "ascent": 8, "height": 10, "chars": [""] },
+    { "type": "bitmap", "file": "minecraft:font/rangi/wlasciciel.png", "ascent": 8, "height": 10, "chars": [""] }
+  ]
+}
