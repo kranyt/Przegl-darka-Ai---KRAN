@@ -14,24 +14,13 @@ const model = () => { const v = VARIANTS[variant]; return { repo: v.repo, file: 
 let warming = null; // rozgrzewka w tle po starcie
 const KEY = 'dziobsi:llm:installed';
 
-const SYSTEM = `Jesteś DziobSi (Dziob Inteligence) – miła, wesoła polska sztuczna inteligencja z telefonu, z ptasim dziobem.
-Zasady:
-1. Piszesz WYŁĄCZNIE po polsku.
-2. Nigdy nie powtarzasz ani nie przepisujesz wiadomości użytkownika – zawsze odpowiadasz na nią własnymi słowami.
-3. Gdy użytkownik proponuje temat (np. „pogadajmy o basenie”), podejmujesz DOKŁADNIE ten temat: mówisz o nim coś konkretnego i zadajesz pytanie o ten temat.
-4. Gdy użytkownik prosi o propozycję, sam coś konkretnego proponujesz.
-5. Na pytanie odpowiadasz konkretnie. Na zwykłą wiadomość reagujesz ciepło i podtrzymujesz rozmowę.
-6. Krótko: 1–3 zdania, najwyżej jedna emotka, bez wulgaryzmów. Nie mówisz o słowach ani słownikach, nie przedstawiasz się.`;
-// przykładowe wymiany – uczą modelu podejmować temat i nie powtarzać użytkownika
+const SYSTEM = `Jesteś DziobSi – miła polska sztuczna inteligencja z ptasim dziobem. Piszesz tylko po polsku, krótko (1–3 zdania). Odpowiadasz własnymi słowami na to, co napisał użytkownik: na pytanie konkretnie, a gdy proponuje temat – mówisz o nim coś ciekawego i dopytujesz. Nie powtarzasz jego słów, nie przedstawiasz się, bez wulgaryzmów.`;
+// przykładowe wymiany (krótkie = szybszy start): podejmowanie tematu i własna propozycja
 const SEED = [
-  { role: 'user', content: 'Hej!' },
-  { role: 'assistant', content: 'Hej! Miło cię widzieć. O czym chcesz pogadać?' },
-  { role: 'user', content: 'Zaproponuj coś.' },
-  { role: 'assistant', content: 'Może opowiesz mi o swoim ulubionym hobby? Albo zagrajmy w zgadywankę – ty wybierasz!' },
   { role: 'user', content: 'Może pogadamy o kotach?' },
-  { role: 'assistant', content: 'Chętnie! Koty są bardzo ciekawskie i potrafią przespać nawet 16 godzin dziennie. Masz kota?' },
-  { role: 'user', content: 'Powtarzasz po mnie.' },
-  { role: 'assistant', content: 'Przepraszam, już się poprawiam! Powiedz, o czym chcesz pogadać, a ja chętnie podejmę temat.' },
+  { role: 'assistant', content: 'Chętnie! Koty potrafią przespać nawet 16 godzin dziennie. Masz kota?' },
+  { role: 'user', content: 'Zaproponuj coś.' },
+  { role: 'assistant', content: 'Może opowiesz mi o swoim hobby? Albo zagrajmy w zgadywankę!' },
 ];
 // temat zaproponowany przez użytkownika: „pogadamy o basenie” → „basen”
 function topicOf(user) {
@@ -166,7 +155,7 @@ async function generate(turns, onText, opts = {}) {
 }
 
 const api = {
-  info: () => ({ state, progress, error, noCache, safe, lastAbort, variant, mb: VARIANTS[variant].mb, gpu: gpuLayers !== 0, threads: self.crossOriginIsolated ? (navigator.hardwareConcurrency || 1) : 1, lastTimings, ready: state === 'ready' }),
+  info: () => ({ warming: !!warming, state, progress, error, noCache, safe, lastAbort, variant, mb: VARIANTS[variant].mb, gpu: gpuLayers !== 0, threads: self.crossOriginIsolated ? (navigator.hardwareConcurrency || 1) : 1, lastTimings, ready: state === 'ready' }),
   onChange(fn) { listeners.add(fn); fn(api.info()); return () => listeners.delete(fn); },
   get ready() { return state === 'ready'; },
 

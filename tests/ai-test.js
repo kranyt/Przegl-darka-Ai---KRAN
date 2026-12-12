@@ -26,7 +26,7 @@ const { chromium } = require('playwright');
     const s = Date.now();
     await p.fill('#input', q);
     await p.press('#input', 'Enter');
-    await p.waitForFunction(() => !document.querySelector('.typing') && !document.querySelector('#btnSend').disabled, null, { timeout: 300000 });
+    await p.waitForFunction(() => !document.querySelector('.typing') && !document.querySelector('#btnSend').classList.contains('stop'), null, { timeout: 300000 });
     const ans = await p.evaluate(() => { const m = [...document.querySelectorAll('.msg.bot')].pop(); return m ? m.innerText.replace(/Jeśli masz jeszcze[^\n]*\n*/, '').replace(/\n+/g, ' | ') : ''; });
     const err = await p.evaluate(() => window.__aiError || '');
     const tm = await p.evaluate(() => DziobLLM.info().lastTimings);

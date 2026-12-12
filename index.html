@@ -167,7 +167,7 @@
           <p class="serif about"><b>DziobSi</b> – Dziob Inteligence</p>
           <p class="muted">Samodzielne AI na telefon. 5 000 000 słów, tryb Code, działa bez internetu.
             Na wulgaryzmy nie odpowiada.</p>
-          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.0.0</b></div>
+          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.1.0</b></div>
         </div>
       </div>
     </section>
@@ -183,7 +183,7 @@
 
   <!-- okno: rozmiar obrazu -->
   <div id="sizeDialog" class="modal" hidden>
-    <div class="modal-card glass">
+    <div class="modal-card glass" id="sizeStep">
       <h3 class="serif">Ile kropek?</h3>
       <p class="muted">1 kropka = 1 piksel</p>
       <div class="size-opts">
@@ -197,6 +197,23 @@
         <button class="btn primary" id="btnCustomOk">Rysuj</button>
       </div>
       <button class="btn" id="btnSizeCancel">Anuluj</button>
+    </div>
+    <div class="modal-card glass" id="styleStep" hidden>
+      <h3 class="serif">Jak realistyczny?</h3>
+      <p class="muted" id="styleSizeInfo"></p>
+      <div class="size-opts">
+        <button class="btn size-opt" data-real="0.05"><b>✏️ Rysunek</b><small>płaskie kolory i kontury</small></button>
+        <button class="btn size-opt" data-real="1"><b>📷 Realistyczny</b><small>światło, cienie, mgiełka, ziarno</small></button>
+        <button class="btn size-opt" data-real="custom"><b>🎚️ Własny</b><small>sam ustaw poziom realizmu</small></button>
+      </div>
+      <div class="custom-real" id="customReal" hidden>
+        <span class="muted">Rysunek</span>
+        <input type="range" id="realRange" min="0" max="100" value="60">
+        <span class="muted">Realizm</span>
+        <b id="realVal">60%</b>
+        <button class="btn primary" id="btnRealOk">Rysuj</button>
+      </div>
+      <button class="btn" id="btnStyleBack">← Wstecz</button>
     </div>
   </div>
 

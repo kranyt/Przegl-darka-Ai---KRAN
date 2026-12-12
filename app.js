@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.0.0';
+  const APP_VERSION = '3.1.0';
   const FOOTER = 'Jeśli masz jeszcze jakieś zapytanie, pytaj – jestem otwarty na wszystko! 🐦';
   // komendy słownikowe – zawsze obsługuje je dokładny mózg słownikowy
   const TOOL = /^(rym\S* (do|na) |policz|oblicz|kt[oó]ra (jest )?godzina|jaka (jest )?data|ile (znasz|masz) s[lł][oó]w|pomoc$)/;
@@ -177,7 +177,7 @@
   async function send(text) {
     text = (text || '').trim();
     if (!text || busy) return;
-    busy = true; $('#btnSend').disabled = true;
+    busy = true; setSendMode(true);
     const hello = box.querySelector('.hello'); if (hello) hello.remove();
 
     // Wulgaryzmy: DziobSi nie odpowiada
@@ -185,28 +185,58 @@
       history.push({ role: 'user', text, blocked: true });
       store.set('history', history);
       addBubble('user', text, true);
-      busy = false; $('#btnSend').disabled = false;
+      busy = false; setSendMode(false);
       return;
     }
 
     history.push({ role: 'user', text });
     addBubble('user', text);
     const typing = addBubble('model', '');
-    typing.querySelector('.body').innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+    typing.querySelector('.body').innerHTML = '<span class="typing"><i></i><i></i><i></i></span> <span class="wait"></span>';
+    // licznik czasu w dymku (zanim pojawi się tekst) + przycisk ■ do przerwania czekania
+    const t0 = Date.now();
+    const tick = setInterval(() => {
+      const w = typing.querySelector('.wait'); if (!w) return;
+      const sec = Math.round((Date.now() - t0) / 1000);
+      const llm = window.DziobLLM, info = llm && llm.info();
+      if (!info || !info.ready || !store.get('useAI', true)) { w.textContent = ''; return; }
+      w.textContent = (info.warming ? '🧠 Mózg AI się przygotowuje… ' : '🧠 Myślę… ') + sec + ' s' + (sec >= 10 ? ' · ■ przerywa' : '');
+    }, 1000);
+    let cancel;
+    const cancelled = new Promise(r => { cancel = r; });
+    stopWaiting = () => cancel('stop');
+    const timeout = new Promise(r => setTimeout(() => r('timeout'), 150000));
 
     let reply;
     try {
       if (!Brain.ready) await brainReady;
-      reply = await think(text, typing);
+      const res = await Promise.race([think(text, typing), cancelled, timeout]);
+      if (res === 'stop' || res === 'timeout') {
+        lastSrc = 'basic';
+        reply = (res === 'timeout' ? 'Mózg AI myśli za długo, więc odpowiem szybciej: ' : '') + Brain.reply(text);
+      } else reply = res;
     } catch (e) {
       reply = 'Ups: ' + e.message;
     }
+    clearInterval(tick); stopWaiting = null;
     typing.remove();
     history.push({ role: 'model', text: reply, src: lastSrc });
     if (history.length > 200) history = history.slice(-200);
     store.set('history', history);
     addBubble('model', reply, false, lastSrc);
-    busy = false; $('#btnSend').disabled = false;
+    busy = false; setSendMode(false);
+  }
+
+  // przycisk: ↑ wyślij / ■ przerwij czekanie
+  let stopWaiting = null;
+  const SEND_SVG = '<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+  const STOP_SVG = '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>';
+  function setSendMode(waiting) {
+    const b = $('#btnSend');
+    b.disabled = false;
+    b.innerHTML = waiting ? STOP_SVG : SEND_SVG;
+    b.setAttribute('aria-label', waiting ? 'Przerwij' : 'Wyślij');
+    b.classList.toggle('stop', waiting);
   }
 
   box.addEventListener('click', e => {
@@ -216,7 +246,11 @@
   });
 
   const input = $('#input');
-  $('#chatForm').addEventListener('submit', e => { e.preventDefault(); const v = input.value; input.value = ''; autosize(); send(v); });
+  $('#chatForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if (busy) { if (stopWaiting) stopWaiting(); return; } // ■ – przerwij czekanie
+    const v = input.value; input.value = ''; autosize(); send(v);
+  });
   input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#chatForm').requestSubmit(); } });
   function autosize() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 140) + 'px'; }
   input.addEventListener('input', autosize);
@@ -290,27 +324,42 @@
   ['kot w nocy pod gwiazdami', 'zachód słońca nad morzem z łódką', 'dom w górach zimą', 'czerwone serce', 'rakieta w kosmosie', 'tęcza nad łąką z kwiatami']
     .forEach(q => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip glass'; b.textContent = q; b.onclick = () => { $('#paintPrompt').value = q; askSize(q); }; $('#paintChips').appendChild(b); });
 
+  let pendingSize = null;
   function askSize(prompt) {
     if (painting) return;
     pendingPrompt = (prompt || '').trim() || 'obraz';
-    $('#customSize').hidden = true;
+    $('#customSize').hidden = true; $('#customReal').hidden = true;
+    $('#sizeStep').hidden = false; $('#styleStep').hidden = true;
     $('#sizeDialog').hidden = false;
   }
-  document.querySelectorAll('.size-opt').forEach(b => b.addEventListener('click', () => {
+  // krok 2: jak realistyczny
+  function askStyle(w, h) {
+    pendingSize = [w, h];
+    $('#styleSizeInfo').textContent = `${w} × ${h} = ${(w * h).toLocaleString('pl-PL')} kropek`;
+    $('#sizeStep').hidden = true; $('#styleStep').hidden = false;
+  }
+  document.querySelectorAll('[data-size]').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.size === 'custom') { $('#customSize').hidden = false; $('#customW').focus(); return; }
     const [w, h] = b.dataset.size.split('x').map(Number);
-    $('#sizeDialog').hidden = true; paint(pendingPrompt, w, h);
+    askStyle(w, h);
   }));
   $('#btnCustomOk').addEventListener('click', () => {
     const w = Math.round(+$('#customW').value), h = Math.round(+$('#customH').value);
     if (!(w >= 8 && h >= 8 && w <= 2048 && h <= 2048)) { alert('Podaj rozmiar od 8 do 2048 kropek.'); return; }
-    $('#sizeDialog').hidden = true; paint(pendingPrompt, w, h);
+    askStyle(w, h);
   });
+  document.querySelectorAll('[data-real]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.real === 'custom') { $('#customReal').hidden = false; return; }
+    $('#sizeDialog').hidden = true; paint(pendingPrompt, pendingSize[0], pendingSize[1], +b.dataset.real);
+  }));
+  $('#realRange').addEventListener('input', () => { $('#realVal').textContent = $('#realRange').value + '%'; });
+  $('#btnRealOk').addEventListener('click', () => { $('#sizeDialog').hidden = true; paint(pendingPrompt, pendingSize[0], pendingSize[1], +$('#realRange').value / 100); });
+  $('#btnStyleBack').addEventListener('click', () => { $('#styleStep').hidden = true; $('#sizeStep').hidden = false; });
   $('#btnSizeCancel').addEventListener('click', () => { $('#sizeDialog').hidden = true; });
   $('#paintAsk').addEventListener('submit', e => { e.preventDefault(); $('#paintPrompt').blur(); askSize($('#paintPrompt').value); });
   $('#btnPaintAgain').addEventListener('click', () => askSize(lastImage ? lastImage.prompt : $('#paintPrompt').value));
 
-  async function paint(prompt, w, h) {
+  async function paint(prompt, w, h, realism = 0.5) {
     painting = true;
     $('#paintEmpty').hidden = true; $('#paintActions').hidden = true; $('#paintFound').textContent = '';
     $('#paintProgress').hidden = false;
@@ -322,7 +371,7 @@
     const img = dots ? null : pctx.createImageData(w, h);
     const fmtN = n => n.toLocaleString('pl-PL');
     const res = await DziobPaint.render({
-      prompt, w, h,
+      prompt, w, h, realism,
       onRows(data, r0, r1) {
         if (dots) {
           for (let y = r0; y < r1; y++) for (let x = 0; x < w; x++) {
@@ -345,7 +394,9 @@
     const fd = full.getContext('2d').createImageData(w, h); fd.data.set(res.data); full.getContext('2d').putImageData(fd, 0, 0);
     lastImage = { canvas: full, prompt, w, h };
     $('#paintInfo').textContent = `✅ Gotowe: ${fmtN(w * h)} kropek (${w} × ${h}) w ${(res.ms / 1000).toFixed(1)} s`;
-    $('#paintFound').textContent = res.known ? 'Rozpoznałem: ' + res.found.join(', ') : 'Nie rozpoznałem obiektów z opisu – narysowałem obraz abstrakcyjny. Spróbuj np. „kot”, „morze”, „góry”, „dom”, „noc”.';
+    const styleName = realism < 0.35 ? 'rysunek' : realism > 0.9 ? 'realistyczny' : `realizm ${Math.round(realism * 100)}%`;
+    $('#paintFound').textContent = (res.known ? 'Rozpoznałem: ' + res.found.join(', ') + ` · styl: ${styleName}.` : 'Nie rozpoznałem obiektów z opisu – narysowałem obraz abstrakcyjny. Spróbuj np. „kot”, „morze”, „góry”, „dom”, „noc”.') +
+      (res.unknown && res.unknown.length ? ` Tego jeszcze nie umiem narysować: ${res.unknown.join(', ')}.` : '');
     $('#paintActions').hidden = false;
     painting = false;
     return res;

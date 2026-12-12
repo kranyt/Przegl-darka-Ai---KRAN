@@ -3,7 +3,7 @@
 Aplikacja AI na telefon (PWA + APK) ze słownikiem **5 000 000 słów**.
 
 ## Wersja
-Aktualna wersja: **3.0.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
+Aktualna wersja: **3.1.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
 
 ## Co potrafi
 - **Obraz z kropek** (`paint.js`, zakładka Obraz, albo w czacie „narysuj …”) – opis zamieniany na scenę
@@ -11,6 +11,11 @@ Aktualna wersja: **3.0.0** (widoczna w aplikacji: ekran startowy i Ustawienia �
   kosmos, planeta, rakieta, ryby, tęcza, kwiaty, serce, samochód, bałwan + kolory) i rysowany kropka po kropce
   (1 kropka = 1 piksel), bez internetu i bez API. Rozmiar: 64×64, 1024×1024 albo własny (do 2048×2048).
   Widać postęp (ile kropek i ile procent); obraz powstaje w najwyżej 15 sekund. Zapis do PNG.
+  Po rozmiarze pytanie „Jak realistyczny?”: Rysunek (płaskie kolory, kontury), Realistyczny (światło, cienie,
+  mgiełka, ziarno, winieta) albo Własny (suwak). Rozumie liczebniki („trzy koty”), a także człowieka, zamek,
+  deszcz, burzę, wulkan, motyle, balon, gwiazdę, rzekę; czego nie umie – mówi wprost.
+- **Czat nie blokuje się**: w dymku licznik czasu („Mózg AI się przygotowuje… 12 s”), przycisk ■ przerywa
+  czekanie i odpowiada od razu; po 2,5 min bez odpowiedzi czat sam się odblokowuje.
 - **Mózg AI startuje sam** po otwarciu aplikacji (jeśli jest pobrany); wersja **Lekka** (~783 MB)
   dla telefonów, którym brakuje pamięci.
 - **Pamięć** (`memory.js`) – DziobSi zapamiętuje fakty o użytkowniku (imię, wiek, miasto, co lubi

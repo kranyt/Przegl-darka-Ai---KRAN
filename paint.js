@@ -54,7 +54,7 @@
     ['night', /noc|nocą|noca|gwiazd|księżyc|ksiezyc|ciemn/, 'noc'],
     ['sunset', /zach[oó]d|wsch[oó]d|wiecz[oó]r|świt|swit/, 'zachód słońca'],
     ['space', /kosmos|kosmicz|planet|rakiet|galakty|saturn/, 'kosmos'],
-    ['under', /pod wod|podwodn|ryb|akwarium|rafa|dno morza/, 'pod wodą'],
+    ['under', /pod wod|podwodn|ryb|akwarium|(?<!\p{L})rafa|dno morza/u, 'pod wodą'],
     ['sea', /morz|ocean|jezior|plaż|plaz|wod[aęy]|łód|lod[zź]|statek|żagl|zagl/, 'morze'],
     ['desert', /pustyn|piasek|wydm|kaktus/, 'pustynia'],
     ['snow', /śnieg|snieg|zim[aęyą]|bałwan|balwan|mróz|mroz/, 'zima'],
@@ -62,7 +62,7 @@
     ['mount', /gór|gor[aęy]|szczyt|alp|tatr/, 'góry'],
     ['trees', /drzew|las\b|lasy|lesie|choink|park|sosn|dąb|dab/, 'drzewa'],
     ['house', /dom|chat[aęy]|chatk|willa/, 'dom'],
-    ['flowers', /kwiat|łąk|lak[aię]|róż[aey]|tulipan|słonecznik|slonecznik/, 'kwiaty'],
+    ['flowers', /kwiat|łąk|łąc|lak[aię]|róż[aey]|tulipan|słonecznik|slonecznik/, 'kwiaty'],
     ['rainbow', /tęcz|tecz/, 'tęcza'],
     ['sun', /słońc|slonc|słoneczn|slonecz/, 'słońce'],
     ['moon', /księżyc|ksiezyc/, 'księżyc'],
@@ -77,6 +77,16 @@
     ['fish', /ryb/, 'ryba'],
     ['snowman', /bałwan|balwan/, 'bałwan'],
     ['bigflower', /\bkwiat\b|kwiatek|róża|roza|tulipan|słonecznik|slonecznik/, 'kwiat'],
+    ['person', /człowie|czlowie|ludzi|ludzik|chłop|chlop|dziewczyn|dzieck|dzieci|mama|mamę|tata|tatę|osob[aęy]|pan[iy]?\b|kobiet|mężczyzn|mezczyzn|królewn|ksi[eę]żniczk/, 'człowiek'],
+    ['castle', /zamek|zamku|zamki|pałac|palac|twierdz/, 'zamek'],
+    ['rain', /deszcz|pada\b|ulew|kałuż|kaluz|parasol/, 'deszcz'],
+    ['storm', /burz|piorun|błyskaw|blyskaw/, 'burza'],
+    ['volcano', /wulkan|lawa|lawy/, 'wulkan'],
+    ['butterfly', /motyl/, 'motyl'],
+    ['bigstar', /gwiazdk|gwiazda\b|gwiazdę|gwiazde/, 'gwiazda'],
+    ['balloon', /balon/, 'balon'],
+    ['river', /rzek|rzeczk|strumie|potok/, 'rzeka'],
+    ['cloudy', /chmur|pochmur/, 'chmury'],
     ['nocloud', /bezchmur|czyste niebo/, null],
   ];
 
@@ -94,9 +104,24 @@
     if (main) found.push('kolor');
     const time = f.space ? 'space' : f.under ? 'under' : f.night ? 'night' : f.sunset ? 'sunset' : 'day';
     const ground = f.space || f.under ? 'none' : f.sea || f.boat ? 'sea' : f.desert ? 'desert' : f.snow ? 'snow' : f.city ? 'city' : 'grass';
-    const subjects = ['cat', 'dog', 'bird', 'heart', 'car', 'boat', 'snowman', 'bigflower', 'house', 'rocket', 'planet', 'fish'].filter(k => f[k]);
+    const subjects = ['cat', 'dog', 'person', 'bird', 'heart', 'car', 'boat', 'snowman', 'bigflower', 'house', 'castle', 'volcano', 'rocket', 'planet', 'fish'].filter(k => f[k]);
+    // liczebniki: „trzy koty”, „2 domy”
+    const NUM = { dwa: 2, dwie: 2, dwóch: 2, dwoch: 2, trzy: 3, trzech: 3, cztery: 4, czterech: 4, pięć: 5, piec: 5, sześć: 6, szesc: 6 };
+    const count = {};
+    for (const m of t.matchAll(/(\d|dwa|dwie|dwóch|dwoch|trzy|trzech|cztery|czterech|pięć|piec|sześć|szesc)\s+(\p{L}+)/gu)) {
+      const n = Math.min(6, +m[1] || NUM[m[1]] || 1);
+      for (const [k, re] of RULES) if (re.test(' ' + m[2] + ' ') && subjects.concat(['trees', 'butterfly', 'balloon']).includes(k)) count[k] = n;
+    }
+    // słowa, których nie umiem narysować (żeby uczciwie o tym powiedzieć)
+    const STOP = /^(i|a|o|w|we|z|ze|na|nad|pod|przy|do|po|za|przed|obok|koło|kolo|oraz|albo|lub|jest|są|sa|mój|moj|moja|moje|twój|swój|który|która|które|bardzo|duży|duza|duża|duże|duzy|mały|mala|mała|małe|male|maly|piękny|piekny|piękna|piękne|ładny|ladny|ładna|ładne|wielki|wielka|wielkie|stary|stara|nowy|nowa|jasny|jasne|dużo|duzo|wiele|siedzi|siedzący|stoi|leży|lezy|lata|latają|pływa|plywa|biega|śpi|spi|gra|bawi|się|sie|mnie|mi|obraz|obrazek|rysunek|narysuj|namaluj|zdjęcie|scena|tło|tlo|kolorowy|kolorowe|kolorowa|realistyczny|realistyczne|ten|ta|to|tam|tu|tutaj|razem|dzień|dzien|rano|niebo|nieba|niebie|kropek|kropki|pikseli|piksele|jakiś|jakis|coś|cos|super|fajny|fajne|śliczny|sliczny|uroczy|słodki|slodki|wesoły|wesoly|smutny|ogromny|mini|ciemne|jasna|pełny|pelny|bez|od|dla|jak|czy|że|ze|mój|nim|nią|nich)$/u;
+    const unknown = [];
+    for (const wd of t.match(/\p{L}{3,}/gu) || []) {
+      if (STOP.test(wd) || NUM[wd]) continue;
+      if (RULES.some(([, re]) => re.test(' ' + wd + ' ')) || COLORS.some(([re]) => re.test(wd))) continue;
+      if (!unknown.includes(wd)) unknown.push(wd);
+    }
     const known = found.length > 0;
-    return { f, time, ground, subjects, main, sky, found, known };
+    return { f, time, ground, subjects, main, sky, found, known, count, unknown };
   }
 
   /* ---------- budowa sceny ---------- */
@@ -128,12 +153,23 @@
       S.trees.sort((a, b) => a.y - b.y);
     }
     // obiekty główne rozstawione na ziemi
-    const ground = P.subjects.filter(k => !['rocket', 'planet', 'fish', 'bird'].includes(k) || (k === 'bird' && P.subjects.length === 1));
+    const groundKinds = P.subjects.filter(k => !['rocket', 'planet', 'fish', 'bird', 'volcano'].includes(k) || (k === 'bird' && P.subjects.length === 1));
+    const ground = [];
+    for (const k of groundKinds) for (let j = 0; j < (P.count[k] || 1); j++) ground.push(k);
     ground.forEach((k, i) => {
       const n = ground.length;
       const x = n === 1 ? (k === 'house' && P.subjects.length > 1 ? 0.3 : 0.5) * asp : ((i + 0.5) / n) * asp;
-      S.shapes.push({ k, x, y: S.ground === 'none' ? 0.62 : S.horizon + 0.2, s: n === 1 ? 0.3 : Math.max(0.16, 0.3 - n * 0.03), color: i === 0 ? P.main : null });
+      const big = k === 'castle' ? 1.25 : 1;
+      S.shapes.push({ k, x, y: S.ground === 'none' ? 0.62 : S.horizon + 0.2 + (n > 3 ? (i % 2) * 0.05 : 0), s: (n === 1 ? 0.3 : Math.max(0.12, 0.3 - n * 0.035)) * big, color: groundKinds.indexOf(k) === 0 ? P.main : null });
     });
+    if (P.f.volcano) S.volcano = { x: 0.5 * asp, top: S.horizon - 0.32, base: S.horizon + 0.01, w: 0.42 };
+    if (P.f.butterfly) for (let i = 0; i < (P.count.butterfly || 2); i++) S.shapes.push({ k: 'butterfly', x: (0.15 + rnd() * 0.7) * asp, y: 0.3 + rnd() * 0.25, s: 0.05 + rnd() * 0.03, color: i === 0 ? P.main : null });
+    if (P.f.balloon) for (let i = 0; i < (P.count.balloon || 1); i++) S.shapes.push({ k: 'balloon', x: (0.2 + rnd() * 0.6) * asp, y: 0.18 + rnd() * 0.2, s: 0.12, color: i === 0 ? P.main : null });
+    if (P.f.bigstar) S.shapes.push({ k: 'bigstar', x: 0.5 * asp, y: S.ground === 'none' ? 0.5 : 0.3, s: S.ground === 'none' ? 0.35 : 0.15, color: P.main });
+    S.rain = P.f.rain || P.f.storm; S.storm = P.f.storm;
+    if (S.rain) { S.sun = false; S.clouds = true; S.dark = true; }
+    if (P.f.cloudy) S.clouds = true;
+    S.river = P.f.river && S.ground === 'grass';
     if (P.f.rocket) S.shapes.push({ k: 'rocket', x: 0.62 * asp, y: 0.5, s: 0.3, color: P.main });
     if (P.f.planet) S.planet = { x: 0.32 * asp, y: 0.42, r: 0.2, color: P.subjects[0] === 'planet' ? P.main : null };
     if (P.f.fish) for (let i = 0; i < 4; i++) S.shapes.push({ k: 'fish', x: (0.2 + rnd() * 0.6) * asp, y: 0.25 + rnd() * 0.5, s: 0.08 + rnd() * 0.1, color: i === 0 ? P.main : null, flip: rnd() < 0.5 });
@@ -173,6 +209,7 @@
       if (t < 0.5) { const k = t / 0.5; put(42 + 170 * k, 30 + 60 * k, 90 + 30 * k); }
       else { const k = (t - 0.5) / 0.5; put(212 + 40 * k, 90 + 110 * k, 120 - 20 * k); }
     } else if (S.plain) put(255 - 30 * v, 225 - 40 * v, 236 - 20 * v);
+    else if (S.dark) put(95 + 60 * t, 105 + 60 * t, 120 + 60 * t);
     else put(70 + 130 * t, 150 + 80 * t, 245 + 8 * t);
     if (S.P.sky) blend(S.P.sky[0], S.P.sky[1], S.P.sky[2], 0.5);
   }
@@ -207,8 +244,8 @@
     if (y > S.horizon - 0.02) return;
     const n = fbm(x * 2.4 + S.cloudOff, y * 6 + S.cloudOff);
     const c = smooth(0.58, 0.78, n) * smooth(S.horizon, S.horizon * 0.35, y);
-    const col = S.time === 'sunset' ? [255, 190, 170] : [255, 255, 255];
-    blend(col[0], col[1], col[2], c * 0.9);
+    const col = S.dark ? [120, 125, 135] : S.time === 'sunset' ? [255, 190, 170] : [255, 255, 255];
+    blend(col[0], col[1], col[2], (S.dark ? smooth(0.42, 0.65, n) : c) * 0.9);
   }
 
   function rainbow(S, x, y) {
@@ -321,9 +358,13 @@
         const k = night;
         const r = col[0] * k, g = col[1] * k, b = col[2] * k;
         // ogon
-        const tx = cx + s * 0.45 + Math.sin((gy - y) / s * 2.2) * s * 0.18;
-        const tail = box(x, y, Math.min(tx, cx + s * 0.4) - s * 0.06, gy - s * 0.95, Math.max(tx, cx + s * 0.4) + s * 0.06, gy - s * 0.1);
-        blend(r, g, b, cov(tail + (o.k === 'dog' ? s : 0)));
+        // ogon: wygięta kreska (kot – długi, pies – krótki)
+        const ty0 = o.k === 'cat' ? gy - s * 0.95 : gy - s * 0.7, ty1 = gy - s * 0.15;
+        if (y > ty0 && y < ty1) {
+          const k = (ty1 - y) / (ty1 - ty0);
+          const tx = cx + s * (0.38 + 0.12 * k) + Math.sin(k * 3.2) * s * 0.16;
+          blend(r, g, b, cov(Math.abs(x - tx) - s * (0.06 - 0.02 * k)));
+        }
         blend(r, g, b, cov(ellipse(x, y, cx, gy - s * 0.55, s * 0.42, s * 0.58)));          // tułów
         blend(r, g, b, cov(circle(x, y, cx, gy - s * 1.3, s * 0.36)));                         // głowa
         if (o.k === 'cat') {
@@ -439,6 +480,71 @@
         blend(100, 180, 240, cov(circle(x, y, cx, gy - s * 0.1, s * 0.08)));
         return;
       }
+      case 'person': {
+        if (Math.abs(x - cx) > s * 0.7 || y < gy - s * 1.9 || y > gy + 0.01) return;
+        const shirt = c || [70, 130, 220];
+        const skin = [240, 200, 165];
+        blend(50 * night, 50 * night, 70 * night, cov(box(x, y, cx - s * 0.17, gy - s * 0.65, cx - s * 0.05, gy)));            // nogi
+        blend(50 * night, 50 * night, 70 * night, cov(box(x, y, cx + s * 0.05, gy - s * 0.65, cx + s * 0.17, gy)));
+        blend(skin[0] * night, skin[1] * night, skin[2] * night, cov(box(x, y, cx - s * 0.42, gy - s * 1.25, cx - s * 0.3, gy - s * 0.75) - s * 0.03)); // ręce
+        blend(skin[0] * night, skin[1] * night, skin[2] * night, cov(box(x, y, cx + s * 0.3, gy - s * 1.25, cx + s * 0.42, gy - s * 0.75) - s * 0.03));
+        blend(shirt[0] * night, shirt[1] * night, shirt[2] * night, cov(box(x, y, cx - s * 0.3, gy - s * 1.3, cx + s * 0.3, gy - s * 0.6) - s * 0.05)); // tułów
+        blend(skin[0] * night, skin[1] * night, skin[2] * night, cov(circle(x, y, cx, gy - s * 1.55, s * 0.24)));              // głowa
+        blend(90 * night, 60 * night, 30 * night, cov(ellipse(x, y, cx, gy - s * 1.68, s * 0.25, s * 0.13)));                  // włosy
+        blend(30, 30, 35, cov(circle(x, y, cx - s * 0.08, gy - s * 1.56, s * 0.03)));
+        blend(30, 30, 35, cov(circle(x, y, cx + s * 0.08, gy - s * 1.56, s * 0.03)));
+        blend(200, 80, 80, cov(Math.abs(circle(x, y, cx, gy - s * 1.5, s * 0.1)) - s * 0.015) * (y > gy - s * 1.5 ? 1 : 0));
+        return;
+      }
+      case 'castle': {
+        const wdt = s * 1.4, x0 = cx - wdt / 2, x1 = cx + wdt / 2, top = gy - s * 0.9;
+        if (x < x0 - s * 0.3 || x > x1 + s * 0.3 || y < top - s * 0.9 || y > gy + 0.01) return;
+        const stone = c || [175, 170, 160];
+        const st = (k) => [stone[0] * k * night, stone[1] * k * night, stone[2] * k * night];
+        let col = st(1);
+        blend(col[0], col[1], col[2], cov(box(x, y, x0, top, x1, gy)));
+        for (let i = 0; i < 6; i++) { const bx = x0 + (i + 0.5) * wdt / 6; if (i % 2 === 0) blend(col[0], col[1], col[2], cov(box(x, y, bx - wdt / 24, top - s * 0.1, bx + wdt / 24, top))); }
+        col = st(0.85);
+        for (const tx of [x0, x1]) {
+          blend(col[0], col[1], col[2], cov(box(x, y, tx - s * 0.18, top - s * 0.45, tx + s * 0.18, gy)));
+          blend(140 * night, 40 * night, 50 * night, cov(tri(x, y, tx - s * 0.24, top - s * 0.44, tx, top - s * 0.85, tx + s * 0.24, top - s * 0.44)));
+        }
+        blend(70 * night, 50 * night, 35 * night, cov(Math.max(box(x, y, cx - s * 0.15, gy - s * 0.4, cx + s * 0.15, gy), -circle(x, y, cx, gy - s * 0.4, s * 0.15) > 0 ? -1 : box(x, y, cx - s * 0.15, gy - s * 0.4, cx + s * 0.15, gy))));
+        blend(70 * night, 50 * night, 35 * night, cov(circle(x, y, cx, gy - s * 0.4, s * 0.15)));
+        const win = S.time === 'night' ? [255, 215, 110] : [60, 60, 80];
+        for (const wx of [x0, x1]) blend(win[0], win[1], win[2], cov(box(x, y, wx - s * 0.05, top - s * 0.25, wx + s * 0.05, top - s * 0.1)));
+        return;
+      }
+      case 'butterfly': {
+        if (Math.abs(x - cx) > s * 1.2 || Math.abs(y - gy) > s * 1.2) return;
+        const col = c || [250, 140, 40];
+        for (const sd of [-1, 1]) {
+          blend(col[0], col[1], col[2], cov(ellipse(x, y, cx + sd * s * 0.5, gy - s * 0.25, s * 0.5, s * 0.42)));
+          blend(col[0] * 0.8, col[1] * 0.6, col[2] + 40, cov(ellipse(x, y, cx + sd * s * 0.38, gy + s * 0.35, s * 0.32, s * 0.3)));
+          blend(255, 255, 255, cov(circle(x, y, cx + sd * s * 0.55, gy - s * 0.3, s * 0.1)) * 0.8);
+        }
+        blend(40, 30, 30, cov(ellipse(x, y, cx, gy, s * 0.07, s * 0.55)));
+        return;
+      }
+      case 'balloon': {
+        if (Math.abs(x - cx) > s * 0.6 || y < gy - s * 0.7 || y > gy + s * 1.2) return;
+        const col = c || [230, 60, 70];
+        const sw = Math.sin((y - gy) * 40) * s * 0.03;
+        blend(80, 80, 90, cov(Math.abs(x - cx - sw) - s * 0.008) * (y > gy + s * 0.55 ? 1 : 0));
+        blend(col[0], col[1], col[2], cov(ellipse(x, y, cx, gy, s * 0.42, s * 0.55)));
+        blend(255, 255, 255, cov(ellipse(x, y, cx - s * 0.15, gy - s * 0.2, s * 0.08, s * 0.14)) * 0.6);
+        return;
+      }
+      case 'bigstar': {
+        if (Math.abs(x - cx) > s * 1.1 || Math.abs(y - gy) > s * 1.1) return;
+        const a = Math.atan2(y - gy, x - cx) + Math.PI / 2, r = Math.hypot(x - cx, y - gy);
+        const k = 0.5 + 0.5 * Math.cos(a * 5);
+        const edge = s * (0.45 + 0.55 * Math.pow(k, 2.2));
+        const col = c || [250, 205, 50];
+        blend(col[0], col[1], col[2], cov(r - edge));
+        blend(255, 250, 220, cov(r - edge) * smooth(edge, 0, r) * 0.4);
+        return;
+      }
       case 'fish': {
         if (Math.abs(x - cx) > s * 1.1 || Math.abs(y - gy) > s * 0.6) return;
         const dir = o.flip ? -1 : 1;
@@ -449,6 +555,54 @@
         blend(20, 20, 25, cov(circle(x, y, cx + dir * s * 0.3, gy - s * 0.06, s * 0.05)));
         return;
       }
+    }
+  }
+
+  function volcano(S, x, y) {
+    const V = S.volcano;
+    const half = V.w * (y - V.top) / (V.base - V.top);
+    if (y < V.top - 0.15 || y > V.base || Math.abs(x - V.x) > V.w) return;
+    if (y >= V.top && Math.abs(x - V.x) < half + 0.04) {
+      const d = Math.abs(x - V.x) - half - 0.04 * (1 - (y - V.top) / (V.base - V.top));
+      blend(95 - 30 * noise(x * 30, y * 30), 70, 60, cov(d));
+      const lava = Math.abs(x - V.x - Math.sin(y * 25) * 0.02) < 0.012 + (y - V.top) * 0.08 && y < V.top + 0.18;
+      if (lava) blend(255, 110 + 80 * noise(x * 50, y * 50), 20, 0.9);
+    }
+    const smoke = fbm(x * 6, y * 6 + 5) * smooth(V.top + 0.02, V.top - 0.15, y) * smooth(0.18, 0, Math.abs(x - V.x));
+    blend(120, 115, 115, smooth(0.25, 0.7, smoke) * 0.8);
+  }
+
+  function river(S, x, y) {
+    if (y < S.horizon) return;
+    const t = (y - S.horizon) / (1 - S.horizon);
+    const cxr = S.asp * (0.55 + 0.15 * Math.sin(t * 5 + S.cloudOff));
+    const wR = 0.01 + t * 0.12;
+    const d = Math.abs(x - cxr) - wR;
+    if (d > 0.01) return;
+    blend(70, 140, 210, cov(d));
+    blend(255, 255, 255, cov(d) * smooth(0.7, 0.95, noise(x * 40, y * 120)) * 0.4);
+  }
+
+  function rainFx(S, x, y, px, py, h) {
+    const sx = px - py * 0.25;
+    const col = Math.floor(sx / Math.max(1, h / 160));
+    const r = hash2(col, 41);
+    if (r < 0.75) return;
+    const len = 0.04, off = r * 7;
+    const ph = ((y + off * 0.3) % 0.12) / 0.12;
+    if (ph < len / 0.12) blend(200, 210, 230, 0.45);
+    if (S.storm) {
+      const lx = S.asp * 0.68 + Math.sin(y * 30) * 0.03 + Math.sin(y * 71) * 0.015;
+      if (y < S.horizon - 0.05 && y > 0.08) { const d = Math.abs(x - lx) - 0.004; blend(255, 255, 210, cov(d)); blend(255, 255, 220, Math.exp(-Math.abs(x - lx) * 40) * 0.25); }
+    }
+  }
+
+  function shadows(S, x, y) {
+    if (S.ground === 'none' || y < S.horizon) return;
+    for (const o of S.shapes) {
+      if (['vbird', 'butterfly', 'balloon', 'bigstar', 'rocket', 'fish'].includes(o.k)) continue;
+      const d = ellipse(x, y, o.x + o.s * 0.15, o.y, o.s * 0.65, o.s * 0.09);
+      if (d < 0.05) blend(0, 0, 0, smooth(o.s * 0.05, -o.s * 0.05, d) * (0.12 + 0.25 * REAL));
     }
   }
 
@@ -488,22 +642,61 @@
     if (S.clouds) clouds(S, x, y);
     if (S.planet) planet(S.planet, x, y);
     if (S.P.f.mount) mountains(S, x, y);
+    if (S.volcano) volcano(S, x, y);
     if (S.city) city(S, x, y);
     ground(S, x, y);
+    if (S.river) river(S, x, y);
     underwaterFloor(S, x, y);
     if (S.P.f.flowers) flowerField(S, x, y, px, py, starCell * 1.5);
+    shadows(S, x, y);
     for (const T of S.trees) tree(T, x, y, S);
     for (const o of S.shapes) drawShape(o, x, y, S);
+    if (S.rain) rainFx(S, x, y, px, py, h);
+    style(S, x, y, px, py, w, h);
+  }
+
+  /* ---------- styl: rysunek (płaskie kolory + kontury) … realizm (światło, mgiełka, ziarno, winieta) ---------- */
+  let REAL = 0.5;
+  function style(S, x, y, px, py, w, h) {
+    if (REAL > 0.35) {
+      const k = (REAL - 0.35) / 0.65;
+      if (S.horizon < 1.5) {                                   // mgiełka przy horyzoncie (perspektywa powietrzna)
+        const hz = Math.exp(-Math.abs(y - S.horizon) * 9) * 0.22 * k;
+        blend(200, 210, 225, S.time === 'night' ? hz * 0.4 : hz);
+      }
+      if (S.sun) { const d = Math.hypot(x - S.sunX, y - S.sunY); const g = Math.exp(-d * 2.5) * 0.12 * k; R += (255 - R) * g; G += (235 - G) * g; B += (190 - B) * g; }
+      const vx = px / w - 0.5, vy = py / h - 0.5, vig = 1 - (vx * vx + vy * vy) * 0.9 * k;  // winieta
+      const grain = (hash2(px + 9000, py - 9000) - 0.5) * 16 * k;                         // ziarno jak na zdjęciu
+      R = R * vig + grain; G = G * vig + grain; B = B * vig + grain;
+    } else {
+      const k = (0.35 - REAL) / 0.35, step = 255 / (4 + Math.round((1 - k) * 6));          // mniej kolorów = rysunek
+      R += (Math.round(R / step) * step - R) * k; G += (Math.round(G / step) * step - G) * k; B += (Math.round(B / step) * step - B) * k;
+    }
+  }
+  // kontury dla stylu rysunku (po narysowaniu wszystkich kropek)
+  function outline(data, w, h) {
+    const k = clamp((0.35 - REAL) / 0.35, 0, 1);
+    if (k <= 0) return;
+    const src = new Uint8ClampedArray(data);
+    const th = 40 + (1 - k) * 60;
+    const t = Math.max(1, Math.round(h / 400));
+    for (let y = 0; y < h - t; y++) for (let x = 0; x < w - t; x++) {
+      const i = (y * w + x) * 4, r = (y * w + x + t) * 4, b = ((y + t) * w + x) * 4;
+      const d = Math.abs(src[i] - src[r]) + Math.abs(src[i + 1] - src[r + 1]) + Math.abs(src[i + 2] - src[r + 2]) +
+                Math.abs(src[i] - src[b]) + Math.abs(src[i + 1] - src[b + 1]) + Math.abs(src[i + 2] - src[b + 2]);
+      if (d > th) { const m = 1 - 0.75 * k; data[i] = src[i] * m; data[i + 1] = src[i + 1] * m; data[i + 2] = src[i + 2] * m; }
+    }
   }
 
   /* ---------- rysowanie z postępem, najwyżej 15 s ---------- */
   async function render(opts) {
     const { prompt, w, h, onProgress, onRows } = opts;
+    REAL = opts.realism == null ? 0.5 : clamp(opts.realism, 0, 1);
     const LIMIT = 15000;
     const t0 = performance.now();
     const S = build(prompt, w, h);
     AA = 1.5 / h;
-    OCT = 4;
+    OCT = REAL < 0.35 ? 2 : 4;
     const data = new Uint8ClampedArray(w * h * 4);
     const total = w * h;
     const starCell = Math.max(1, Math.round(h / 110));
@@ -536,7 +729,8 @@
       onProgress && onProgress({ done: row * w, total, pct: Math.round(row / h * 100), ms: performance.now() - t0 });
       await new Promise(r => requestAnimationFrame ? requestAnimationFrame(() => r()) : setTimeout(r, 0));
     }
-    return { data, w, h, ms: performance.now() - t0, found: S.P.found, known: S.P.known, mode };
+    if (REAL < 0.35) { outline(data, w, h); onRows && onRows(data, 0, h); }
+    return { data, w, h, ms: performance.now() - t0, found: S.P.found, known: S.P.known, unknown: S.P.unknown, mode };
   }
 
   window.DziobPaint = { render, parse };
