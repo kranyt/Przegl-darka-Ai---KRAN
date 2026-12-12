@@ -120,7 +120,7 @@ async function generate(turns, onText, opts = {}) {
     messages = [{ role: 'system', content: system() + (mm.length ? '\n' + mm[0].content : '') }, ...SEED, ...turns];
   }
   const req = () => wllama.createChatCompletion({
-    messages, max_tokens: safe ? 56 : 72, temperature: opts.temperature || 0.6, top_p: 0.9, top_k: 40, min_p: 0.05,
+    messages, max_tokens: opts.short ? 40 : (safe ? 56 : 72), temperature: opts.temperature || 0.6, top_p: 0.9, top_k: 40, min_p: 0.05,
     penalty_repeat: 1.15, penalty_last_n: 128, frequency_penalty: 0.4, presence_penalty: 0.3,
     stream: true,
   });
@@ -268,8 +268,14 @@ async function chatOnce(userText, onText) {
     const prevs = convo.filter(m => m.role === 'assistant').slice(-3).map(m => m.content);
     const prev = prevs[prevs.length - 1];
     let fresh = dropRepeats(text, prevs);
-    if (fresh.length < 12) fresh = text; // (bez ponownego generowania – liczy się szybkość)
+    if (fresh.length < 12 && prevs.length) {
+      // całe zdanie już padło wcześniej – jedna krótka, szybka nowa próba
+      onText && onText('');
+      const again = await generate([...convo, { role: 'user', content: userText + '\n(Odpowiedz inaczej niż wcześniej.)' }], onText, { temperature: 0.9, short: true });
+      fresh = dropRepeats(again, prevs) || again || text;
+    }
     text = dropRepeatedQuestion(fresh || text, prev);
+    text = text.replace(/\*\*/g, '').replace(/^\s*[#>-]+\s*/gm, '').trim(); // bez urwanych znaczników formatowania
     // krótki limit długości: jeśli odpowiedź urwała się w połowie, zostaw pełne zdania
     if (!/[.!?…)"”]\s*$/.test(text)) { const cut = text.match(/^[\s\S]*[.!?…]/); if (cut && cut[0].length > 15) text = cut[0]; }
     if (text) {

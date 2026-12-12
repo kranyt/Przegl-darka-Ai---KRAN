@@ -11,7 +11,7 @@
     [/zim|śnieg|snieg/, 'winter snow'], [/pustyn/, 'desert'], [/miast/, 'city'], [/zamek|zamku|pałac/, 'castle'], [/wulkan/, 'volcano'],
     [/tęcz|tecz/, 'rainbow'], [/rzek/, 'river'], [/jezior/, 'lake'], [/łód|lodk|żagl|zagl/, 'sailboat'], [/samoch|\bauto/, 'car'], [/rakiet/, 'rocket'],
     [/planet/, 'planet'], [/kosmos|kosmicz|galakty/, 'galaxy'], [/ryb/, 'fish'], [/serc/, 'heart'], [/motyl/, 'butterfly'], [/balon/, 'balloon'],
-    [/koń|kon\b|konie|konik/, 'horse'], [/słoń|slon/, 'elephant'], [/żyraf|zyraf/, 'giraffe'], [/\blew\b|lwa\b|lwy/, 'lion'], [/tygrys/, 'tiger'],
+    [/koń|kon\b|konie|konik/, 'horse'], [/słoń(?!c)|słoni|slon(?!c)/, 'elephant'], [/żyraf|zyraf/, 'giraffe'], [/\blew\b|lwa\b|lwy/, 'lion'], [/tygrys/, 'tiger'],
     [/małp|malp/, 'monkey'], [/niedźw|niedzw/, 'bear'], [/\blis\b|lisa|lisek/, 'fox'], [/wilk/, 'wolf'], [/sow/, 'owl'], [/pingwin/, 'penguin'],
     [/delfin/, 'dolphin'], [/rekin/, 'shark'], [/krow/, 'cow'], [/dinozaur/, 'dinosaur'], [/burz|piorun/, 'thunderstorm'], [/deszcz/, 'rain'],
     [/chmur/, 'clouds'], [/słońc|slonc/, 'sun'], [/księżyc|ksiezyc/, 'moon'], [/wodospad/, 'waterfall'], [/most\b|mostu/, 'bridge'],
