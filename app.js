@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '2.5.1';
+  const APP_VERSION = '3.0.0';
   const FOOTER = 'Jeśli masz jeszcze jakieś zapytanie, pytaj – jestem otwarty na wszystko! 🐦';
   // komendy słownikowe – zawsze obsługuje je dokładny mózg słownikowy
   const TOOL = /^(rym\S* (do|na) |policz|oblicz|kt[oó]ra (jest )?godzina|jaka (jest )?data|ile (znasz|masz) s[lł][oó]w|pomoc$)/;
@@ -109,6 +109,13 @@
   const cleanup = t => t.replace(/^\s*\**dziob\s?si\**\s*:\s*/i, '').replace(/\s*(je[sś]li|gdyby[sś]?)\s+(masz|b[eę]dziesz mia[lł]).{0,40}pyta\S*.*$/is, '').trim();
 
   async function think(text, typing) {
+    const drawM = text.match(/^(?:narysuj|namaluj|wygeneruj|stw[oó]rz|zr[oó]b|wymy[sś]l)\s+(?:mi\s+)?(?:obraz(?:ek)?\s+|rysunek\s+)?(.+)$/iu);
+    if (drawM && (/^(narysuj|namaluj)/i.test(text) || /obraz|rysun/i.test(text))) {
+      const what = drawM[1].replace(/^(obraz(ek)?|rysunek)\s*/i, '').trim() || 'obraz';
+      $('#paintPrompt').value = what; showTab('paint'); askSize(what);
+      lastSrc = 'basic';
+      return `Już rysuję „${what}” 🎨 Wybierz w zakładce Obraz, ile ma mieć kropek.`;
+    }
     if (window.DziobCode && DziobCode.wants(text)) {
       const c = DziobCode.make(text);
       return `${c.title} 👇\n\`\`\`${c.lang}\n${c.code}\n\`\`\``;
@@ -154,7 +161,9 @@
       if (err) {
         lastSrc = 'err'; updateAI(llm.info());
         return /crash|memory|abort|reload/i.test(window.__aiError)
-          ? 'Telefonowi zabrakło pamięci dla Mózgu AI 😔 Zamknij inne aplikacje i napisz jeszcze raz – włączyłem tryb oszczędny.'
+          ? (llm.info().variant === 'lekki'
+            ? 'Telefonowi zabrakło pamięci dla Mózgu AI 😔 Zamknij inne aplikacje i napisz jeszcze raz.'
+            : 'Telefonowi zabrakło pamięci dla Mózgu AI 😔 Zamknij inne aplikacje i napisz jeszcze raz. Jeśli to się powtarza, w Ustawieniach → Mózg AI wybierz wersję „Lekka” (mniej pamięci).')
           : `Ups, Mózg AI miał problem: „${window.__aiError}”. Napisz proszę jeszcze raz 🐦`;
       }
       lastSrc = 'ai';
@@ -275,6 +284,84 @@
   $('#dictSearch').addEventListener('input', doSearch);
   $('#btnRandom').addEventListener('click', () => { if (Brain.ready) showWords(Brain.random(20), 'Losowe słowa'); });
 
+  /* ---------- Obraz z kropek ---------- */
+  const pc = $('#paintCanvas'), pctx = pc.getContext('2d');
+  let painting = false, lastImage = null, pendingPrompt = '';
+  ['kot w nocy pod gwiazdami', 'zachód słońca nad morzem z łódką', 'dom w górach zimą', 'czerwone serce', 'rakieta w kosmosie', 'tęcza nad łąką z kwiatami']
+    .forEach(q => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip glass'; b.textContent = q; b.onclick = () => { $('#paintPrompt').value = q; askSize(q); }; $('#paintChips').appendChild(b); });
+
+  function askSize(prompt) {
+    if (painting) return;
+    pendingPrompt = (prompt || '').trim() || 'obraz';
+    $('#customSize').hidden = true;
+    $('#sizeDialog').hidden = false;
+  }
+  document.querySelectorAll('.size-opt').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.size === 'custom') { $('#customSize').hidden = false; $('#customW').focus(); return; }
+    const [w, h] = b.dataset.size.split('x').map(Number);
+    $('#sizeDialog').hidden = true; paint(pendingPrompt, w, h);
+  }));
+  $('#btnCustomOk').addEventListener('click', () => {
+    const w = Math.round(+$('#customW').value), h = Math.round(+$('#customH').value);
+    if (!(w >= 8 && h >= 8 && w <= 2048 && h <= 2048)) { alert('Podaj rozmiar od 8 do 2048 kropek.'); return; }
+    $('#sizeDialog').hidden = true; paint(pendingPrompt, w, h);
+  });
+  $('#btnSizeCancel').addEventListener('click', () => { $('#sizeDialog').hidden = true; });
+  $('#paintAsk').addEventListener('submit', e => { e.preventDefault(); $('#paintPrompt').blur(); askSize($('#paintPrompt').value); });
+  $('#btnPaintAgain').addEventListener('click', () => askSize(lastImage ? lastImage.prompt : $('#paintPrompt').value));
+
+  async function paint(prompt, w, h) {
+    painting = true;
+    $('#paintEmpty').hidden = true; $('#paintActions').hidden = true; $('#paintFound').textContent = '';
+    $('#paintProgress').hidden = false;
+    // małe obrazy pokazujemy jako widoczne kropki, duże – piksel w piksel
+    const dots = Math.max(w, h) <= 256;
+    const cell = dots ? Math.max(2, Math.floor(1024 / Math.max(w, h))) : 1;
+    pc.width = w * cell; pc.height = h * cell;
+    pctx.fillStyle = dots ? '#141413' : '#000'; pctx.fillRect(0, 0, pc.width, pc.height);
+    const img = dots ? null : pctx.createImageData(w, h);
+    const fmtN = n => n.toLocaleString('pl-PL');
+    const res = await DziobPaint.render({
+      prompt, w, h,
+      onRows(data, r0, r1) {
+        if (dots) {
+          for (let y = r0; y < r1; y++) for (let x = 0; x < w; x++) {
+            const i = (y * w + x) * 4;
+            pctx.fillStyle = `rgb(${data[i]},${data[i + 1]},${data[i + 2]})`;
+            pctx.beginPath(); pctx.arc(x * cell + cell / 2, y * cell + cell / 2, cell * 0.46, 0, 6.2832); pctx.fill();
+          }
+        } else {
+          img.data.set(data.subarray(r0 * w * 4, r1 * w * 4), r0 * w * 4);
+          pctx.putImageData(img, 0, 0, 0, r0, w, r1 - r0);
+        }
+      },
+      onProgress(p) {
+        $('#paintBar').style.width = p.pct + '%';
+        $('#paintInfo').textContent = `🎨 Narysowano ${fmtN(p.done)} z ${fmtN(p.total)} kropek – ${p.pct}% · ${(p.ms / 1000).toFixed(1)} s`;
+      },
+    });
+    // pełny obraz (1 kropka = 1 piksel) do zapisu
+    const full = document.createElement('canvas'); full.width = w; full.height = h;
+    const fd = full.getContext('2d').createImageData(w, h); fd.data.set(res.data); full.getContext('2d').putImageData(fd, 0, 0);
+    lastImage = { canvas: full, prompt, w, h };
+    $('#paintInfo').textContent = `✅ Gotowe: ${fmtN(w * h)} kropek (${w} × ${h}) w ${(res.ms / 1000).toFixed(1)} s`;
+    $('#paintFound').textContent = res.known ? 'Rozpoznałem: ' + res.found.join(', ') : 'Nie rozpoznałem obiektów z opisu – narysowałem obraz abstrakcyjny. Spróbuj np. „kot”, „morze”, „góry”, „dom”, „noc”.';
+    $('#paintActions').hidden = false;
+    painting = false;
+    return res;
+  }
+
+  $('#btnPaintSave').addEventListener('click', () => {
+    if (!lastImage) return;
+    lastImage.canvas.toBlob(async blob => {
+      const name = 'dziobsi-' + lastImage.prompt.replace(/[^\p{L}\d]+/gu, '-').slice(0, 30) + `-${lastImage.w}x${lastImage.h}.png`;
+      const file = new File([blob], name, { type: 'image/png' });
+      try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Obraz z DziobSi' }); return; } } catch (e) { /* anulowano */ }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }, 'image/png');
+  });
+
   /* ---------- ustawienia ---------- */
   const themeMeta = document.querySelector('meta[name=theme-color]');
   function applyTheme(t) {
@@ -366,7 +453,11 @@
       if (info.state === 'error') sp.textContent = /fetch|network/i.test(info.error) ? 'Nie udało się pobrać – sprawdź internet (najlepiej Wi‑Fi) i spróbuj ponownie.' : 'Nie udało się: ' + info.error;
       else if (info.state === 'downloading') sp.textContent = `Pobieranie… ${pct}% – nie zamykaj aplikacji.`;
     }
-    if (Brain.ready) status.textContent = info.state === 'downloading' ? `⬇ ${pct}%` : info.state === 'ready' ? 'AI ✓' : '';
+    if (Brain.ready) status.textContent = info.state === 'downloading' ? `⬇ ${pct}%` : info.state === 'ready' ? 'AI ✓' : ['loading', 'installed'].includes(info.state) ? 'AI…' : '';
+    document.querySelectorAll('#variantSeg button').forEach(b => {
+      b.classList.toggle('active', b.dataset.v === info.variant);
+      b.textContent = (b.dataset.v === 'lekki' ? 'Lekka' : 'Standard') + (window.DziobLLM ? ` ${DziobLLM.variants()[b.dataset.v]} MB` : '');
+    });
   }
   $('#aiBannerBtn').addEventListener('click', () => window.DziobLLM && DziobLLM.load());
   $('#aiBannerClose').addEventListener('click', () => {
@@ -382,6 +473,11 @@
   const aiToggle = $('#aiToggle');
   aiToggle.checked = store.get('useAI', true);
   aiToggle.addEventListener('change', () => store.set('useAI', aiToggle.checked));
+  document.querySelectorAll('#variantSeg button').forEach(b => b.addEventListener('click', () => {
+    const llm = window.DziobLLM; if (!llm || llm.info().variant === b.dataset.v) return;
+    if (!confirm(`Przełączyć na wersję „${b.textContent}”? Zostanie pobrana raz (${llm.variants()[b.dataset.v]} MB), a obecna usunięta.`)) return;
+    llm.setVariant(b.dataset.v);
+  }));
   function hookAI() { if (window.DziobLLM && !hookAI.done) { hookAI.done = true; DziobLLM.onChange(updateAI); } }
   window.addEventListener('dziobllm', hookAI);
 

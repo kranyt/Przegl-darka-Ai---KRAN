@@ -70,6 +70,32 @@
     </section>
 
     <!-- SŁOWNIK -->
+    <!-- OBRAZ -->
+    <section id="tab-paint" class="tab">
+      <div class="scroll">
+        <h2 class="serif page-title">Obraz z kropek</h2>
+        <p class="muted">Opisz obraz, a DziobSi narysuje go kropka po kropce (1 kropka = 1 piksel). Bez internetu.</p>
+        <form id="paintAsk" class="ask glass">
+          <input id="paintPrompt" type="text" placeholder="np. kot w nocy pod gwiazdami" autocomplete="off">
+          <button class="send" aria-label="Rysuj"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+        </form>
+        <div class="chips" id="paintChips"></div>
+        <div class="panel glass paint-panel">
+          <canvas id="paintCanvas" width="512" height="512"></canvas>
+          <div class="paint-empty" id="paintEmpty">🎨 Tu pojawi się Twój obraz</div>
+        </div>
+        <div class="paint-progress" id="paintProgress" hidden>
+          <div class="bar"><i id="paintBar"></i></div>
+          <p class="muted" id="paintInfo"></p>
+        </div>
+        <p class="muted" id="paintFound"></p>
+        <div class="row" id="paintActions" hidden>
+          <button class="btn primary" id="btnPaintSave">Zapisz obraz</button>
+          <button class="btn" id="btnPaintAgain">Narysuj jeszcze raz</button>
+        </div>
+      </div>
+    </section>
+
     <section id="tab-dict" class="tab">
       <div class="scroll">
         <h2 class="serif page-title">Słownik</h2>
@@ -105,6 +131,13 @@
             <button class="btn primary" id="btnAI">Pobierz (~1 GB)</button>
           </div>
           <div class="bar" hidden><i></i></div>
+          <div class="setting">
+            <span>Wersja <small class="muted">lekka zużywa mniej pamięci</small></span>
+            <div class="seg" id="variantSeg">
+              <button data-v="standard">Standard</button>
+              <button data-v="lekki">Lekka</button>
+            </div>
+          </div>
           <label class="setting">
             <span>Używaj mózgu AI</span>
             <input type="checkbox" id="aiToggle" class="switch">
@@ -134,7 +167,7 @@
           <p class="serif about"><b>DziobSi</b> – Dziob Inteligence</p>
           <p class="muted">Samodzielne AI na telefon. 5 000 000 słów, tryb Code, działa bez internetu.
             Na wulgaryzmy nie odpowiada.</p>
-          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">2.5.1</b></div>
+          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.0.0</b></div>
         </div>
       </div>
     </section>
@@ -146,6 +179,25 @@
     <button class="btn primary" id="aiBannerBtn" type="button">Pobierz</button>
     <button class="icon-btn" id="aiBannerClose" type="button" aria-label="Zamknij">✕</button>
     <div class="bar" hidden><i></i></div>
+  </div>
+
+  <!-- okno: rozmiar obrazu -->
+  <div id="sizeDialog" class="modal" hidden>
+    <div class="modal-card glass">
+      <h3 class="serif">Ile kropek?</h3>
+      <p class="muted">1 kropka = 1 piksel</p>
+      <div class="size-opts">
+        <button class="btn size-opt" data-size="64x64"><b>64 × 64</b><small>4 096 kropek · szybko</small></button>
+        <button class="btn size-opt" data-size="1024x1024"><b>1024 × 1024</b><small>1 048 576 kropek · szczegółowo</small></button>
+        <button class="btn size-opt" data-size="custom"><b>Własna</b><small>wpisz szerokość i wysokość</small></button>
+      </div>
+      <div class="custom-size" id="customSize" hidden>
+        <input type="number" id="customW" min="8" max="2048" value="512" inputmode="numeric"> ×
+        <input type="number" id="customH" min="8" max="2048" value="512" inputmode="numeric">
+        <button class="btn primary" id="btnCustomOk">Rysuj</button>
+      </div>
+      <button class="btn" id="btnSizeCancel">Anuluj</button>
+    </div>
   </div>
 
   <!-- pole wpisywania (czat) -->
@@ -161,6 +213,9 @@
     <button data-tab="code" aria-label="Code">
       <svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><span>Code</span>
     </button>
+    <button data-tab="paint" aria-label="Obraz">
+      <svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="1.4"/><circle cx="12" cy="6" r="1.4"/><circle cx="17" cy="8" r="1.4"/><circle cx="7" cy="14" r="1.4"/><path d="M12 21a9 9 0 1 1 9-9c0 2-1.5 3-3 3h-2a2 2 0 0 0-1.5 3.3A1.7 1.7 0 0 1 12 21Z"/></svg><span>Obraz</span>
+    </button>
     <button data-tab="dict" aria-label="Słownik">
       <svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2Zm0 0v16M8 7h8"/></svg><span>Słownik</span>
     </button>
@@ -174,6 +229,7 @@
   <script src="memory.js"></script>
   <script src="talk.js"></script>
   <script src="code.js"></script>
+  <script src="paint.js"></script>
   <script src="app.js"></script>
   <script type="module" src="llm.js"></script>
 </body>

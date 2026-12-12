@@ -3,9 +3,16 @@
 Aplikacja AI na telefon (PWA + APK) ze słownikiem **5 000 000 słów**.
 
 ## Wersja
-Aktualna wersja: **2.5.1** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
+Aktualna wersja: **3.0.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
 
 ## Co potrafi
+- **Obraz z kropek** (`paint.js`, zakładka Obraz, albo w czacie „narysuj …”) – opis zamieniany na scenę
+  (np. kot, pies, ptak, dom, drzewa, góry, morze, łódka, pustynia, zima, miasto, noc, zachód słońca,
+  kosmos, planeta, rakieta, ryby, tęcza, kwiaty, serce, samochód, bałwan + kolory) i rysowany kropka po kropce
+  (1 kropka = 1 piksel), bez internetu i bez API. Rozmiar: 64×64, 1024×1024 albo własny (do 2048×2048).
+  Widać postęp (ile kropek i ile procent); obraz powstaje w najwyżej 15 sekund. Zapis do PNG.
+- **Mózg AI startuje sam** po otwarciu aplikacji (jeśli jest pobrany); wersja **Lekka** (~783 MB)
+  dla telefonów, którym brakuje pamięci.
 - **Pamięć** (`memory.js`) – DziobSi zapamiętuje fakty o użytkowniku (imię, wiek, miasto, co lubi
   i czego nie, zwierzęta, rodzeństwo, „zapamiętaj…”), także po zamknięciu aplikacji. Mózg AI dostaje
   je w instrukcji, a rozmowa (ostatnie wymiany) też jest zapamiętywana. „Co o mnie wiesz?” wypisuje

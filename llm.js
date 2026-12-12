@@ -3,7 +3,15 @@
 import { Wllama } from './vendor/wllama/wllama.js';
 
 // Polski model Bielik 1.5B v3.0 Instruct (SpeakLeash), kwantyzacja Q4_K_M (~973 MB)
-const MODEL = { repo: 'second-state/Bielik-1.5B-v3.0-Instruct-GGUF', file: 'Bielik-1.5B-v3.0-Instruct-Q4_K_M.gguf' };
+// Dwie wersje: standardowa (~973 MB) i lekka (~783 MB, mniej pamięci – dla słabszych telefonów)
+const VARIANTS = {
+  standard: { repo: 'second-state/Bielik-1.5B-v3.0-Instruct-GGUF', file: 'Bielik-1.5B-v3.0-Instruct-Q4_K_M.gguf', mb: 973 },
+  lekki: { repo: 'second-state/Bielik-1.5B-v3.0-Instruct-GGUF', file: 'Bielik-1.5B-v3.0-Instruct-Q3_K_M.gguf', mb: 783 },
+};
+const VARIANT_KEY = 'dziobsi:llm:variant';
+let variant = (() => { try { return VARIANTS[localStorage.getItem(VARIANT_KEY)] ? localStorage.getItem(VARIANT_KEY) : 'standard'; } catch (e) { return 'standard'; } })();
+const model = () => { const v = VARIANTS[variant]; return { repo: v.repo, file: v.file }; };
+let warming = null; // rozgrzewka w tle po starcie
 const KEY = 'dziobsi:llm:installed';
 
 const SYSTEM = `Jesteś DziobSi (Dziob Inteligence) – miła, wesoła polska sztuczna inteligencja z telefonu, z ptasim dziobem.
@@ -114,6 +122,7 @@ const emit = () => listeners.forEach(fn => { try { fn(api.info()); } catch (e) {
 
 let fakeCrash = false; // tylko do testów automatycznych
 async function generate(turns, onText, opts = {}) {
+  if (warming) await warming;
   if (fakeCrash) { fakeCrash = false; throw new Error('wllama has crashed, please reload the module'); }
   const last = turns[turns.length - 1];
   let messages = [{ role: 'system', content: system() }, ...SEED, ...turns.slice(0, -1), ...memoryMsg(), last];
@@ -157,7 +166,7 @@ async function generate(turns, onText, opts = {}) {
 }
 
 const api = {
-  info: () => ({ state, progress, error, noCache, safe, lastAbort, gpu: gpuLayers !== 0, threads: self.crossOriginIsolated ? (navigator.hardwareConcurrency || 1) : 1, lastTimings, ready: state === 'ready' }),
+  info: () => ({ state, progress, error, noCache, safe, lastAbort, variant, mb: VARIANTS[variant].mb, gpu: gpuLayers !== 0, threads: self.crossOriginIsolated ? (navigator.hardwareConcurrency || 1) : 1, lastTimings, ready: state === 'ready' }),
   onChange(fn) { listeners.add(fn); fn(api.info()); return () => listeners.delete(fn); },
   get ready() { return state === 'ready'; },
 
@@ -183,20 +192,20 @@ const api = {
         },
       };
       try {
-        await wllama.loadModelFromHF(MODEL, opts);
+        await wllama.loadModelFromHF(model(), opts);
       } catch (e) {
         // za mało miejsca na zapis – uruchom model bez zapisywania w pamięci telefonu
         if (!/quota|storage|space/i.test(String(e && e.message))) throw e;
         console.warn('Brak miejsca na zapis modelu – wczytuję bez zapisu', e);
         state = 'downloading'; progress = 0; emit();
-        await wllama.loadModelFromHF(MODEL, { ...opts, useCache: false });
+        await wllama.loadModelFromHF(model(), { ...opts, useCache: false });
         noCache = true;
       }
       if (!noCache) { try { localStorage.setItem(KEY, '1'); } catch (e) { /* brak */ } }
-      // rozgrzewka: przelicz instrukcję od razu, żeby pierwsza odpowiedź była szybsza
-      state = 'loading'; emit();
-      try { await wllama.createChatCompletion({ messages: [{ role: 'system', content: system() }, ...SEED, { role: 'user', content: 'cześć' }], max_tokens: 1 }); } catch (e) { /* nic */ }
+      // gotowy od razu; rozgrzewka (przeliczenie instrukcji) leci w tle – pierwsza wiadomość na nią poczeka
       state = 'ready'; progress = 1; emit();
+      warming = wllama.createChatCompletion({ messages: [{ role: 'system', content: system() }, ...SEED, { role: 'user', content: 'cześć' }], max_tokens: 1 })
+        .catch(() => {}).then(() => { warming = null; });
     } catch (e) {
       state = 'error'; error = (e && e.message) || String(e); emit();
     }
@@ -217,6 +226,17 @@ const api = {
     try { localStorage.removeItem(KEY); } catch (e) { /* brak */ }
     wllama = null; state = 'none'; progress = 0; emit();
   },
+
+  /* zmiana wersji modelu: standardowa / lekka (pobiera wybraną, usuwa poprzednią) */
+  async setVariant(v) {
+    if (!VARIANTS[v] || v === variant) return;
+    try { if (wllama) await wllama.exit(); } catch (e) { /* nic */ }
+    try { const w = wllama || new Wllama({ default: new URL('./vendor/wllama/wllama.wasm', import.meta.url).href }); await w.cacheManager.clear(); } catch (e) { /* nic */ }
+    try { localStorage.removeItem(KEY); localStorage.setItem(VARIANT_KEY, v); } catch (e) { /* brak */ }
+    variant = v; wllama = null; state = 'none'; progress = 0; emit();
+    await api.load();
+  },
+  variants: () => Object.fromEntries(Object.entries(VARIANTS).map(([k, v]) => [k, v.mb])),
 
   _testCrash() { fakeCrash = true; },
   reset() { convo = []; try { localStorage.removeItem(CONVO_KEY); } catch (e) { /* brak */ } },
