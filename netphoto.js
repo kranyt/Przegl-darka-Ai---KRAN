@@ -78,5 +78,105 @@
     } finally { clearTimeout(timer); }
   }
 
-  window.DziobNetPhoto = { get, query };
+  /* ---------- składanie własnego obrazu z elementów z internetu ---------- */
+  const SUBJ_EN = { cat: 'cat', dog: 'dog', bird: 'bird', person: 'person', house: 'house', car: 'car', boat: 'boat', snowman: 'snowman',
+    bigflower: 'flower', castle: 'castle', rocket: 'rocket', planet: 'planet', fish: 'fish', heart: 'heart', butterfly: 'butterfly', balloon: 'balloon' };
+  function bgQuery(P) {
+    const f = P.f, q = [];
+    if (P.time === 'sunset') q.push('sunset'); if (P.time === 'night') q.push('night');
+    if (P.time === 'space') return 'galaxy stars';
+    if (P.time === 'under') return 'underwater coral reef';
+    if (f.mount) q.push('mountains');
+    q.push({ sea: 'sea', desert: 'desert', snow: 'snowy landscape', city: 'city street', grass: f.trees ? 'forest' : f.flowers ? 'flower meadow' : 'meadow' }[P.ground] || 'landscape');
+    if (f.rain) q.push('rain'); if (f.storm) q.push('storm');
+    return q.join(' ');
+  }
+  async function searchCutouts(en, signal) {
+    const url = API + '?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=15' +
+      '&gsrsearch=' + encodeURIComponent('filetype:png ' + en + ' transparent') + '&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=512';
+    const res = await fetch(url, { signal }); if (!res.ok) return [];
+    const data = await res.json();
+    return Object.values((data.query && data.query.pages) || {}).sort((a, b) => a.index - b.index)
+      .map(p => p.imageinfo && p.imageinfo[0] && { title: p.title.replace(/^File:/, '').replace(/\.\w+$/, ''), info: p.imageinfo[0] })
+      .filter(x => x && /png/.test(x.info.mime));
+  }
+  // czy obrazek naprawdę ma przezroczyste tło (brzegi przezroczyste, środek pełny)?
+  function isCutout(img) {
+    const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d');
+    x.drawImage(img, 0, 0, 48, 48);
+    let d; try { d = x.getImageData(0, 0, 48, 48).data; } catch (e) { return false; }
+    let edge = 0, edgeT = 0, mid = 0, midT = 0;
+    for (let yy = 0; yy < 48; yy++) for (let xx = 0; xx < 48; xx++) {
+      const a = d[(yy * 48 + xx) * 4 + 3], border = xx < 3 || yy < 3 || xx > 44 || yy > 44;
+      if (border) { edgeT++; if (a < 20) edge++; } else if (xx > 14 && xx < 34 && yy > 14 && yy < 34) { midT++; if (a > 200) mid++; }
+    }
+    return edge / edgeT > 0.8 && mid / midT > 0.35;
+  }
+  async function findCutout(en, signal) {
+    const list = (await searchCutouts(en, signal)).slice(0, 8);
+    for (const it of list) {
+      try { const img = await loadImage(it.info.thumburl || it.info.url, signal); if (isCutout(img)) return { img, it }; } catch (e) { /* następny */ }
+    }
+    return null;
+  }
+  const credit = it => { const m = it.info.extmetadata || {}; return { title: it.title, author: strip(m.Artist && m.Artist.value) || 'nieznany', license: strip(m.LicenseShortName && m.LicenseShortName.value) || 'Wikimedia Commons', page: it.info.descriptionurl }; };
+
+  async function compose(prompt, w, h, onStatus) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 14000);
+    try {
+      const P = window.DziobPaint.parse(prompt);
+      const items = [];
+      for (const k of P.subjects) for (let j = 0; j < (P.count[k] || 1); j++) if (SUBJ_EN[k]) items.push(k);
+      if (P.f.butterfly) items.push('butterfly'); if (P.f.balloon) items.push('balloon');
+      const bq = bgQuery(P);
+      onStatus && onStatus(`🌐 Szukam tła: „${bq}” i elementów: ${items.map(k => SUBJ_EN[k]).join(', ') || '–'}…`);
+      // tło i wycięte obiekty – szukane równocześnie
+      const kinds = [...new Set(items)];
+      const [bgList, ...cut] = await Promise.all([search(bq, w, ctrl.signal), ...kinds.map(k => findCutout(SUBJ_EN[k], ctrl.signal).catch(() => null))]);
+      if (!bgList.length) throw new Error('nie znalazłem tła');
+      const bgIt = bgList[Math.floor(Math.random() * Math.min(5, bgList.length))];
+      onStatus && onStatus('🌐 Składam obraz…');
+      const bg = await loadImage(bgIt.info.thumburl || bgIt.info.url, ctrl.signal);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+      const s0 = Math.max(w / bg.naturalWidth, h / bg.naturalHeight);
+      x.drawImage(bg, (w - bg.naturalWidth * s0) / 2, (h - bg.naturalHeight * s0) / 2, bg.naturalWidth * s0, bg.naturalHeight * s0);
+      // średni kolor tła – do dopasowania kolorów obiektów
+      const sm = document.createElement('canvas'); sm.width = sm.height = 8; sm.getContext('2d').drawImage(c, 0, 0, 8, 8);
+      const sd = sm.getContext('2d').getImageData(0, 0, 8, 8).data; let mr = 0, mg = 0, mb = 0;
+      for (let i = 0; i < sd.length; i += 4) { mr += sd[i]; mg += sd[i + 1]; mb += sd[i + 2]; } mr /= 64; mg /= 64; mb /= 64;
+      const credits = [{ role: 'tło', ...credit(bgIt) }], missing = [];
+      const n = items.length, flying = { bird: 1, butterfly: 1, balloon: 1, planet: 1, rocket: 1 };
+      items.forEach((k, i) => {
+        const found = cut[kinds.indexOf(k)];
+        if (!found) { if (!missing.includes(SUBJ_EN[k])) missing.push(SUBJ_EN[k]); return; }
+        const img = found.img;
+        const big = { house: 1.5, castle: 1.7, car: 1.1 }[k] || 1;
+        const th = h * (n === 1 ? 0.45 : Math.max(0.2, 0.42 - n * 0.04)) * big * (flying[k] ? 0.6 : 1);
+        const tw = th * img.naturalWidth / img.naturalHeight;
+        const cx = w * (n === 1 ? 0.5 : (i + 0.5) / n) + (Math.random() - 0.5) * w * 0.04;
+        const base = flying[k] ? h * (0.25 + Math.random() * 0.2) : h * (0.86 + (n > 3 ? (i % 2) * 0.05 : 0));
+        if (!flying[k]) { // cień na ziemi
+          x.save(); x.fillStyle = 'rgba(0,0,0,0.35)'; x.filter = `blur(${Math.max(2, th * 0.04)}px)`;
+          x.beginPath(); x.ellipse(cx + tw * 0.08, base, tw * 0.45, th * 0.06, 0, 0, Math.PI * 2); x.fill(); x.restore();
+        }
+        // obiekt z kolorami lekko dopasowanymi do światła tła
+        const o = document.createElement('canvas'); o.width = Math.max(1, Math.round(tw)); o.height = Math.max(1, Math.round(th));
+        const ox = o.getContext('2d'); ox.drawImage(img, 0, 0, o.width, o.height);
+        try {
+          const od = ox.getImageData(0, 0, o.width, o.height), dd = od.data;
+          const kr = Math.pow(mr / 128, 0.3), kg = Math.pow(mg / 128, 0.3), kb = Math.pow(mb / 128, 0.3);
+          for (let p = 0; p < dd.length; p += 4) { dd[p] *= kr; dd[p + 1] *= kg; dd[p + 2] *= kb; }
+          ox.putImageData(od, 0, 0);
+        } catch (e) { /* bez dopasowania */ }
+        x.drawImage(o, cx - tw / 2, base - th);
+        if (!credits.some(cr => cr.title === found.it.title)) credits.push({ role: SUBJ_EN[k], ...credit(found.it) });
+      });
+      const data = x.getImageData(0, 0, w, h).data;
+      return { data, credits, missing, bgQuery: bq };
+    } finally { clearTimeout(timer); }
+  }
+
+  window.DziobNetPhoto = { get, query, compose };
 })();

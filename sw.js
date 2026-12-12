@@ -1,5 +1,5 @@
 /* DziobSi – service worker: działanie offline */
-const CACHE = 'dziobsi-v23';
+const CACHE = 'dziobsi-v24';
 const ASSETS = [
   './', 'index.html', 'style.css', 'bigdict.js', 'brain.js', 'memory.js', 'talk.js', 'code.js', 'paint.js', 'netphoto.js', 'gamegen.js', 'app.js', 'llm.js', 'vendor/wllama/wllama.js', 'vendor/wllama/wllama.wasm', 'manifest.webmanifest',
   'data/slowa.txt', 'data/slownik.bin', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',

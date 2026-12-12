@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.3.1';
+  const APP_VERSION = '3.4.0';
   const FOOTER = 'Jeśli masz jeszcze jakieś zapytanie, pytaj – jestem otwarty na wszystko! 🐦';
   // komendy słownikowe – zawsze obsługuje je dokładny mózg słownikowy
   const TOOL = /^(rym\S* (do|na) |policz|oblicz|kt[oó]ra (jest )?godzina|jaka (jest )?data|ile (znasz|masz) s[lł][oó]w|pomoc$)/;
@@ -410,7 +410,7 @@
     if (realism === 'photo') {
       const t0 = performance.now();
       try {
-        const ph = await DziobNetPhoto.get(prompt, w, h, msg => { $('#paintInfo').textContent = msg; $('#paintBar').style.width = '5%'; });
+        const ph = await DziobNetPhoto.compose(prompt, w, h, msg => { $('#paintInfo').textContent = msg; $('#paintBar').style.width = '5%'; });
         const steps = Math.min(h, 40);
         for (let k = 1; k <= steps; k++) {           // odsłanianie kropka po kropce (rzędami)
           const r0 = Math.floor((k - 1) / steps * h), r1 = Math.floor(k / steps * h);
@@ -421,8 +421,9 @@
           await new Promise(r => setTimeout(r, 30));
         }
         finish(ph.data, performance.now() - t0);
-        const c = ph.credit;
-        $('#paintFound').innerHTML = `🌐 Prawdziwe zdjęcie z internetu (szukane: „${esc(ph.query)}”): <a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.title)}</a> · autor: ${esc(c.author)} · licencja: ${esc(c.license)} · Wikimedia Commons`;
+        $('#paintFound').innerHTML = '🌐 Obraz złożony przez DziobSi ze zdjęć z internetu (Wikimedia Commons):<br>' +
+          ph.credits.map(c => `• ${esc(c.role)}: <a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.title)}</a> – ${esc(c.author)}, ${esc(c.license)}`).join('<br>') +
+          (ph.missing.length ? `<br>Nie znalazłem wyciętego zdjęcia: ${esc(ph.missing.join(', '))} – tego elementu brak.` : '');
         painting = false;
         return;
       } catch (e) {
