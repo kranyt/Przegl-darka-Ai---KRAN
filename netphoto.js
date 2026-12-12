@@ -102,6 +102,16 @@
   }
   // czy obrazek naprawdę ma przezroczyste tło (brzegi przezroczyste, środek pełny)?
   let lastCheck = [];
+  // czy tytuł zdjęcia naprawdę mówi o tym obiekcie (i nie jest logo, herbem, ikoną…)
+  const SYN = {
+    cat: 'cat|cats|kitten|kitty|tabby', dog: 'dog|dogs|puppy|malamute|shepherd|retriever|terrier|chihuahua|husky|labrador|poodle|bulldog|spaniel|dachshund|beagle|collie',
+    bird: 'bird|sparrow|robin|parrot|owl|tit|finch|pigeon|eagle|swallow|blackbird', person: 'person|man|woman|boy|girl|child|people',
+    house: 'house|cottage|home|villa|cabin|hut', car: 'car|automobile|sedan|hatchback|coupe|cabriolet', boat: 'boat|sailboat|ship|yacht|canoe|kayak',
+    snowman: 'snowman', flower: 'flower|rose|tulip|sunflower|daisy|lily|orchid', castle: 'castle|fortress|palace', rocket: 'rocket|spacecraft',
+    planet: 'planet|saturn|jupiter|mars|earth', fish: 'fish|goldfish|carp|trout|salmon', heart: 'heart', butterfly: 'butterfly', balloon: 'balloon',
+  };
+  const BADTITLE = /logo|seal|emblem|icon|flag|coat of arms|\bsign\b|\bmap\b|diagram|symbol|cartoon|clip ?art|vector|drawing|font|text|banner|badge|wordmark|poster|album|cover/i;
+  const titleOk = (title, en) => new RegExp('(^|[^a-z])(' + (SYN[en] || en) + ')([^a-z]|$)', 'i').test(title) && !BADTITLE.test(title);
   function isCutout(img) { const r = cutoutScore(img); return r.edge > 0.6 && r.mid > 0.25; }
   function cutoutScore(img) {
     const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d');
@@ -117,9 +127,9 @@
   async function findCutout(en, signal) {
     // kilka sposobów szukania; kandydaci sprawdzani równolegle
     for (const words of ['transparent background', 'transparent', 'cutout', 'isolated', '']) {
-      const list = (await searchCutouts(en, signal, words)).slice(0, 10);
+      const list = (await searchCutouts(en, signal, words)).filter(it => titleOk(it.title, en)).slice(0, 10);
       const checked = await Promise.all(list.map(async it => {
-        try { const img = await loadImage(it.info.thumburl || it.info.url, signal); const sc = cutoutScore(img); lastCheck.push([en, words, it.title, sc.edge.toFixed(2), sc.mid.toFixed(2)]); return sc.edge > 0.6 && sc.mid > 0.25 ? { img, it } : null; }
+        try { const img = await loadImage(it.info.thumburl || it.info.url, signal); const sc = cutoutScore(img); lastCheck.push([en, words, it.title, sc.edge.toFixed(2), sc.mid.toFixed(2)]); return sc.edge > 0.6 && sc.mid > 0.4 ? { img, it } : null; }
         catch (e) { lastCheck.push([en, words, it.title, 'błąd', e.message]); return null; }
       }));
       const hit = checked.find(Boolean);
