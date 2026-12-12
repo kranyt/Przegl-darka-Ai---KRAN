@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ccr-b750805c-pi5q7j]
-    paths: ['llm.js', 'app.js', 'tests/**', '.github/workflows/ai-test.yml']
+    paths: ['llm.js', 'app.js', 'netphoto.js', 'tests/**', '.github/workflows/ai-test.yml']
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -17,6 +17,11 @@ jobs:
         run: |
           npm i --no-save playwright
           npx playwright install --with-deps chromium
+      - name: Test zdjęć z internetu
+        run: |
+          python3 -m http.server 8080 >/dev/null 2>&1 &
+          sleep 2
+          node tests/photo-test.js
       - name: Test (model + pytania)
         run: |
           python3 -m http.server 8080 >/dev/null 2>&1 &
@@ -26,4 +31,6 @@ jobs:
         if: always()
         with:
           name: ai-test-screenshot
-          path: ai-test.png
+          path: |
+            ai-test.png
+            photo-*.png

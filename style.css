@@ -287,3 +287,5 @@ body.has-banner .messages { padding-bottom: calc(var(--tab-h) + var(--tab-gap) +
 .game-maker textarea { width: 100%; resize: vertical; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-size: 15px; padding: 10px 12px; }
 .game-maker .chips { justify-content: flex-start; margin: 0; }
 .game-maker .btn { align-self: flex-start; }
+.caret { display: inline-block; width: 7px; height: 1em; margin-left: 2px; vertical-align: -2px; background: var(--accent); border-radius: 2px; animation: caret 1s steps(2) infinite; }
+@keyframes caret { 50% { opacity: 0; } }

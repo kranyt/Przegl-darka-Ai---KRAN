@@ -14,7 +14,7 @@ const model = () => { const v = VARIANTS[variant]; return { repo: v.repo, file: 
 let warming = null; // rozgrzewka w tle po starcie
 const KEY = 'dziobsi:llm:installed';
 
-const SYSTEM = `Jesteś DziobSi – miła polska sztuczna inteligencja z ptasim dziobem. Piszesz tylko po polsku, krótko (1–3 zdania). Odpowiadasz własnymi słowami na to, co napisał użytkownik: na pytanie konkretnie, a gdy proponuje temat – mówisz o nim coś ciekawego i dopytujesz. Nie powtarzasz jego słów, nie przedstawiasz się, bez wulgaryzmów.`;
+const SYSTEM = `Jesteś DziobSi – miła polska sztuczna inteligencja z ptasim dziobem. Piszesz tylko po polsku, bardzo krótko (1–2 zdania). Odpowiadasz własnymi słowami na to, co napisał użytkownik: na pytanie konkretnie, a gdy proponuje temat – mówisz o nim coś ciekawego i dopytujesz. Nie powtarzasz jego słów, nie przedstawiasz się, bez wulgaryzmów.`;
 // przykładowe wymiany (krótkie = szybszy start): podejmowanie tematu i własna propozycja
 const SEED = [
   { role: 'user', content: 'Może pogadamy o kotach?' },
@@ -120,7 +120,7 @@ async function generate(turns, onText, opts = {}) {
     messages = [{ role: 'system', content: system() + (mm.length ? '\n' + mm[0].content : '') }, ...SEED, ...turns];
   }
   const req = () => wllama.createChatCompletion({
-    messages, max_tokens: safe ? 120 : 160, temperature: opts.temperature || 0.6, top_p: 0.9, top_k: 40, min_p: 0.05,
+    messages, max_tokens: safe ? 56 : 72, temperature: opts.temperature || 0.6, top_p: 0.9, top_k: 40, min_p: 0.05,
     penalty_repeat: 1.15, penalty_last_n: 128, frequency_penalty: 0.4, presence_penalty: 0.3,
     stream: true,
   });
@@ -258,12 +258,7 @@ async function chatOnce(userText, onText) {
       else if (!text) text = again;
     }
     const topic = topicOf(userText);
-    if (topic && !mentions(text, topic)) {
-      // model zgubił temat – przypomnij go
-      onText && onText('');
-      const again = await generate([...convo, { role: 'user', content: `${userText}\n(Temat rozmowy: ${topic}. Powiedz o tym coś konkretnego i zadaj pytanie.)` }], onText, { temperature: 0.8 });
-      if (again && !echoes(userText, again)) text = again;
-    }
+    void topic; // (bez ponownego generowania – liczy się szybkość)
     if (english(text)) {
       // model odpłynął na angielski – zapytaj jeszcze raz, prosząc o polski
       onText && onText('');
@@ -273,13 +268,10 @@ async function chatOnce(userText, onText) {
     const prevs = convo.filter(m => m.role === 'assistant').slice(-3).map(m => m.content);
     const prev = prevs[prevs.length - 1];
     let fresh = dropRepeats(text, prevs);
-    if (fresh.length < 12 && prevs.length) {
-      // prawie całe zdanie już było – poproś o nową odpowiedź
-      onText && onText('');
-      const again = await generate([...convo, { role: 'user', content: userText + '\n(Odpowiedz inaczej niż wcześniej.)' }], onText, { temperature: 0.85 });
-      fresh = dropRepeats(again, prevs) || again;
-    }
+    if (fresh.length < 12) fresh = text; // (bez ponownego generowania – liczy się szybkość)
     text = dropRepeatedQuestion(fresh || text, prev);
+    // krótki limit długości: jeśli odpowiedź urwała się w połowie, zostaw pełne zdania
+    if (!/[.!?…)"”]\s*$/.test(text)) { const cut = text.match(/^[\s\S]*[.!?…]/); if (cut && cut[0].length > 15) text = cut[0]; }
     if (text) {
       convo.push({ role: 'user', content: userText }, { role: 'assistant', content: text });
       try { localStorage.setItem(CONVO_KEY, JSON.stringify(convo.slice(-10))); } catch (e) { /* brak */ }

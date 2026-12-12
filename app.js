@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.2.0';
+  const APP_VERSION = '3.3.0';
   const FOOTER = 'Jeśli masz jeszcze jakieś zapytanie, pytaj – jestem otwarty na wszystko! 🐦';
   // komendy słownikowe – zawsze obsługuje je dokładny mózg słownikowy
   const TOOL = /^(rym\S* (do|na) |policz|oblicz|kt[oó]ra (jest )?godzina|jaka (jest )?data|ile (znasz|masz) s[lł][oó]w|pomoc$)/;
@@ -156,7 +156,22 @@
         if (sure) { await new Promise(r => setTimeout(r, 250)); lastSrc = 'ai'; return sure; }
       }
       const body = typing.querySelector('.body');
-      const ask = () => llm.chat(Brain.fixText(text), t => { body.innerHTML = md(cleanup(t)); box.scrollTop = box.scrollHeight; });
+      // płynne wyświetlanie: tekst z modelu trafia do bufora, a na ekranie pojawia się równo, litera po literze
+      let target = '', shown = 0, raf = 0;
+      const paintText = () => {
+        raf = 0;
+        if (shown < target.length) {
+          const lag = target.length - shown;
+          shown += Math.max(1, Math.ceil(lag / 6));
+          body.innerHTML = md(target.slice(0, shown)) + '<span class="caret"></span>'; box.scrollTop = box.scrollHeight;
+        }
+        if (shown < target.length) raf = requestAnimationFrame(paintText);
+      };
+      const ask = () => llm.chat(Brain.fixText(text), t => {
+        const c = cleanup(t);
+        if (c.length < shown) shown = 0; // nowa próba – od początku
+        target = c; if (!raf) raf = requestAnimationFrame(paintText);
+      });
       let out = '', err = null;
       try { out = await ask(); } catch (e) {
         console.error(e); err = e;
@@ -371,7 +386,7 @@
   });
   document.querySelectorAll('[data-real]').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.real === 'custom') { $('#customReal').hidden = false; return; }
-    $('#sizeDialog').hidden = true; paint(pendingPrompt, pendingSize[0], pendingSize[1], +b.dataset.real);
+    $('#sizeDialog').hidden = true; paint(pendingPrompt, pendingSize[0], pendingSize[1], b.dataset.real === 'photo' ? 'photo' : +b.dataset.real);
   }));
   $('#realRange').addEventListener('input', () => { $('#realVal').textContent = $('#realRange').value + '%'; });
   $('#btnRealOk').addEventListener('click', () => { $('#sizeDialog').hidden = true; paint(pendingPrompt, pendingSize[0], pendingSize[1], +$('#realRange').value / 100); });
@@ -391,9 +406,31 @@
     pctx.fillStyle = dots ? '#141413' : '#000'; pctx.fillRect(0, 0, pc.width, pc.height);
     const img = dots ? null : pctx.createImageData(w, h);
     const fmtN = n => n.toLocaleString('pl-PL');
-    const res = await DziobPaint.render({
-      prompt, w, h, realism,
-      onRows(data, r0, r1) {
+    // 🌐 prawdziwe zdjęcie z internetu, przerobione na kropki
+    if (realism === 'photo') {
+      const t0 = performance.now();
+      try {
+        const ph = await DziobNetPhoto.get(prompt, w, h, msg => { $('#paintInfo').textContent = msg; $('#paintBar').style.width = '5%'; });
+        const steps = Math.min(h, 40);
+        for (let k = 1; k <= steps; k++) {           // odsłanianie kropka po kropce (rzędami)
+          const r0 = Math.floor((k - 1) / steps * h), r1 = Math.floor(k / steps * h);
+          drawRows(ph.data, r0, r1);
+          const done = r1 * w;
+          $('#paintBar').style.width = Math.round(r1 / h * 100) + '%';
+          $('#paintInfo').textContent = `🎨 Narysowano ${fmtN(done)} z ${fmtN(w * h)} kropek – ${Math.round(r1 / h * 100)}% · ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+          await new Promise(r => setTimeout(r, 30));
+        }
+        finish(ph.data, performance.now() - t0);
+        const c = ph.credit;
+        $('#paintFound').innerHTML = `🌐 Prawdziwe zdjęcie z internetu (szukane: „${esc(ph.query)}”): <a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.title)}</a> · autor: ${esc(c.author)} · licencja: ${esc(c.license)} · Wikimedia Commons`;
+        painting = false;
+        return;
+      } catch (e) {
+        $('#paintFound').textContent = `Nie udało się pobrać zdjęcia z internetu (${e.message}) – rysuję sam.`;
+        realism = 1;
+      }
+    }
+    function drawRows(data, r0, r1) {
         if (dots) {
           for (let y = r0; y < r1; y++) for (let x = 0; x < w; x++) {
             const i = (y * w + x) * 4;
@@ -404,21 +441,27 @@
           img.data.set(data.subarray(r0 * w * 4, r1 * w * 4), r0 * w * 4);
           pctx.putImageData(img, 0, 0, 0, r0, w, r1 - r0);
         }
-      },
+    }
+    function finish(data, ms) {
+      const full = document.createElement('canvas'); full.width = w; full.height = h;
+      const fd = full.getContext('2d').createImageData(w, h); fd.data.set(data); full.getContext('2d').putImageData(fd, 0, 0);
+      lastImage = { canvas: full, prompt, w, h };
+      $('#paintInfo').textContent = `✅ Gotowe: ${fmtN(w * h)} kropek (${w} × ${h}) w ${(ms / 1000).toFixed(1)} s`;
+      $('#paintActions').hidden = false;
+    }
+    const prevNote = $('#paintFound').textContent;
+    const res = await DziobPaint.render({
+      prompt, w, h, realism,
+      onRows: drawRows,
       onProgress(p) {
         $('#paintBar').style.width = p.pct + '%';
         $('#paintInfo').textContent = `🎨 Narysowano ${fmtN(p.done)} z ${fmtN(p.total)} kropek – ${p.pct}% · ${(p.ms / 1000).toFixed(1)} s`;
       },
     });
-    // pełny obraz (1 kropka = 1 piksel) do zapisu
-    const full = document.createElement('canvas'); full.width = w; full.height = h;
-    const fd = full.getContext('2d').createImageData(w, h); fd.data.set(res.data); full.getContext('2d').putImageData(fd, 0, 0);
-    lastImage = { canvas: full, prompt, w, h };
-    $('#paintInfo').textContent = `✅ Gotowe: ${fmtN(w * h)} kropek (${w} × ${h}) w ${(res.ms / 1000).toFixed(1)} s`;
+    finish(res.data, res.ms);
     const styleName = realism < 0.35 ? 'rysunek' : realism > 0.9 ? 'realistyczny' : `realizm ${Math.round(realism * 100)}%`;
     $('#paintFound').textContent = (res.known ? 'Rozpoznałem: ' + res.found.join(', ') + ` · styl: ${styleName}.` : 'Nie rozpoznałem obiektów z opisu – narysowałem obraz abstrakcyjny. Spróbuj np. „kot”, „morze”, „góry”, „dom”, „noc”.') +
-      (res.unknown && res.unknown.length ? ` Tego jeszcze nie umiem narysować: ${res.unknown.join(', ')}.` : '');
-    $('#paintActions').hidden = false;
+      (res.unknown && res.unknown.length ? ` Tego jeszcze nie umiem narysować: ${res.unknown.join(', ')}.` : '') + (prevNote ? ' ' + prevNote : '');
     painting = false;
     return res;
   }

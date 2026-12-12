@@ -3,9 +3,15 @@
 Aplikacja AI na telefon (PWA + APK) ze słownikiem **5 000 000 słów**.
 
 ## Wersja
-Aktualna wersja: **3.2.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
+Aktualna wersja: **3.3.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
 
 ## Co potrafi
+- **Prawdziwe zdjęcia z internetu** (`netphoto.js`, Obraz → „🌐 Prawdziwe zdjęcie z internetu”) – wyszukiwarka
+  zdjęć Wikimedia Commons (darmowa, bez klucza; to nie jest AI). Polskie słowa tłumaczone na angielski,
+  zdjęcie przerabiane na kropki w wybranym rozmiarze, z podpisem: autor, licencja, link. Bez internetu –
+  obraz rysowany lokalnie.
+- **Szybsze i płynniejsze odpowiedzi Mózgu AI** – krótsze odpowiedzi (1–2 zdania), bez ponownego generowania,
+  tekst wyświetlany równo litera po literze.
 - **Kreator własnych gier** (`gamegen.js`, zakładka Code albo w czacie „zrób grę …”) – opis gry po swojemu
   (kto gra, co zbiera, czego unika, życia, czas, tło, tempo, tytuł w cudzysłowie) → kompletny kod gry
   napisany od zera, bez internetu i bez cudzego API, do uruchomienia i edycji. Rodzaje rozgrywki:
