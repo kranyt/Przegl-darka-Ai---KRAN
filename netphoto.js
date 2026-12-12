@@ -113,7 +113,7 @@
     snowman: 'snowman', flower: 'flower|rose|tulip|sunflower|daisy|lily|orchid', castle: 'castle|fortress|palace', rocket: 'rocket|spacecraft',
     planet: 'planet|saturn|jupiter|mars|earth', fish: 'fish|goldfish|carp|trout|salmon', heart: 'heart', butterfly: 'butterfly', balloon: 'balloon',
   };
-  const BADTITLE = /logo|seal|emblem|icon|flag|coat of arms|plant|ficus|indoor|interior|\broom\b|martin|mouse|\btree\b|\bsign\b|\bmap\b|diagram|symbol|cartoon|clip ?art|vector|drawing|font|text|banner|badge|wordmark|poster|album|cover/i;
+  const BADTITLE = /decal|anime|manga|template|hot dog|gingerbread|candy|escudo|agency|border|\bbend\b|collage|cartoon|logo|seal|emblem|icon|flag|coat of arms|plant|ficus|indoor|interior|\broom\b|martin|mouse|\btree\b|\bsign\b|\bmap\b|diagram|symbol|cartoon|clip ?art|vector|drawing|font|text|banner|badge|wordmark|poster|album|cover/i;
   const titleOk = (title, en) => new RegExp('(^|[^a-z])(' + (SYN[en] || en) + ')([^a-z]|$)', 'i').test(title) && !BADTITLE.test(title);
   function isCutout(img) { const r = cutoutScore(img); return r.edge > 0.6 && r.mid > 0.25; }
   function cutoutScore(img) {
@@ -185,10 +185,10 @@
           if (!drawn.includes(SUBJ_EN[k])) drawn.push(SUBJ_EN[k]);
         }
         const img = found.img;
-        img.naturalWidth = img.naturalWidth || img.width; img.naturalHeight = img.naturalHeight || img.height;
+        const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
         const big = { house: 1.5, castle: 1.7, car: 1.1 }[k] || 1;
         const th = h * (n === 1 ? 0.45 : Math.max(0.2, 0.42 - n * 0.04)) * big * (flying[k] ? 0.6 : 1);
-        const tw = th * img.naturalWidth / img.naturalHeight;
+        const tw = th * iw / ih;
         const cx = w * (n === 1 ? 0.5 : (i + 0.5) / n) + (Math.random() - 0.5) * w * 0.04;
         const base = flying[k] ? h * (0.25 + Math.random() * 0.2) : h * (0.86 + (n > 3 ? (i % 2) * 0.05 : 0));
         if (!flying[k]) { // cień na ziemi
