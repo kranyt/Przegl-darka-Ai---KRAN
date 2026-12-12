@@ -28,6 +28,7 @@
   }
 
   const API = 'https://commons.wikimedia.org/w/api.php';
+  let lastCheck = [];
   async function search(q, width, signal) {
     const url = API + '?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=20' +
       '&gsrsearch=' + encodeURIComponent('filetype:bitmap ' + q) +
@@ -94,14 +95,16 @@
   async function searchCutouts(en, signal, words) {
     const url = API + '?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=20' +
       '&gsrsearch=' + encodeURIComponent('filemime:image/png ' + en + ' ' + (words || 'transparent')) + '&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=512';
-    const res = await fetch(url, { signal }); if (!res.ok) return [];
+    let res = await fetch(url, { signal });
+    if (res.status === 429 || res.status >= 500) { await new Promise(r => setTimeout(r, 700)); res = await fetch(url, { signal }); } // limit zapytań – ponów
+    if (!res.ok) { lastCheck.push([en, words, 'HTTP ' + res.status]); return []; }
     const data = await res.json();
+    lastCheck.push([en, words, 'wyników: ' + Object.keys((data.query && data.query.pages) || {}).length]);
     return Object.values((data.query && data.query.pages) || {}).sort((a, b) => a.index - b.index)
       .map(p => p.imageinfo && p.imageinfo[0] && { title: p.title.replace(/^File:/, '').replace(/\.\w+$/, ''), info: p.imageinfo[0] })
       .filter(x => x && /png/.test(x.info.mime));
   }
   // czy obrazek naprawdę ma przezroczyste tło (brzegi przezroczyste, środek pełny)?
-  let lastCheck = [];
   // czy tytuł zdjęcia naprawdę mówi o tym obiekcie (i nie jest logo, herbem, ikoną…)
   const SYN = {
     cat: 'cat|cats|kitten|kitty|tabby', dog: 'dog|dogs|puppy|malamute|shepherd|retriever|terrier|chihuahua|husky|labrador|poodle|bulldog|spaniel|dachshund|beagle|collie',
@@ -126,10 +129,9 @@
   }
   async function findCutout(en, signal) {
     // kilka sposobów szukania naraz; kandydaci sprawdzani równolegle
-    const lists = await Promise.all(['transparent background', 'transparent', 'cutout', 'isolated'].map(w => searchCutouts(en, signal, w).catch(() => [])));
-    const seen = new Set();
-    const list = lists.flat().filter(it => titleOk(it.title, en) && !seen.has(it.title) && seen.add(it.title)).slice(0, 12);
-    {
+    for (const words of ['transparent background', 'transparent', 'cutout']) { // po kolei (Wikimedia ogranicza równoczesne zapytania)
+      const all = await searchCutouts(en, signal, words).catch(e => { lastCheck.push([en, words, 'błąd ' + e.message]); return []; });
+      const list = all.filter(it => titleOk(it.title, en)).slice(0, 10);
       const checked = await Promise.all(list.map(async it => {
         try { const img = await loadImage(it.info.thumburl || it.info.url, signal); const sc = cutoutScore(img); lastCheck.push([en, words, it.title, sc.edge.toFixed(2), sc.mid.toFixed(2)]); return sc.edge > 0.6 && sc.mid > 0.4 ? { img, it } : null; }
         catch (e) { lastCheck.push([en, words, it.title, 'błąd', e.message]); return null; }
