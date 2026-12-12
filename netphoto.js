@@ -91,9 +91,9 @@
     if (f.rain) q.push('rain'); if (f.storm) q.push('storm');
     return q.join(' ');
   }
-  async function searchCutouts(en, signal) {
-    const url = API + '?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=15' +
-      '&gsrsearch=' + encodeURIComponent('filetype:png ' + en + ' transparent') + '&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=512';
+  async function searchCutouts(en, signal, words) {
+    const url = API + '?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=20' +
+      '&gsrsearch=' + encodeURIComponent('filetype:png ' + en + ' ' + (words || 'transparent')) + '&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=512';
     const res = await fetch(url, { signal }); if (!res.ok) return [];
     const data = await res.json();
     return Object.values((data.query && data.query.pages) || {}).sort((a, b) => a.index - b.index)
@@ -101,7 +101,9 @@
       .filter(x => x && /png/.test(x.info.mime));
   }
   // czy obrazek naprawdę ma przezroczyste tło (brzegi przezroczyste, środek pełny)?
-  function isCutout(img) {
+  let lastCheck = [];
+  function isCutout(img) { const r = cutoutScore(img); return r.edge > 0.6 && r.mid > 0.25; }
+  function cutoutScore(img) {
     const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d');
     x.drawImage(img, 0, 0, 48, 48);
     let d; try { d = x.getImageData(0, 0, 48, 48).data; } catch (e) { return false; }
@@ -110,12 +112,18 @@
       const a = d[(yy * 48 + xx) * 4 + 3], border = xx < 3 || yy < 3 || xx > 44 || yy > 44;
       if (border) { edgeT++; if (a < 20) edge++; } else if (xx > 14 && xx < 34 && yy > 14 && yy < 34) { midT++; if (a > 200) mid++; }
     }
-    return edge / edgeT > 0.8 && mid / midT > 0.35;
+    return { edge: edge / edgeT, mid: mid / midT };
   }
   async function findCutout(en, signal) {
-    const list = (await searchCutouts(en, signal)).slice(0, 8);
-    for (const it of list) {
-      try { const img = await loadImage(it.info.thumburl || it.info.url, signal); if (isCutout(img)) return { img, it }; } catch (e) { /* następny */ }
+    // kilka sposobów szukania; kandydaci sprawdzani równolegle
+    for (const words of ['transparent background', 'transparent', 'cutout', 'isolated', '']) {
+      const list = (await searchCutouts(en, signal, words)).slice(0, 10);
+      const checked = await Promise.all(list.map(async it => {
+        try { const img = await loadImage(it.info.thumburl || it.info.url, signal); const sc = cutoutScore(img); lastCheck.push([en, words, it.title, sc.edge.toFixed(2), sc.mid.toFixed(2)]); return sc.edge > 0.6 && sc.mid > 0.25 ? { img, it } : null; }
+        catch (e) { lastCheck.push([en, words, it.title, 'błąd', e.message]); return null; }
+      }));
+      const hit = checked.find(Boolean);
+      if (hit) return hit;
     }
     return null;
   }
@@ -178,5 +186,5 @@
     } finally { clearTimeout(timer); }
   }
 
-  window.DziobNetPhoto = { get, query, compose };
+  window.DziobNetPhoto = { get, query, compose, _debug: () => lastCheck };
 })();
