@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.1.0';
+  const APP_VERSION = '3.2.0';
   const FOOTER = 'Jeśli masz jeszcze jakieś zapytanie, pytaj – jestem otwarty na wszystko! 🐦';
   // komendy słownikowe – zawsze obsługuje je dokładny mózg słownikowy
   const TOOL = /^(rym\S* (do|na) |policz|oblicz|kt[oó]ra (jest )?godzina|jaka (jest )?data|ile (znasz|masz) s[lł][oó]w|pomoc$)/;
@@ -115,6 +115,12 @@
       $('#paintPrompt').value = what; showTab('paint'); askSize(what);
       lastSrc = 'basic';
       return `Już rysuję „${what}” 🎨 Wybierz w zakładce Obraz, ile ma mieć kropek.`;
+    }
+    if (window.DziobGames && /^(zr[oó]b|stw[oó]rz|napisz|zaprogramuj|wymy[sś]l)\b/i.test(text) && /(?<!\p{L})(gr[aęy]|gier|quiz)(?!\p{L})|labiry/iu.test(text)) {
+      const S = DziobGames.spec(text);
+      const code = DziobGames.build(S);
+      lastSrc = 'basic';
+      return `${S.title} 👇 ${DziobGames.describe(S)}\n\`\`\`html\n${code}\n\`\`\``;
     }
     if (window.DziobCode && DziobCode.wants(text)) {
       const c = DziobCode.make(text);
@@ -278,7 +284,22 @@
     if (e.key === 'Tab') { e.preventDefault(); const s = editor.selectionStart; editor.setRangeText('  ', s, editor.selectionEnd, 'end'); }
   });
 
+  /* kreator własnych gier */
+  const isGameReq = t => /(?<!\p{L})(gr[aęy]|gier|quiz)(?!\p{L})|labiry|strzelank|zręcznoś|zrecznos/iu.test(t);
+  function makeGame(desc) {
+    const S = DziobGames.spec(desc);
+    const code = DziobGames.build(S);
+    setEditor(code, 'moja-gra.html'); setView('run');
+    $('#gameInfo').textContent = '✅ ' + S.title + ': ' + DziobGames.describe(S);
+    return S;
+  }
+  ['gra gdzie kot zbiera ryby i unika psów, 5 żyć, w nocy', 'dinozaur skacze przez kaktusy i zbiera monety na pustyni', 'statek kosmiczny strzela do kosmitów, szybko',
+   'mysz w labiryncie szuka sera i ucieka przed kotami', 'stukaj w motyle, nie w pszczoły, 30 sekund', 'quiz: stolica Polski = Warszawa; 2+2 = 4; największy ocean = Spokojny']
+    .forEach(q => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip glass'; b.textContent = q; b.onclick = () => { $('#gamePrompt').value = q; makeGame(q); }; $('#gameChips').appendChild(b); });
+  $('#btnGame').addEventListener('click', () => { const v = $('#gamePrompt').value.trim(); if (!v) { $('#gamePrompt').focus(); return; } makeGame(v); $('#gamePrompt').blur(); });
+
   function build(desc) {
+    if (isGameReq(desc)) { $('#gamePrompt').value = desc; makeGame(desc); return; }
     const c = DziobCode.make(desc);
     const name = c.lang === 'html' ? (c.id || 'index') + '.html' : c.lang === 'python' ? 'main.py' : 'main.js';
     setEditor(c.code, name);

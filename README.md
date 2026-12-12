@@ -3,9 +3,14 @@
 Aplikacja AI na telefon (PWA + APK) ze słownikiem **5 000 000 słów**.
 
 ## Wersja
-Aktualna wersja: **3.1.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
+Aktualna wersja: **3.2.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
 
 ## Co potrafi
+- **Kreator własnych gier** (`gamegen.js`, zakładka Code albo w czacie „zrób grę …”) – opis gry po swojemu
+  (kto gra, co zbiera, czego unika, życia, czas, tło, tempo, tytuł w cudzysłowie) → kompletny kod gry
+  napisany od zera, bez internetu i bez cudzego API, do uruchomienia i edycji. Rodzaje rozgrywki:
+  łapanie/unikanie, bieg ze skokami, strzelanie, labirynt (losowany, coraz większy), szybkie klikanie,
+  quiz z własnymi pytaniami („pytanie = odpowiedź; …”). Sterowanie dotykiem i klawiaturą, rekordy.
 - **Obraz z kropek** (`paint.js`, zakładka Obraz, albo w czacie „narysuj …”) – opis zamieniany na scenę
   (np. kot, pies, ptak, dom, drzewa, góry, morze, łódka, pustynia, zima, miasto, noc, zachód słońca,
   kosmos, planeta, rakieta, ryby, tęcza, kwiaty, serce, samochód, bałwan + kolory) i rysowany kropka po kropce

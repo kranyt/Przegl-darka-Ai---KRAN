@@ -43,6 +43,15 @@
     <section id="tab-code" class="tab">
       <div class="scroll">
         <h2 class="serif page-title">DziobSi Code</h2>
+        <div class="card glass game-maker">
+          <b class="serif">🎮 Stwórz własną grę</b>
+          <p class="muted">Opisz swoją grę po swojemu – kto w niej gra, co zbiera, czego unika, ile ma żyć i czasu, gdzie się dzieje.
+            DziobSi napisze dla niej kod od zera (bez internetu i bez cudzego API). Kod możesz potem zmieniać.</p>
+          <textarea id="gamePrompt" rows="3" placeholder="np. gra gdzie kot zbiera ryby i unika psów, 5 żyć, 90 sekund, w nocy"></textarea>
+          <div class="chips" id="gameChips"></div>
+          <button class="btn primary" id="btnGame" type="button">Stwórz grę ▶</button>
+          <p class="muted" id="gameInfo"></p>
+        </div>
         <form id="codeAsk" class="ask glass">
           <input id="codePrompt" type="text" placeholder="Opisz, co zbudować… np. „gra”, „kalkulator”" autocomplete="off">
           <button class="send" aria-label="Twórz"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
@@ -99,7 +108,7 @@
     <section id="tab-dict" class="tab">
       <div class="scroll">
         <h2 class="serif page-title">Słownik</h2>
-        <p class="muted">Wszystkie słowa polskie i angielskie – <b id="dictCount">5 000 000</b> słów.</p>
+        <p class="muted">Cały słownik języka polskiego (wszystkie słowa ze wszystkimi odmianami, SJP.pl) + słowa angielskie – razem <b id="dictCount">5 000 000</b> słów.</p>
         <div class="ask glass"><input id="dictSearch" type="search" placeholder="Szukaj… (kot*, *ość)" autocomplete="off"></div>
         <div class="seg wide glass" id="dictModes">
           <button data-mode="prefix" class="active">Początek</button>
@@ -167,7 +176,7 @@
           <p class="serif about"><b>DziobSi</b> – Dziob Inteligence</p>
           <p class="muted">Samodzielne AI na telefon. 5 000 000 słów, tryb Code, działa bez internetu.
             Na wulgaryzmy nie odpowiada.</p>
-          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.1.0</b></div>
+          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.2.0</b></div>
         </div>
       </div>
     </section>
@@ -246,6 +255,7 @@
   <script src="memory.js"></script>
   <script src="talk.js"></script>
   <script src="code.js"></script>
+  <script src="gamegen.js"></script>
   <script src="paint.js"></script>
   <script src="app.js"></script>
   <script type="module" src="llm.js"></script>

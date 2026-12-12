@@ -244,7 +244,12 @@
     if (y > S.horizon - 0.02) return;
     const n = fbm(x * 2.4 + S.cloudOff, y * 6 + S.cloudOff);
     const c = smooth(0.58, 0.78, n) * smooth(S.horizon, S.horizon * 0.35, y);
-    const col = S.dark ? [120, 125, 135] : S.time === 'sunset' ? [255, 190, 170] : [255, 255, 255];
+    let col = S.dark ? [120, 125, 135] : S.time === 'sunset' ? [255, 190, 170] : [255, 255, 255];
+    if (REAL > 0.35) { // spód chmury ciemniejszy, wierzch oświetlony
+      const up = fbm(x * 2.4 + S.cloudOff, (y - 0.02) * 6 + S.cloudOff);
+      const sh = clamp(0.78 + (n - up) * 2.2, 0.62, 1.05);
+      col = [col[0] * sh, col[1] * sh, col[2] * (sh * 0.95 + 0.05)];
+    }
     blend(col[0], col[1], col[2], (S.dark ? smooth(0.42, 0.65, n) : c) * 0.9);
   }
 
@@ -293,6 +298,12 @@
     switch (S.ground) {
       case 'sea': {
         put((30 + 40 * (1 - t)) * night, (90 + 70 * (1 - t)) * night, (150 + 70 * (1 - t)) * night);
+        if (REAL > 0.35) { // odbicie nieba w wodzie
+          const r0 = R, g0 = G, b0 = B, wob = (noise(x * 30, y * 90) - 0.5) * 0.03;
+          sky(S, x + wob, S.horizon - (y - S.horizon) * 1.4);
+          const k = (REAL - 0.35) / 0.65 * (0.55 - 0.35 * t);
+          R = r0 + (R - r0) * k; G = g0 + (G - g0) * k; B = b0 + (B - b0) * k;
+        }
         const rip = noise(x * 25, y * 160) ; blend(255, 255, 255, smooth(0.7, 0.95, rip) * 0.35);
         if (S.sun && Math.abs(x - S.sunX) < 0.03 + t * 0.12) blend(255, 230, 150, smooth(0.6, 0.85, noise(x * 60, y * 220)) * 0.8);
         if (S.moon && Math.abs(x - S.moonX) < 0.02 + t * 0.08) blend(240, 240, 210, smooth(0.65, 0.9, noise(x * 60, y * 220)) * 0.6);
@@ -308,6 +319,12 @@
       default: {
         const n = fbm(x * 10, y * 30);
         put((60 + 50 * (1 - t) + 30 * n) * night, (140 + 50 * (1 - t) + 25 * n) * night, (50 + 20 * n) * night);
+        if (REAL > 0.35) { // źdźbła trawy (gęstsze i większe z przodu)
+          const k = (REAL - 0.35) / 0.65, f = 260 / (0.3 + t);
+          const blade = noise(x * f, y * f * 0.12 + noise(x * f * 0.5, 0) * 2);
+          const v = (blade - 0.5) * 70 * k;
+          R += v * 0.6 * night; G += v * night; B += v * 0.3 * night;
+        }
         if (S.time === 'sunset') blend(200, 120, 60, 0.15);
       }
     }
@@ -649,10 +666,21 @@
     underwaterFloor(S, x, y);
     if (S.P.f.flowers) flowerField(S, x, y, px, py, starCell * 1.5);
     shadows(S, x, y);
-    for (const T of S.trees) tree(T, x, y, S);
-    for (const o of S.shapes) drawShape(o, x, y, S);
+    const lit = REAL > 0.35 ? (REAL - 0.35) / 0.65 : 0;
+    for (const T of S.trees) { const r0 = R, g0 = G, b0 = B; tree(T, x, y, S); if (lit && (R !== r0 || G !== g0 || B !== b0)) light(S, x, y, T.x, T.y - T.s * 0.9, T.s, lit); }
+    for (const o of S.shapes) { const r0 = R, g0 = G, b0 = B; drawShape(o, x, y, S); if (lit && (R !== r0 || G !== g0 || B !== b0)) light(S, x, y, o.x, o.y - o.s * 0.8, o.s, lit); }
     if (S.rain) rainFx(S, x, y, px, py, h);
     style(S, x, y, px, py, w, h);
+  }
+
+  // cieniowanie bryły: kierunek światła od słońca/księżyca (albo z lewej-góry)
+  function light(S, x, y, cx, cy, s, k) {
+    let lx = -0.6, ly = -0.8;
+    if (S.sun) { lx = S.sunX - cx; ly = S.sunY - cy; } else if (S.moon) { lx = S.moonX - cx; ly = S.moonY - cy; }
+    const l = Math.hypot(lx, ly) || 1; lx /= l; ly /= l;
+    const nx = (x - cx) / (s * 1.1), ny = (y - cy) / (s * 1.1);
+    const f = 1 + clamp(nx * lx + ny * ly, -1, 1) * 0.32 * k - clamp(nx * nx + ny * ny, 0, 1) * 0.12 * k;
+    R *= f; G *= f; B *= f;
   }
 
   /* ---------- styl: rysunek (płaskie kolory + kontury) … realizm (światło, mgiełka, ziarno, winieta) ---------- */

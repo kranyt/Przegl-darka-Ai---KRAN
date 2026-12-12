@@ -281,3 +281,9 @@ body.has-banner .messages { padding-bottom: calc(var(--tab-h) + var(--tab-gap) +
 .wait { font-family: var(--sans); font-size: 13px; color: var(--muted); margin-left: 6px; }
 .custom-real { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .custom-real input[type=range] { flex: 1; min-width: 120px; accent-color: var(--accent); }
+.game-maker { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; }
+.game-maker b { font-size: 18px; }
+.game-maker p { margin: 0; }
+.game-maker textarea { width: 100%; resize: vertical; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-size: 15px; padding: 10px 12px; }
+.game-maker .chips { justify-content: flex-start; margin: 0; }
+.game-maker .btn { align-self: flex-start; }
