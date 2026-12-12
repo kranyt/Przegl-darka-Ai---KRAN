@@ -22,12 +22,6 @@ jobs:
           python3 -m http.server 8080 >/dev/null 2>&1 &
           sleep 2
           node tests/photo-test.js
-      - name: Test szybkiej wersji (Qwen3 0.6B)
-        continue-on-error: true
-        run: |
-          python3 -m http.server 8080 >/dev/null 2>&1 &
-          sleep 2
-          VARIANT=szybki node tests/ai-test.js
       - name: Test (model + pytania)
         run: |
           python3 -m http.server 8080 >/dev/null 2>&1 &

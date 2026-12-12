@@ -93,7 +93,7 @@
   }
   async function searchCutouts(en, signal, words) {
     const url = API + '?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=20' +
-      '&gsrsearch=' + encodeURIComponent('filetype:png ' + en + ' ' + (words || 'transparent')) + '&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=512';
+      '&gsrsearch=' + encodeURIComponent('filemime:image/png ' + en + ' ' + (words || 'transparent')) + '&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=512';
     const res = await fetch(url, { signal }); if (!res.ok) return [];
     const data = await res.json();
     return Object.values((data.query && data.query.pages) || {}).sort((a, b) => a.index - b.index)

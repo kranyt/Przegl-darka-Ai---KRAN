@@ -7,8 +7,6 @@ import { Wllama } from './vendor/wllama/wllama.js';
 const VARIANTS = {
   standard: { repo: 'second-state/Bielik-1.5B-v3.0-Instruct-GGUF', file: 'Bielik-1.5B-v3.0-Instruct-Q4_K_M.gguf', mb: 973 },
   lekki: { repo: 'second-state/Bielik-1.5B-v3.0-Instruct-GGUF', file: 'Bielik-1.5B-v3.0-Instruct-Q3_K_M.gguf', mb: 783 },
-  // szybka: mały wielojęzyczny model (ok. 3× szybszy, słabszy polski); „/no_think” wyłącza jego tryb rozmyślania
-  szybki: { repo: 'unsloth/Qwen3-0.6B-GGUF', quant: 'Q4_K_M', mb: 397, nothink: true },
 };
 const VARIANT_KEY = 'dziobsi:llm:variant';
 let variant = (() => { try { return VARIANTS[localStorage.getItem(VARIANT_KEY)] ? localStorage.getItem(VARIANT_KEY) : 'standard'; } catch (e) { return 'standard'; } })();

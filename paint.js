@@ -67,7 +67,7 @@
     ['sun', /słońc|slonc|słoneczn|slonecz/, 'słońce'],
     ['moon', /księżyc|ksiezyc/, 'księżyc'],
     ['cat', /\bkot|kotek|kota\b|kotka|kocur/, 'kot'],
-    ['dog', /\bpies|psa\b|piesek|psem|szczeni|piesk/, 'pies'],
+    ['dog', /\bpies|psa\b|\bpsy\b|ps[oó]w|psami|piesek|psem|szczeni|piesk/, 'pies'],
     ['bird', /ptak|ptasz|dziobsi|wróbel|wrobel|sikork|papug|bocian/, 'ptak'],
     ['heart', /serc|miłoś|milos|kocham/, 'serce'],
     ['car', /samoch|\bauto|\baut[ao]\b|wyścig|wyscig/, 'samochód'],
