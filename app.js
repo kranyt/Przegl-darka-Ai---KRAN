@@ -571,7 +571,7 @@
     if (Brain.ready) status.textContent = info.state === 'downloading' ? `⬇ ${pct}%` : info.state === 'ready' ? 'AI ✓' : ['loading', 'installed'].includes(info.state) ? 'AI…' : '';
     document.querySelectorAll('#variantSeg button').forEach(b => {
       b.classList.toggle('active', b.dataset.v === info.variant);
-      b.textContent = (b.dataset.v === 'lekki' ? 'Lekka' : 'Standard') + (window.DziobLLM ? ` ${DziobLLM.variants()[b.dataset.v]} MB` : '');
+      b.textContent = ({ lekki: 'Lekka', szybki: 'Szybka', standard: 'Standard' })[b.dataset.v] + (window.DziobLLM ? ` ${DziobLLM.variants()[b.dataset.v]} MB` : '');
     });
   }
   $('#aiBannerBtn').addEventListener('click', () => window.DziobLLM && DziobLLM.load());

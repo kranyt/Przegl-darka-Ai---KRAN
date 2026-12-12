@@ -2,8 +2,9 @@
 const { chromium } = require('playwright');
 (async () => {
   // zwykły (nie-incognito) profil przeglądarki – jak w telefonie, z normalnym limitem pamięci
-  const b = await chromium.launchPersistentContext('/tmp/dziobsi-profile', { viewport: { width: 390, height: 844 } });
+  const b = await chromium.launchPersistentContext('/tmp/dziobsi-profile-' + (process.env.VARIANT || 'std'), { viewport: { width: 390, height: 844 } });
   const p = b.pages()[0] || await b.newPage();
+  if (process.env.VARIANT) await p.addInitScript(v => { try { localStorage.setItem('dziobsi:llm:variant', v); } catch (e) {} }, process.env.VARIANT);
   p.on('pageerror', e => console.log('PAGEERROR', e.message));
   p.on('console', m => { if (m.type() === 'error') console.log('CONSOLE', m.text()); });
   await p.goto('http://localhost:8080/');
@@ -35,6 +36,7 @@ const { chromium } = require('playwright');
   // rozmowa ze zrzutów użytkownika
   const part1 = ['cześć!', 'Eli', 'Ale co', 'O czym', 'Zaproponuj cos', 'Powtarzasz po mnie', 'Może pogadamy o basenie?', 'Lubię pływać żabką'];
   const part2 = ['Elo mirdo', 'Nie wiem', 'Jakim modelem jestes', 'Ok', 'Mam pytanie czy ty znasz bartka', 'Ni to pytam', 'Ja mam na imie karol', 'I mam 27737373 lat', 'Ale co bylo?', 'No nie wiem o co ci chodzi', 'jak mam na imię?', 'co to jest fotosynteza?'];
+  if (process.env.VARIANT) { for (const q of ['cześć!', 'Eli', 'Może pogadamy o basenie?', 'Lubię pływać żabką', 'co to jest fotosynteza?', 'Zaproponuj cos', 'Nie wiem']) await ask(q); await b.close(); return; }
   for (const q of part1) await ask(q);
   console.log('--- symulacja awarii silnika (jak na telefonie: „wllama has crashed”) ---');
   await p.evaluate(() => DziobLLM._testCrash());

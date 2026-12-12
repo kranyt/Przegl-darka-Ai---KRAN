@@ -7,10 +7,13 @@ import { Wllama } from './vendor/wllama/wllama.js';
 const VARIANTS = {
   standard: { repo: 'second-state/Bielik-1.5B-v3.0-Instruct-GGUF', file: 'Bielik-1.5B-v3.0-Instruct-Q4_K_M.gguf', mb: 973 },
   lekki: { repo: 'second-state/Bielik-1.5B-v3.0-Instruct-GGUF', file: 'Bielik-1.5B-v3.0-Instruct-Q3_K_M.gguf', mb: 783 },
+  // szybka: mały wielojęzyczny model (ok. 3× szybszy, słabszy polski); „/no_think” wyłącza jego tryb rozmyślania
+  szybki: { repo: 'unsloth/Qwen3-0.6B-GGUF', quant: 'Q4_K_M', mb: 397, nothink: true },
 };
 const VARIANT_KEY = 'dziobsi:llm:variant';
 let variant = (() => { try { return VARIANTS[localStorage.getItem(VARIANT_KEY)] ? localStorage.getItem(VARIANT_KEY) : 'standard'; } catch (e) { return 'standard'; } })();
-const model = () => { const v = VARIANTS[variant]; return { repo: v.repo, file: v.file }; };
+const model = () => { const v = VARIANTS[variant]; return v.file ? { repo: v.repo, file: v.file } : { repo: v.repo, quant: v.quant }; };
+const noThink = t => t.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/^\s+/, '');
 let warming = null; // rozgrzewka w tle po starcie
 const KEY = 'dziobsi:llm:installed';
 
@@ -53,7 +56,7 @@ const english = t => !/[ąćęłńóśźż]/i.test(t) &&
   !/\b(jest|nie|sie|się|czy|jak|ale|mam|masz|jestem|co|ty|ja|mi|tak|bardzo|fajnie|mozesz|możesz)\b/i.test(t) &&
   (t.match(/\b(the|and|is|are|you|your|what|it's|with|my|love|great|this|that|have|for)\b/gi) || []).length >= 3;
 // instrukcja + pamięć o użytkowniku
-const system = () => SYSTEM;
+const system = () => (VARIANTS[variant].nothink ? SYSTEM + ' Odpowiadaj tylko po polsku. /no_think' : SYSTEM);
 let memMode = 'message'; // 'message' = osobna wiadomość (szybciej) | 'inline' = w instrukcji
 const memoryMsg = () => { const m = window.DziobMemory && window.DziobMemory.prompt(); return m ? [{ role: 'system', content: m }] : []; };
 // zdania, które już padły w poprzednich odpowiedziach -> usuń (model lubi kopiować sam siebie)
@@ -140,7 +143,7 @@ async function generate(turns, onText, opts = {}) {
       const piece = chunk.choices && chunk.choices[0] && chunk.choices[0].delta && chunk.choices[0].delta.content;
       if (piece && !loop) {
         text += piece;
-        if (looping(text)) loop = true; else onText && onText(text);
+        if (looping(text)) loop = true; else onText && onText(noThink(text));
       }
     }
   } catch (e) {
@@ -148,6 +151,7 @@ async function generate(turns, onText, opts = {}) {
     throw e;
   }
   // usuń zapętlony ogon
+  text = noThink(text);
   text = text.replace(/(.{1,3})\1{3,}$/su, '$1').replace(/(.{8,40}?)\1+$/su, '$1');
   // bez „odgrywania” typu *uśmiecha się ciepło* albo (pyta się)
   return text.replace(/\*[^*\n]{1,60}\*/g, '').replace(/\((?:pyta|uśmiecha|odpowiada|zadaje|próbuje|śmieje|myśli|przytula)[^)]{0,60}\)/giu, '')
