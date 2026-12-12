@@ -3,16 +3,16 @@
 Aplikacja AI na telefon (PWA + APK) ze słownikiem **5 000 000 słów**.
 
 ## Wersja
-Aktualna wersja: **3.4.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
+Aktualna wersja: **3.5.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
 
 ## Co potrafi
 - **Obraz realistyczny ze zdjęć** (`netphoto.js`, Obraz → „🌐 Realistyczny ze zdjęć z internetu”) – DziobSi składa
   własny obraz: tło z prawdziwego zdjęcia + wycięte obiekty z opisu (PNG z przezroczystym tłem), postawione na
-  ziemi, z cieniem i kolorami dopasowanymi do tła. Źródło – wyszukiwarka
+  ziemi, z cieniem i kolorami dopasowanymi do tła. Gdy nie ma pasującego wyciętego zdjęcia, DziobSi rysuje obiekt sam
+  (z przezroczystym tłem) i wkleja go w zdjęcie. Źródło – wyszukiwarka
   zdjęć Wikimedia Commons (darmowa, bez klucza; to nie jest AI). Polskie słowa tłumaczone na angielski,
   zdjęcie przerabiane na kropki w wybranym rozmiarze, z podpisem: autor, licencja, link. Bez internetu –
   obraz rysowany lokalnie.
-- **Wersja Szybka Mózgu AI** – Qwen3 0.6B (~400 MB), ok. 3× szybsza od Bieliku, słabszy polski.
 - **Szybsze i płynniejsze odpowiedzi Mózgu AI** – krótsze odpowiedzi (1–2 zdania), bez ponownego generowania,
   tekst wyświetlany równo litera po literze.
 - **Kreator własnych gier** (`gamegen.js`, zakładka Code albo w czacie „zrób grę …”) – opis gry po swojemu

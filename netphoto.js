@@ -110,7 +110,7 @@
     snowman: 'snowman', flower: 'flower|rose|tulip|sunflower|daisy|lily|orchid', castle: 'castle|fortress|palace', rocket: 'rocket|spacecraft',
     planet: 'planet|saturn|jupiter|mars|earth', fish: 'fish|goldfish|carp|trout|salmon', heart: 'heart', butterfly: 'butterfly', balloon: 'balloon',
   };
-  const BADTITLE = /logo|seal|emblem|icon|flag|coat of arms|\bsign\b|\bmap\b|diagram|symbol|cartoon|clip ?art|vector|drawing|font|text|banner|badge|wordmark|poster|album|cover/i;
+  const BADTITLE = /logo|seal|emblem|icon|flag|coat of arms|plant|ficus|indoor|interior|\broom\b|martin|mouse|\btree\b|\bsign\b|\bmap\b|diagram|symbol|cartoon|clip ?art|vector|drawing|font|text|banner|badge|wordmark|poster|album|cover/i;
   const titleOk = (title, en) => new RegExp('(^|[^a-z])(' + (SYN[en] || en) + ')([^a-z]|$)', 'i').test(title) && !BADTITLE.test(title);
   function isCutout(img) { const r = cutoutScore(img); return r.edge > 0.6 && r.mid > 0.25; }
   function cutoutScore(img) {
@@ -125,9 +125,11 @@
     return { edge: edge / edgeT, mid: mid / midT };
   }
   async function findCutout(en, signal) {
-    // kilka sposobów szukania; kandydaci sprawdzani równolegle
-    for (const words of ['transparent background', 'transparent', 'cutout', 'isolated', '']) {
-      const list = (await searchCutouts(en, signal, words)).filter(it => titleOk(it.title, en)).slice(0, 10);
+    // kilka sposobów szukania naraz; kandydaci sprawdzani równolegle
+    const lists = await Promise.all(['transparent background', 'transparent', 'cutout', 'isolated'].map(w => searchCutouts(en, signal, w).catch(() => [])));
+    const seen = new Set();
+    const list = lists.flat().filter(it => titleOk(it.title, en) && !seen.has(it.title) && seen.add(it.title)).slice(0, 12);
+    {
       const checked = await Promise.all(list.map(async it => {
         try { const img = await loadImage(it.info.thumburl || it.info.url, signal); const sc = cutoutScore(img); lastCheck.push([en, words, it.title, sc.edge.toFixed(2), sc.mid.toFixed(2)]); return sc.edge > 0.6 && sc.mid > 0.4 ? { img, it } : null; }
         catch (e) { lastCheck.push([en, words, it.title, 'błąd', e.message]); return null; }
@@ -151,7 +153,13 @@
       onStatus && onStatus(`🌐 Szukam tła: „${bq}” i elementów: ${items.map(k => SUBJ_EN[k]).join(', ') || '–'}…`);
       // tło i wycięte obiekty – szukane równocześnie
       const kinds = [...new Set(items)];
-      const [bgList, ...cut] = await Promise.all([search(bq, w, ctrl.signal), ...kinds.map(k => findCutout(SUBJ_EN[k], ctrl.signal).catch(() => null))]);
+      const bgSearch = async () => { // od najdokładniejszego do najprostszego zapytania
+        const words = bq.split(' ');
+        for (let n = words.length; n >= 1; n--) { const l = await search(words.slice(0, n).join(' '), w, ctrl.signal); if (l.length) return l; }
+        return search('landscape', w, ctrl.signal);
+      };
+      const enOf = k => (k === 'person' ? (/dziewczyn|kobiet|mama|ksi[eę]żniczk/i.test(prompt) ? 'girl' : /chłop|chlop|mężczyzn|tata/i.test(prompt) ? 'boy' : 'person') : SUBJ_EN[k]);
+      const [bgList, ...cut] = await Promise.all([bgSearch(), ...kinds.map(k => findCutout(enOf(k), ctrl.signal).catch(() => null))]);
       if (!bgList.length) throw new Error('nie znalazłem tła');
       const bgIt = bgList[Math.floor(Math.random() * Math.min(5, bgList.length))];
       onStatus && onStatus('🌐 Składam obraz…');
@@ -164,12 +172,18 @@
       const sm = document.createElement('canvas'); sm.width = sm.height = 8; sm.getContext('2d').drawImage(c, 0, 0, 8, 8);
       const sd = sm.getContext('2d').getImageData(0, 0, 8, 8).data; let mr = 0, mg = 0, mb = 0;
       for (let i = 0; i < sd.length; i += 4) { mr += sd[i]; mg += sd[i + 1]; mb += sd[i + 2]; } mr /= 64; mg /= 64; mb /= 64;
-      const credits = [{ role: 'tło', ...credit(bgIt) }], missing = [];
+      const credits = [{ role: 'tło', ...credit(bgIt) }], missing = [], drawn = [];
       const n = items.length, flying = { bird: 1, butterfly: 1, balloon: 1, planet: 1, rocket: 1 };
       items.forEach((k, i) => {
-        const found = cut[kinds.indexOf(k)];
-        if (!found) { if (!missing.includes(SUBJ_EN[k])) missing.push(SUBJ_EN[k]); return; }
+        let found = cut[kinds.indexOf(k)];
+        if (!found) { // brak wyciętego zdjęcia -> DziobSi rysuje obiekt sam (realistycznie) i wkleja w zdjęcie
+          const sp = window.DziobPaint.sprite(k, k === kinds[0] ? P.main : null);
+          if (!sp) { if (!missing.includes(SUBJ_EN[k])) missing.push(SUBJ_EN[k]); return; }
+          found = { img: sp, drawn: true };
+          if (!drawn.includes(SUBJ_EN[k])) drawn.push(SUBJ_EN[k]);
+        }
         const img = found.img;
+        img.naturalWidth = img.naturalWidth || img.width; img.naturalHeight = img.naturalHeight || img.height;
         const big = { house: 1.5, castle: 1.7, car: 1.1 }[k] || 1;
         const th = h * (n === 1 ? 0.45 : Math.max(0.2, 0.42 - n * 0.04)) * big * (flying[k] ? 0.6 : 1);
         const tw = th * img.naturalWidth / img.naturalHeight;
@@ -189,10 +203,10 @@
           ox.putImageData(od, 0, 0);
         } catch (e) { /* bez dopasowania */ }
         x.drawImage(o, cx - tw / 2, base - th);
-        if (!credits.some(cr => cr.title === found.it.title)) credits.push({ role: SUBJ_EN[k], ...credit(found.it) });
+        if (found.it && !credits.some(cr => cr.title === found.it.title)) credits.push({ role: SUBJ_EN[k], ...credit(found.it) });
       });
       const data = x.getImageData(0, 0, w, h).data;
-      return { data, credits, missing, bgQuery: bq };
+      return { data, credits, missing, drawn, bgQuery: bq };
     } finally { clearTimeout(timer); }
   }
 

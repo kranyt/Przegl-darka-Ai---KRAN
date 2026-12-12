@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.4.0';
+  const APP_VERSION = '3.5.0';
   const FOOTER = 'Jeśli masz jeszcze jakieś zapytanie, pytaj – jestem otwarty na wszystko! 🐦';
   // komendy słownikowe – zawsze obsługuje je dokładny mózg słownikowy
   const TOOL = /^(rym\S* (do|na) |policz|oblicz|kt[oó]ra (jest )?godzina|jaka (jest )?data|ile (znasz|masz) s[lł][oó]w|pomoc$)/;
@@ -423,6 +423,7 @@
         finish(ph.data, performance.now() - t0);
         $('#paintFound').innerHTML = '🌐 Obraz złożony przez DziobSi ze zdjęć z internetu (Wikimedia Commons):<br>' +
           ph.credits.map(c => `• ${esc(c.role)}: <a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.title)}</a> – ${esc(c.author)}, ${esc(c.license)}`).join('<br>') +
+          (ph.drawn && ph.drawn.length ? `<br>• narysowane przez DziobSi (brak pasującego zdjęcia): ${esc(ph.drawn.join(', '))}` : '') +
           (ph.missing.length ? `<br>Nie znalazłem wyciętego zdjęcia: ${esc(ph.missing.join(', '))} – tego elementu brak.` : '');
         painting = false;
         return;

@@ -761,5 +761,34 @@
     return { data, w, h, ms: performance.now() - t0, found: S.P.found, known: S.P.known, unknown: S.P.unknown, mode };
   }
 
-  window.DziobPaint = { render, parse };
+  /* Pojedynczy obiekt na przezroczystym tle: rysowany 2× (na czarnym i białym tle) -> dokładna przezroczystość krawędzi. */
+  const FLY = { bird: 1, butterfly: 1, balloon: 1, bigstar: 1, rocket: 1, planet: 1, fish: 1, heart: 1 };
+  function sprite(k, color, size) {
+    const N = size || 320;
+    SEED = 4242; AA = 1.5 / N; REAL = 1; OCT = 3;
+    const S = { P: { f: {}, main: color }, asp: 1, time: 'day', ground: 'grass', horizon: 0.95, sun: true, sunX: 0.15, sunY: 0.05, shapes: [] };
+    const o = { k, x: 0.5, y: FLY[k] ? 0.55 : 0.97, s: FLY[k] ? 0.4 : ({ house: 0.6, castle: 0.5, car: 0.5, boat: 0.55 }[k] || 0.46), color };
+    const c = document.createElement('canvas'); c.width = c.height = N;
+    const ctx = c.getContext('2d'), img = ctx.createImageData(N, N), d = img.data;
+    let x0 = N, y0 = N, x1 = 0, y1 = 0;
+    for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
+      const x = (px + 0.5) / N, y = (py + 0.5) / N;
+      put(0, 0, 0); drawShape(o, x, y, S); let ch = R !== 0 || G !== 0 || B !== 0; if (ch) light(S, x, y, o.x, o.y - o.s * 0.8, o.s, 1);
+      const br = R, bg = G, bb = B;
+      put(255, 255, 255); drawShape(o, x, y, S); if (ch || R !== 255 || G !== 255 || B !== 255) light(S, x, y, o.x, o.y - o.s * 0.8, o.s, 1);
+      const a = clamp(1 - ((R - br) + (G - bg) + (B - bb)) / 765, 0, 1);
+      const i = (py * N + px) * 4;
+      if (a > 0.004) {
+        d[i] = br / a; d[i + 1] = bg / a; d[i + 2] = bb / a; d[i + 3] = a * 255;
+        if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    if (x1 < x0) return null;
+    const t = document.createElement('canvas'); t.width = x1 - x0 + 1; t.height = y1 - y0 + 1;
+    t.getContext('2d').drawImage(c, -x0, -y0);
+    return t;
+  }
+
+  window.DziobPaint = { render, parse, sprite };
 })();
