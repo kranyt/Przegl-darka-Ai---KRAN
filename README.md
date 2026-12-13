@@ -3,7 +3,7 @@
 Aplikacja AI na telefon (PWA + APK) ze słownikiem **5 000 000 słów**.
 
 ## Wersja
-Aktualna wersja: **3.6.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
+Aktualna wersja: **3.6.1** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
 
 ## Co potrafi
 - **Odpowiedzi z internetu** (`wiki.js`) – pytania o wiedzę („co to jest…”, „kim był…”, „gdzie leży…”, „jak działa…”)

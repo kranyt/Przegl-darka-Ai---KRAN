@@ -45,11 +45,16 @@
       let title = await findTitle(direct ? q.full : q.topic);
       if (!title && direct) title = await findTitle(q.topic);
       if (!title) return null;
-      const d = await get(`${API}?action=query&format=json&origin=*&prop=extracts&exintro=1&explaintext=1&exsentences=3&redirects=1&titles=${encodeURIComponent(title)}`, ctrl.signal);
+      const d = await get(`${API}?action=query&format=json&origin=*&prop=extracts&exintro=1&explaintext=1&exsentences=6&redirects=1&titles=${encodeURIComponent(title)}`, ctrl.signal);
       const page = Object.values((d.query && d.query.pages) || {})[0];
       let ext = page && page.extract ? page.extract.replace(/\s*\([^()]*\)/g, '').replace(/\s+/g, ' ').trim() : '';
       if (!ext || /może odnosić się do|może oznaczać:|ujednoznacznienie/i.test(ext)) return null;
-      const sentences = ext.match(/[^.!?]+[.!?]+/g) || [ext];
+      // usuń obcojęzyczne nazwy („łac. …, niem. …”) i dziel na zdania, nie tnąc na skrótach (ur., m.in., r.)
+      ext = ext.replace(/,?\s*(?:łac|niem|ang|gr|fr|ros|wł|hiszp|cz|ukr|lit|biał|słow|węg|jid|hebr|arab|port|niderl|szw|dun|norw|fiń|jap|chiń|kor|tur|stgr|stpol)\.\s[^,–—]*[^,–—\s](?=\s*[,–—])/g, '').replace(/\s+,/g, ',').replace(/,\s*([–—])/g, ' $1');
+      const ABBR = /(?:^|\s)(?:ur|zm|ok|tzw|np|m\.in|r|w|św|im|gen|płk|ks|dr|prof|tj|ang|łac|niem|wg|ul|pl|al|tys|mln|mld|nr|godz|min|km|cm|kg|pn|pd|wsch|zach|p\.n\.e|n\.e|[A-ZŁŚŻŹ])\.$/i;
+      const sentences = []; let cur = '';
+      for (const part of ext.split(/(?<=[.!?])\s+/)) { cur += (cur ? ' ' : '') + part; if (!ABBR.test(cur)) { sentences.push(cur); cur = ''; } }
+      if (cur) sentences.push(cur);
       ext = sentences.slice(0, 2).join(' ').trim();
       return { text: ext, title: page.title, url: 'https://pl.wikipedia.org/wiki/' + encodeURIComponent(page.title.replace(/ /g, '_')) };
     } catch (e) {
