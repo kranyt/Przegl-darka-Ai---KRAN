@@ -22,6 +22,20 @@
     return null;
   }
 
+  // Szersze: czy warto się doinformować? (każde pytanie o świat, także bez typowego początku)
+  function wantsInfo(text) {
+    const q = topicOf(text);
+    if (q) return q;
+    const t = text.trim().replace(/[?!.…]+$/, '').trim(), low = t.toLowerCase();
+    if (/(^|\s)(ty|ciebie|cię|cie|tobie|tobą|twoj\p{L}*|twój|dziobsi|mnie|mi|ja|mój|moja|moje|moim|mam|jestem|lubisz|kochasz)(\s|$)/u.test(low)) return null;
+    const words = low.match(/\p{L}{2,}/gu) || [];
+    if (words.length < 2 || words.length > 14) return null;
+    const question = /\?\s*$/.test(text) || /^(czy|co|kto|jak|jaki|jaka|jakie|gdzie|kiedy|ile|dlaczego|czemu|po co|skąd|który|która|które)\s/.test(low);
+    const proper = /\s[A-ZĄĆĘŁŃÓŚŹŻ]\p{L}{2,}/u.test(' ' + t.slice(1)); // nazwa własna w środku zdania
+    if (!question && !proper) return null;
+    return { topic: t, full: t, loose: true };
+  }
+
   async function get(url, signal) {
     const res = await fetch(url, { signal });
     if (!res.ok) throw new Error('Wikipedia: ' + res.status);
@@ -29,8 +43,8 @@
   }
 
   // Odpowiedź: 2–3 pierwsze zdania hasła + źródło
-  async function answer(text, timeoutMs = 7000) {
-    const q = topicOf(text);
+  async function answer(text, timeoutMs = 7000, nSent = 2) {
+    const q = typeof text === 'string' ? topicOf(text) : text;
     if (!q) return null;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -45,6 +59,11 @@
       let title = await findTitle(direct ? q.full : q.topic);
       if (!title && direct) title = await findTitle(q.topic);
       if (!title) return null;
+      if (q.loose) { // luźne pytanie: hasło musi naprawdę dotyczyć czegoś z wiadomości
+        const stem = w => w.toLowerCase().slice(0, Math.max(4, w.length - 3));
+        const tw = (title.match(/\p{L}{4,}/gu) || []).map(stem);
+        if (!tw.length || !tw.some(s => q.full.toLowerCase().includes(s))) return null;
+      }
       const d = await get(`${API}?action=query&format=json&origin=*&prop=extracts&exintro=1&explaintext=1&exsentences=6&redirects=1&titles=${encodeURIComponent(title)}`, ctrl.signal);
       const page = Object.values((d.query && d.query.pages) || {})[0];
       let ext = page && page.extract ? page.extract.replace(/\[[a-z0-9 ]{1,6}\]/gi, '').replace(/\s*\([^()]*\)/g, '').replace(/\s+/g, ' ').trim() : '';
@@ -55,12 +74,20 @@
       const sentences = []; let cur = '';
       for (const part of ext.split(/(?<=[.!?])\s+/)) { cur += (cur ? ' ' : '') + part; if (!ABBR.test(cur)) { sentences.push(cur); cur = ''; } }
       if (cur) sentences.push(cur);
-      ext = sentences.slice(0, 2).join(' ').trim();
+      ext = sentences.slice(0, nSent).join(' ').trim();
       return { text: ext, title: page.title, url: 'https://pl.wikipedia.org/wiki/' + encodeURIComponent(page.title.replace(/ /g, '_')) };
     } catch (e) {
       return null;
     } finally { clearTimeout(timer); }
   }
 
-  window.DziobWiki = { answer, topicOf };
+  // Doinformowanie się przed odpowiedzią: kilka faktów z encyklopedii, które Mózg AI przerobi na własną odpowiedź
+  async function research(text, timeoutMs = 6000) {
+    const q = wantsInfo(text);
+    if (!q) return null;
+    const r = await answer(q, timeoutMs, 3);
+    return r ? { facts: r.text.slice(0, 600), title: r.title, url: r.url } : null;
+  }
+
+  window.DziobWiki = { answer, research, topicOf, wantsInfo };
 })();

@@ -121,7 +121,7 @@ async function generate(turns, onText, opts = {}) {
     messages = [{ role: 'system', content: system() + (mm.length ? '\n' + mm[0].content : '') }, ...SEED, ...turns];
   }
   const req = () => wllama.createChatCompletion({
-    messages, max_tokens: opts.short ? 40 : (safe ? 56 : 72), temperature: opts.temperature || 0.6, top_p: 0.9, top_k: 40, min_p: 0.05,
+    messages, max_tokens: opts.short ? 40 : (safe ? 56 : 72) + (opts.long ? 24 : 0), temperature: opts.temperature || 0.6, top_p: 0.9, top_k: 40, min_p: 0.05,
     penalty_repeat: 1.15, penalty_last_n: 128, frequency_penalty: 0.4, presence_penalty: 0.3,
     stream: true,
   });
@@ -232,30 +232,47 @@ const api = {
   _testCrash() { fakeCrash = true; },
   reset() { convo = []; try { localStorage.removeItem(CONVO_KEY); } catch (e) { /* brak */ } },
 
-  async chat(userText, onText) {
-    try { return await chatOnce(userText, onText); } catch (e) {
+  async chat(userText, onText, opts = {}) {
+    try { return await chatOnce(userText, onText, opts); } catch (e) {
       if (!crashed(e)) throw e;
       // silnik się wywrócił: uruchom go ponownie (za drugim razem w trybie oszczędnym) i spróbuj jeszcze raz
       onText && onText('🔄 Uruchamiam Mózg AI ponownie…');
       convo = convo.slice(-2);
       await api.restart(true);
       onText && onText('');
-      return await chatOnce(userText, onText);
+      return await chatOnce(userText, onText, opts);
     }
   },
 };
 
-async function chatOnce(userText, onText) {
+// czy odpowiedź jest przepisana słowo w słowo ze znalezionych informacji? (ma być własnymi słowami)
+function copies(src, out) {
+  const s = words(src).join(' '), o = words(out);
+  if (o.length < 6) return false;
+  let hit = 0, n = 0;
+  for (let i = 0; i + 4 <= o.length; i++) { n++; if (s.includes(o.slice(i, i + 4).join(' '))) hit++; }
+  return n > 0 && hit / n > 0.6;
+}
+
+async function chatOnce(userText, onText, opts = {}) {
   {
+    const ctx = opts.context;
+    // przed odpowiedzią DziobSi doinformowuje się: fakty trafiają do wiadomości, a model odpowiada własnymi słowami
+    const ask = ctx ? `${userText}\n\n[Sprawdziłem w internecie – Wikipedia, hasło „${ctx.title}”: ${ctx.facts}]\n(Odpowiedz na moją wiadomość krótko, własnymi słowami, korzystając z tych informacji.)` : userText;
+    const conv = () => convo.length > 4 && ctx ? convo.slice(-4) : convo;
     if (state !== 'ready') throw new Error('Mózg AI nie jest gotowy');
     // krótki kontekst: ostatnie 3 wymiany, najwyżej ~1200 znaków
     if (convo.length > (safe ? 4 : 10) || convo.reduce((n, m) => n + m.content.length, 0) > (safe ? 800 : 2200)) convo = convo.slice(-2);
-    let text = await generate([...convo, { role: 'user', content: userText }], onText);
+    let text = await generate([...conv(), { role: 'user', content: ask }], onText, { long: !!ctx });
+    if (ctx && text && copies(ctx.facts, text)) {
+      const own = await generate([...conv(), { role: 'user', content: ask + '\n(Nie przepisuj – powiedz to prościej, swoimi słowami.)' }], onText, { long: true, temperature: 0.8 });
+      if (own && !copies(ctx.facts, own)) text = own;
+    }
     const longMsg = words(userText).length >= 3; // krótkie wiadomości („Eli”, „ale co”) nie są sprawdzane pod kątem powtarzania
     if (!text || (longMsg && echoes(userText, text))) {
       // model powtórzył wiadomość albo nic nie powiedział – spróbuj jeszcze raz
       onText && onText('');
-      const again = await generate([...convo, { role: 'user', content: userText + '\n(Odpowiedz mi własnymi słowami.)' }], onText, { temperature: 0.9 });
+      const again = await generate([...conv(), { role: 'user', content: ask + '\n(Odpowiedz mi własnymi słowami.)' }], onText, { temperature: 0.9, long: !!ctx });
       if (again && !(longMsg && echoes(userText, again))) text = again;
       else if (!text) text = again;
     }
@@ -264,7 +281,7 @@ async function chatOnce(userText, onText) {
     if (english(text)) {
       // model odpłynął na angielski – zapytaj jeszcze raz, prosząc o polski
       onText && onText('');
-      const pl = await generate([...convo, { role: 'user', content: userText + '\n(Odpowiedz po polsku.)' }], onText);
+      const pl = await generate([...conv(), { role: 'user', content: ask + '\n(Odpowiedz po polsku.)' }], onText, { long: !!ctx });
       if (pl && !english(pl)) text = pl;
     }
     const prevs = convo.filter(m => m.role === 'assistant').slice(-3).map(m => m.content);

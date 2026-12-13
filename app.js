@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.6.2';
+  const APP_VERSION = '3.7.0';
   const FOOTER = 'Jeśli masz jeszcze jakieś zapytanie, pytaj – jestem otwarty na wszystko! 🐦';
   // komendy słownikowe – zawsze obsługuje je dokładny mózg słownikowy
   const TOOL = /^(rym\S* (do|na) |policz|oblicz|kt[oó]ra (jest )?godzina|jaka (jest )?data|ile (znasz|masz) s[lł][oó]w|pomoc$)/;
@@ -61,7 +61,8 @@
   /* ---------- czat ---------- */
   const box = $('#messages');
 
-  const SRC = { ai: '🧠 Mózg AI', basic: '⚡ Tryb podstawowy', mem: '💾 Pamięć', err: '⚠️ Błąd Mózgu AI', net: '🌐 Internet (Wikipedia)' };
+  const SRC = { ai: '🧠 Mózg AI', basic: '⚡ Tryb podstawowy', mem: '💾 Pamięć', err: '⚠️ Błąd Mózgu AI', net: '🌐 Internet (Wikipedia)', ainet: '🧠 Mózg AI · 🌐 sprawdził w Wikipedii' };
+  let waitNote = ''; // co DziobSi teraz robi (np. „sprawdzam w internecie”) – widać w dymku
   function addBubble(role, text, blocked, src) {
     const d = document.createElement('div');
     if (role === 'user') {
@@ -143,13 +144,9 @@
         M.clear(); if (llm) llm.reset(); renderMemory(); lastSrc = 'mem';
         return 'Gotowe – zapomniałem wszystko, co o Tobie wiedziałem. 🐦';
       }
-      const rec = M.recall(text);
+      // z Mózgiem AI pamięć trafia do modelu (odpowiada sam); bez niego – odpowiedź z pamięci
+      const rec = (llm && llm.ready && store.get('useAI', true)) ? null : M.recall(text);
       if (rec) { lastSrc = 'mem'; return rec; }
-    }
-    // 🌐 pytania o wiedzę: odpowiedź z Wikipedii (encyklopedia, nie AI)
-    if (window.DziobWiki && navigator.onLine !== false && DziobWiki.topicOf(text)) {
-      const wa = await DziobWiki.answer(text);
-      if (wa) { lastSrc = 'net'; return `${wa.text}\n\n📖 Źródło: [${wa.title}](${wa.url})`; }
     }
     if (M) {
       const prevBot = [...history].reverse().find(m => m.role === 'model');
@@ -158,14 +155,15 @@
       if (/^zapami[eę]taj/.test(lower)) { lastSrc = 'mem'; return learned.length ? `Jasne, zapamiętam: ${learned.join('; ')} 🐦` : 'Napisz, co mam zapamiętać, np. „zapamiętaj, że mam psa Burka” 🐦'; }
     }
     if (llm && llm.ready && store.get('useAI', true) && !TOOL.test(lower) && !/^[\d\s+\-*/().,^%x×:]+$/.test(lower)) {
-      // jedyne stałe odpowiedzi w trybie AI: „lubisz mnie?” → „Tak, bardzo cię lubię!” (reszta – model)
-      if (/(lubisz|kochasz|uwielbiasz|nienawidzisz) mnie|mnie (lubisz|kochasz)/.test(lower)) {
-        const sure = window.Talk && Talk.answer(text, Brain, true);
-        if (sure) { await new Promise(r => setTimeout(r, 250)); lastSrc = 'ai'; return sure; }
+      // bez gotowych odpowiedzi: każdą pisze Mózg AI; przed odpowiedzią DziobSi doinformowuje się w internecie
+      let ctx = null;
+      if (window.DziobWiki && navigator.onLine !== false) {
+        waitNote = '🌐 Sprawdzam w internecie…';
+        try { ctx = await DziobWiki.research(text); } catch (e) { ctx = null; }
+        waitNote = '';
       }
-      const body = typing.querySelector('.body');
       // odpowiedź pokazujemy CAŁĄ naraz (z płynnym wejściem), a w trakcie – kropki z licznikiem czasu
-      const ask = () => llm.chat(Brain.fixText(text), () => {});
+      const ask = () => llm.chat(Brain.fixText(text), () => {}, { context: ctx });
       let out = '', err = null;
       try { out = await ask(); } catch (e) {
         console.error(e); err = e;
@@ -181,9 +179,17 @@
             : 'Telefonowi zabrakło pamięci dla Mózgu AI 😔 Zamknij inne aplikacje i napisz jeszcze raz. Jeśli to się powtarza, w Ustawieniach → Mózg AI wybierz wersję „Lekka” (mniej pamięci).')
           : `Ups, Mózg AI miał problem: „${window.__aiError}”. Napisz proszę jeszcze raz 🐦`;
       }
-      lastSrc = 'ai';
+      lastSrc = ctx ? 'ainet' : 'ai';
       const clean = spellfix(cleanup(out));
-      return clean || 'Hmm, zamyśliłem się 🤔 Napiszesz to jeszcze raz, innymi słowami?';
+      if (!clean) return 'Hmm, zamyśliłem się 🤔 Napiszesz to jeszcze raz, innymi słowami?';
+      return ctx ? `${clean}\n\n📖 Sprawdziłem w: [${ctx.title}](${ctx.url})` : clean;
+    }
+    // bez pobranego Mózgu AI nie ma kto napisać odpowiedzi – wtedy pokazujemy chociaż to, co DziobSi znalazł w internecie
+    if (window.DziobWiki && navigator.onLine !== false) {
+      waitNote = '🌐 Sprawdzam w internecie…';
+      const wa = await DziobWiki.answer(text).catch(() => null);
+      waitNote = '';
+      if (wa) { lastSrc = 'net'; return `${wa.text}\n\n📖 Źródło: [${wa.title}](${wa.url})\n\n🧠 Pobierz Mózg AI w Ustawieniach, a odpowiem własnymi słowami.`; }
     }
     await new Promise(r => setTimeout(r, 300));
     return Brain.reply(text);
@@ -208,6 +214,7 @@
       const w = typing.querySelector('.wait'); if (!w) return;
       const sec = Math.round((Date.now() - t0) / 1000);
       const llm = window.DziobLLM, info = llm && llm.info();
+      if (waitNote) { w.textContent = waitNote + ' ' + sec + ' s'; return; }
       if (!info || !info.ready || !store.get('useAI', true)) { w.textContent = ''; return; }
       w.textContent = (info.warming ? '🧠 Mózg AI się przygotowuje… ' : '🧠 Myślę… ') + sec + ' s' + (sec >= 10 ? ' · ■ przerywa' : '');
     }, 1000);

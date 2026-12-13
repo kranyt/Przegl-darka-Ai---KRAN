@@ -3,11 +3,14 @@
 Aplikacja AI na telefon (PWA + APK) ze słownikiem **5 000 000 słów**.
 
 ## Wersja
-Aktualna wersja: **3.6.2** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
+Aktualna wersja: **3.7.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
 
 ## Co potrafi
-- **Odpowiedzi z internetu** (`wiki.js`) – pytania o wiedzę („co to jest…”, „kim był…”, „gdzie leży…”, „jak działa…”)
-  DziobSi sprawdza w polskiej Wikipedii i odpowiada krótko (2 zdania) z linkiem do źródła. To encyklopedia, nie AI.
+- **Bez gotowych odpowiedzi – DziobSi najpierw się doinformowuje** (`wiki.js` + `llm.js`) – przy pytaniach o świat
+  DziobSi sprawdza temat w polskiej Wikipedii, a znalezione fakty dostaje Mózg AI, który pisze odpowiedź
+  własnymi słowami (gdy przepisze tekst słowo w słowo – pisze jeszcze raz). Pod odpowiedzią jest link, gdzie sprawdzał.
+  Wikipedia to encyklopedia, nie AI. Także „lubisz mnie?” i pytania o pamięć pisze model (pamięć dostaje w instrukcji).
+  Bez pobranego Mózgu AI pokazywane są tylko znalezione informacje z linkiem.
 - **Kilka zdjęć z internetu w jednym obrazie** – każdy egzemplarz obiektu (np. „dwa psy”) to inne zdjęcie,
   a drzewa i kwiaty z opisu też są wycinane z osobnych zdjęć.
 - **Przekleństwa** – DziobSi odpowiada normalnie, tak jakby nic się nie stało (wulgarne słowa są pomijane).
