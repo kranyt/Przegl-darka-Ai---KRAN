@@ -47,7 +47,7 @@
       if (!title) return null;
       const d = await get(`${API}?action=query&format=json&origin=*&prop=extracts&exintro=1&explaintext=1&exsentences=6&redirects=1&titles=${encodeURIComponent(title)}`, ctrl.signal);
       const page = Object.values((d.query && d.query.pages) || {})[0];
-      let ext = page && page.extract ? page.extract.replace(/\s*\([^()]*\)/g, '').replace(/\s+/g, ' ').trim() : '';
+      let ext = page && page.extract ? page.extract.replace(/\[[a-z0-9 ]{1,6}\]/gi, '').replace(/\s*\([^()]*\)/g, '').replace(/\s+/g, ' ').trim() : '';
       if (!ext || /może odnosić się do|może oznaczać:|ujednoznacznienie/i.test(ext)) return null;
       // usuń obcojęzyczne nazwy („łac. …, niem. …”) i dziel na zdania, nie tnąc na skrótach (ur., m.in., r.)
       ext = ext.replace(/,?\s*(?:łac|niem|ang|gr|fr|ros|wł|hiszp|cz|ukr|lit|biał|słow|węg|jid|hebr|arab|port|niderl|szw|dun|norw|fiń|jap|chiń|kor|tur|stgr|stpol)\.\s[^,–—]*[^,–—\s](?=\s*[,–—])/g, '').replace(/\s+,/g, ',').replace(/,\s*([–—])/g, ' $1');
