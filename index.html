@@ -26,9 +26,13 @@
     <button class="icon-btn" id="btnNew" aria-label="Nowy czat" title="Nowy czat">
       <svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
     </button>
+    <button class="icon-btn" id="btnChats" aria-label="Historia czatów" title="Historia czatów">
+      <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>
+    </button>
     <div class="brand">
       <img src="icons/icon.svg" alt="">
       <span id="brandTitle">DziobSi</span>
+      <select id="chatModel" class="model-pick" aria-label="Model czatu"></select>
     </div>
     <span class="status" id="status">…</span>
   </header>
@@ -42,7 +46,7 @@
     <!-- CODE -->
     <section id="tab-code" class="tab">
       <div class="scroll">
-        <h2 class="serif page-title">DziobSi Code</h2>
+        <h2 class="serif page-title">DziobSi Code <span class="model-tag" data-model="dcode"></span></h2>
         <div class="card glass game-maker">
           <b class="serif">🎮 Stwórz własną grę</b>
           <p class="muted">Opisz swoją grę po swojemu – kto w niej gra, co zbiera, czego unika, ile ma żyć i czasu, gdzie się dzieje.
@@ -147,10 +151,11 @@
               <button data-v="lekki">Lekka</button>
             </div>
           </div>
-          <label class="setting">
-            <span>Używaj mózgu AI</span>
-            <input type="checkbox" id="aiToggle" class="switch">
-          </label>
+          <div class="setting">
+            <span>Model czatu</span>
+            <select id="chatModelSet" class="model-pick"></select>
+          </div>
+          <p class="muted" id="chatModelInfo"></p>
           <p class="muted">Polski model językowy Bielik działa w całości na Twoim telefonie: czyta wiadomość i sam układa odpowiedź.
             Pobiera się raz, potem działa bez internetu. Bez niego działa tryb podstawowy (rozmowa, rymy, liczenie, kod).</p>
         </div>
@@ -176,7 +181,7 @@
           <p class="serif about"><b>DziobSi</b> – Dziob Inteligence</p>
           <p class="muted">Samodzielne AI na telefon. 5 000 000 słów, tryb Code, działa bez internetu
             (z internetem: odpowiedzi z Wikipedii i zdjęcia do obrazów).</p>
-          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.7.0</b></div>
+          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.8.0</b></div>
         </div>
       </div>
     </section>
@@ -191,6 +196,15 @@
   </div>
 
   <!-- okno: rozmiar obrazu -->
+  <div id="chatsDialog" class="modal" hidden>
+    <div class="modal-card glass chats-card">
+      <h3 class="serif">Historia czatów</h3>
+      <div id="chatsList" class="chats-list"></div>
+      <button class="btn primary" id="btnChatsNew">＋ Nowy czat</button>
+      <button class="btn" id="btnChatsClose">Zamknij</button>
+    </div>
+  </div>
+
   <div id="sizeDialog" class="modal" hidden>
     <div class="modal-card glass" id="sizeStep">
       <h3 class="serif">Ile kropek?</h3>
@@ -208,13 +222,14 @@
       <button class="btn" id="btnSizeCancel">Anuluj</button>
     </div>
     <div class="modal-card glass" id="styleStep" hidden>
-      <h3 class="serif">Jak realistyczny?</h3>
+      <h3 class="serif">DziobSi Photo Generator</h3>
+      <p class="muted">Wybierz model obrazu:</p>
       <p class="muted" id="styleSizeInfo"></p>
       <div class="size-opts">
-        <button class="btn size-opt" data-real="0.05"><b>✏️ Rysunek</b><small>płaskie kolory i kontury</small></button>
-        <button class="btn size-opt" data-real="1"><b>📷 Realistyczny</b><small>światło, cienie, mgiełka, ziarno</small></button>
-        <button class="btn size-opt" data-real="custom"><b>🎚️ Własny</b><small>sam ustaw poziom realizmu</small></button>
-        <button class="btn size-opt" data-real="photo"><b>🌐 Realistyczny ze zdjęć z internetu</b><small>DziobSi składa własny obraz: prawdziwe tło + wycięte obiekty (Wikimedia Commons)</small></button>
+        <button class="btn size-opt" data-real="0.05"><b>✏️ <span data-model="dlik"></span></b><small>najsłabszy · rysunek: płaskie kolory i kontury · bez internetu</small></button>
+        <button class="btn size-opt" data-real="1"><b>📷 <span data-model="tloku"></span></b><small>realistyczny: światło, cienie, mgiełka, ziarno · bez internetu</small></button>
+        <button class="btn size-opt" data-real="photo"><b>🌐 <span data-model="biok"></span></b><small>najlepszy · składa własny obraz z kilku prawdziwych zdjęć z internetu (Wikimedia Commons)</small></button>
+        <button class="btn size-opt" data-real="custom"><b>🎚️ Własny poziom</b><small>sam ustaw realizm (między rysunkiem a realistycznym)</small></button>
       </div>
       <div class="custom-real" id="customReal" hidden>
         <span class="muted">Rysunek</span>

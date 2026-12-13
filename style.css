@@ -292,3 +292,18 @@ body.has-banner .messages { padding-bottom: calc(var(--tab-h) + var(--tab-gap) +
 .msg.bot.appear { animation: appear .45s cubic-bezier(.2,.8,.2,1); }
 @keyframes appear { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
 .msg .body a { color: var(--accent); }
+
+/* ---------- modele i historia czatów ---------- */
+.model-pick { font: 600 12px var(--sans); color: var(--accent); background: var(--line); border: 0; border-radius: 999px; padding: 4px 8px; max-width: 132px; }
+.top .model-pick { display: none; }
+body.on-chat .top .model-pick { display: inline-block; }
+body.on-chat #brandTitle { display: none; }
+.model-tag { font: 600 13px var(--sans); color: var(--accent); background: var(--line); border-radius: 999px; padding: 3px 9px; vertical-align: middle; }
+.chats-card { max-height: 80vh; }
+.chats-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: 55vh; }
+.chat-item { display: flex; align-items: center; gap: 6px; }
+.chat-item .open { flex: 1; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; min-width: 0; }
+.chat-item .open b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-size: 14px; }
+.chat-item .open small { color: var(--muted); font-size: 12px; }
+.chat-item.current .open { border-color: var(--accent); }
+.chat-item .del { padding: 10px; }

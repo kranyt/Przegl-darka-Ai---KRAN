@@ -9,7 +9,19 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.7.0';
+  const APP_VERSION = '3.8.0';
+  const BUILD = 46; // numer buildu (= versionCode w APK) – w nazwach modeli
+  // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
+  const MODELS = {
+    kashi: { name: `#KashI-v${BUILD}`, info: 'najszybszy i najprostszy – odpowiada gotowymi odpowiedziami (bez Mózgu AI)' },
+    doks: { name: `#Doks/P-v${BUILD}`, info: 'Mózg AI pisze każdą odpowiedź sam (bez gotowych odpowiedzi), bez dostępu do Wikipedii' },
+    essi: { name: `#EsSi+-v${BUILD}`, info: 'najlepszy – Mózg AI + przed odpowiedzią doinformowuje się w Wikipedii + pamięć i wszystko inne' },
+    dlik: { name: `+Dlik/P-v${BUILD}` }, tloku: { name: `+Tloku/P-v${BUILD}` }, biok: { name: `+Biok/P-v${BUILD}` },
+    dcode: { name: `@DCodeBsi/C-v${BUILD}` },
+  };
+  if (store.get('chatModel', null) === null) store.set('chatModel', store.get('useAI', true) ? 'essi' : 'kashi');
+  const chatMode = () => (MODELS[store.get('chatModel', 'essi')] ? store.get('chatModel', 'essi') : 'essi');
+  const aiOn = () => chatMode() !== 'kashi';
   const FOOTER = 'Jeśli masz jeszcze jakieś zapytanie, pytaj – jestem otwarty na wszystko! 🐦';
   // komendy słownikowe – zawsze obsługuje je dokładny mózg słownikowy
   const TOOL = /^(rym\S* (do|na) |policz|oblicz|kt[oó]ra (jest )?godzina|jaka (jest )?data|ile (znasz|masz) s[lł][oó]w|pomoc$)/;
@@ -62,15 +74,21 @@
   const box = $('#messages');
 
   const SRC = { ai: '🧠 Mózg AI', basic: '⚡ Tryb podstawowy', mem: '💾 Pamięć', err: '⚠️ Błąd Mózgu AI', net: '🌐 Internet (Wikipedia)', ainet: '🧠 Mózg AI · 🌐 sprawdził w Wikipedii' };
+  // podpis pod odpowiedzią: nazwa modelu, który odpowiadał
+  function srcLabel(src) {
+    if (src === 'code') return '💻 ' + MODELS.dcode.name;
+    const m = MODELS[chatMode()].name;
+    return ({ ai: '🧠 ' + m, ainet: '🧠 ' + m + ' · 🌐 sprawdził w Wikipedii', net: '🌐 ' + m + ' · Wikipedia (bez Mózgu AI)', err: '⚠️ ' + m + ' · błąd Mózgu AI', mem: '💾 ' + m + ' · pamięć', basic: '⚡ ' + m })[src] || SRC[src] || '';
+  }
   let waitNote = ''; // co DziobSi teraz robi (np. „sprawdzam w internecie”) – widać w dymku
-  function addBubble(role, text, blocked, src) {
+  function addBubble(role, text, blocked, src, label) {
     const d = document.createElement('div');
     if (role === 'user') {
       d.className = 'msg me' + (blocked ? ' blocked' : '');
       d.innerHTML = esc(text).replace(/\n/g, '<br>') + (blocked ? '<span class="note">🚫 Niecenzuralne – brak odpowiedzi</span>' : '');
     } else {
       d.className = 'msg bot' + (text ? ' appear' : '');
-      d.innerHTML = `<img class="av" src="icons/icon.svg" alt=""><div class="body">${md(text)}${text ? `<p class="footer">${FOOTER}</p>` : ''}${src ? `<span class="note src">${SRC[src] || ''}</span>` : ''}</div>`;
+      d.innerHTML = `<img class="av" src="icons/icon.svg" alt=""><div class="body">${md(text)}${text ? `<p class="footer">${FOOTER}</p>` : ''}${src ? `<span class="note src">${esc(label || SRC[src] || '')}</span>` : ''}</div>`;
     }
     box.appendChild(d);
     box.scrollTop = box.scrollHeight;
@@ -95,7 +113,7 @@
   function render() {
     box.innerHTML = '';
     if (!history.length) renderHello();
-    history.forEach(m => addBubble(m.role, m.text, m.blocked, m.src));
+    history.forEach(m => addBubble(m.role, m.text, m.blocked, m.src, m.label));
   }
 
   // korekta pisowni odpowiedzi modelu słownikiem 5 000 000 słów (np. „najfajniejssze” → „najfajniejsze”)
@@ -121,11 +139,12 @@
     if (window.DziobGames && /^(zr[oó]b|stw[oó]rz|napisz|zaprogramuj|wymy[sś]l)\b/i.test(text) && /(?<!\p{L})(gr[aęy]|gier|quiz)(?!\p{L})|labiry/iu.test(text)) {
       const S = DziobGames.spec(text);
       const code = DziobGames.build(S);
-      lastSrc = 'basic';
+      lastSrc = 'code';
       return `${S.title} 👇 ${DziobGames.describe(S)}\n\`\`\`html\n${code}\n\`\`\``;
     }
     if (window.DziobCode && DziobCode.wants(text)) {
       const c = DziobCode.make(text);
+      lastSrc = 'code';
       return `${c.title} 👇\n\`\`\`${c.lang}\n${c.code}\n\`\`\``;
     }
     const llm = window.DziobLLM;
@@ -145,7 +164,7 @@
         return 'Gotowe – zapomniałem wszystko, co o Tobie wiedziałem. 🐦';
       }
       // z Mózgiem AI pamięć trafia do modelu (odpowiada sam); bez niego – odpowiedź z pamięci
-      const rec = (llm && llm.ready && store.get('useAI', true)) ? null : M.recall(text);
+      const rec = (llm && llm.ready && aiOn()) ? null : M.recall(text);
       if (rec) { lastSrc = 'mem'; return rec; }
     }
     if (M) {
@@ -154,10 +173,10 @@
       if (learned.length) renderMemory();
       if (/^zapami[eę]taj/.test(lower)) { lastSrc = 'mem'; return learned.length ? `Jasne, zapamiętam: ${learned.join('; ')} 🐦` : 'Napisz, co mam zapamiętać, np. „zapamiętaj, że mam psa Burka” 🐦'; }
     }
-    if (llm && llm.ready && store.get('useAI', true) && !TOOL.test(lower) && !/^[\d\s+\-*/().,^%x×:]+$/.test(lower)) {
+    if (llm && llm.ready && aiOn() && !TOOL.test(lower) && !/^[\d\s+\-*/().,^%x×:]+$/.test(lower)) {
       // bez gotowych odpowiedzi: każdą pisze Mózg AI; przed odpowiedzią DziobSi doinformowuje się w internecie
       let ctx = null;
-      if (window.DziobWiki && navigator.onLine !== false) {
+      if (chatMode() === 'essi' && window.DziobWiki && navigator.onLine !== false) { // tylko #EsSi+ ma dostęp do Wikipedii
         waitNote = '🌐 Sprawdzam w internecie…';
         try { ctx = await DziobWiki.research(text); } catch (e) { ctx = null; }
         waitNote = '';
@@ -185,7 +204,7 @@
       return ctx ? `${clean}\n\n📖 Sprawdziłem w: [${ctx.title}](${ctx.url})` : clean;
     }
     // bez pobranego Mózgu AI nie ma kto napisać odpowiedzi – wtedy pokazujemy chociaż to, co DziobSi znalazł w internecie
-    if (window.DziobWiki && navigator.onLine !== false) {
+    if (chatMode() === 'essi' && window.DziobWiki && navigator.onLine !== false) {
       waitNote = '🌐 Sprawdzam w internecie…';
       const wa = await DziobWiki.answer(text).catch(() => null);
       waitNote = '';
@@ -215,7 +234,7 @@
       const sec = Math.round((Date.now() - t0) / 1000);
       const llm = window.DziobLLM, info = llm && llm.info();
       if (waitNote) { w.textContent = waitNote + ' ' + sec + ' s'; return; }
-      if (!info || !info.ready || !store.get('useAI', true)) { w.textContent = ''; return; }
+      if (!info || !info.ready || !aiOn()) { w.textContent = ''; return; }
       w.textContent = (info.warming ? '🧠 Mózg AI się przygotowuje… ' : '🧠 Myślę… ') + sec + ' s' + (sec >= 10 ? ' · ■ przerywa' : '');
     }, 1000);
     let cancel;
@@ -236,10 +255,11 @@
     }
     clearInterval(tick); stopWaiting = null;
     typing.remove();
-    history.push({ role: 'model', text: reply, src: lastSrc });
+    const label = srcLabel(lastSrc);
+    history.push({ role: 'model', text: reply, src: lastSrc, label });
     if (history.length > 200) history = history.slice(-200);
-    store.set('history', history);
-    addBubble('model', reply, false, lastSrc);
+    store.set('history', history); saveChat();
+    addBubble('model', reply, false, lastSrc, label);
     busy = false; setSendMode(false);
   }
 
@@ -271,8 +291,58 @@
   function autosize() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 140) + 'px'; }
   input.addEventListener('input', autosize);
 
-  function clearChat() { history = []; store.set('history', history); if (window.DziobLLM) DziobLLM.reset(); render(); }
+  /* ---------- historia czatów ---------- */
+  let chatId = store.get('chatId', null) || ('c' + Date.now());
+  store.set('chatId', chatId);
+  function saveChat() {
+    if (!history.length) return;
+    const chats = store.get('chats', []);
+    const first = history.find(m => m.role === 'user');
+    const title = first ? first.text.replace(/\s+/g, ' ').slice(0, 48) : 'Czat';
+    const i = chats.findIndex(c => c.id === chatId);
+    const c = { id: chatId, title, t: Date.now(), history };
+    if (i >= 0) chats[i] = c; else chats.push(c);
+    chats.sort((a, b) => b.t - a.t);
+    store.set('chats', chats.slice(0, 60));
+  }
+  saveChat(); // obecna rozmowa (także sprzed tej wersji) trafia do historii
+  function clearChat() {
+    saveChat();
+    chatId = 'c' + Date.now(); store.set('chatId', chatId);
+    history = []; store.set('history', history); if (window.DziobLLM) DziobLLM.reset(); render();
+  }
+  function openChat(id) {
+    saveChat();
+    const c = store.get('chats', []).find(x => x.id === id); if (!c) return;
+    chatId = c.id; store.set('chatId', chatId);
+    history = c.history || []; store.set('history', history);
+    if (window.DziobLLM) DziobLLM.reset();
+    render(); $('#chatsDialog').hidden = true; showTab('chat');
+  }
+  function renderChats() {
+    const list = $('#chatsList'); list.innerHTML = '';
+    const chats = store.get('chats', []);
+    if (!chats.length) { list.innerHTML = '<p class="muted">Jeszcze nie ma zapisanych czatów.</p>'; return; }
+    for (const c of chats) {
+      const row = document.createElement('div');
+      row.className = 'chat-item' + (c.id === chatId ? ' current' : '');
+      const when = new Date(c.t).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      row.innerHTML = `<button class="btn open"><b>${esc(c.title)}</b><small>${when} · ${c.history.length} wiad.${c.id === chatId ? ' · teraz otwarty' : ''}</small></button><button class="btn del danger" aria-label="Usuń czat">🗑</button>`;
+      row.querySelector('.open').onclick = () => openChat(c.id);
+      row.querySelector('.del').onclick = () => {
+        if (!confirm(`Usunąć czat „${c.title}”?`)) return;
+        store.set('chats', store.get('chats', []).filter(x => x.id !== c.id));
+        if (c.id === chatId) { history = []; store.set('history', history); chatId = 'c' + Date.now(); store.set('chatId', chatId); if (window.DziobLLM) DziobLLM.reset(); render(); }
+        renderChats();
+      };
+      list.appendChild(row);
+    }
+  }
   $('#btnNew').addEventListener('click', clearChat);
+  $('#btnChats').addEventListener('click', () => { saveChat(); renderChats(); $('#chatsDialog').hidden = false; });
+  $('#btnChatsClose').addEventListener('click', () => { $('#chatsDialog').hidden = true; });
+  $('#btnChatsNew').addEventListener('click', () => { clearChat(); $('#chatsDialog').hidden = true; showTab('chat'); });
+  $('#chatsDialog').addEventListener('click', e => { if (e.target.id === 'chatsDialog') $('#chatsDialog').hidden = true; });
 
   /* ---------- Code ---------- */
   const editor = $('#editor'), preview = $('#preview');
@@ -582,9 +652,20 @@
     if (llm.ready) { if (confirm('Usunąć mózg AI z telefonu? (zwolni ~1 GB)')) llm.remove(); }
     else llm.load();
   });
-  const aiToggle = $('#aiToggle');
-  aiToggle.checked = store.get('useAI', true);
-  aiToggle.addEventListener('change', () => store.set('useAI', aiToggle.checked));
+  // wybór modelu czatu (u góry czatu i w Ustawieniach)
+  const pickers = [$('#chatModel'), $('#chatModelSet')];
+  const syncModel = () => {
+    const m = chatMode();
+    pickers.forEach(p => { p.value = m; });
+    $('#chatModelInfo').textContent = MODELS[m].name + ' – ' + MODELS[m].info + '.';
+    store.set('useAI', m !== 'kashi');
+  };
+  pickers.forEach(p => {
+    p.innerHTML = ['essi', 'doks', 'kashi'].map(k => `<option value="${k}">${MODELS[k].name}</option>`).join('');
+    p.addEventListener('change', () => { store.set('chatModel', p.value); syncModel(); });
+  });
+  syncModel();
+  document.querySelectorAll('[data-model]').forEach(el => { el.textContent = MODELS[el.dataset.model].name; });
   document.querySelectorAll('#variantSeg button').forEach(b => b.addEventListener('click', () => {
     const llm = window.DziobLLM; if (!llm || llm.info().variant === b.dataset.v) return;
     if (!confirm(`Przełączyć na wersję „${b.textContent}”? Zostanie pobrana raz (${llm.variants()[b.dataset.v]} MB), a obecna usunięta.`)) return;

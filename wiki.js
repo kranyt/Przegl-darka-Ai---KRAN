@@ -49,21 +49,19 @@
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      const findTitle = async s => {
-        const d = await get(`${API}?action=query&format=json&origin=*&list=search&srlimit=3&srsearch=${encodeURIComponent(s)}`, ctrl.signal);
-        const hits = (d.query && d.query.search) || [];
-        return hits.length ? hits[0].title : null;
+      const direct = /^(?:kiedy|w którym roku|ile|jak|dlaczego|z czego|jaka jest|jaki jest|jakie są|który|która)\s/i.test(q.full);
+      // szukane całym pytaniem: hasło musi dotyczyć tego, o co pytano (np. nie film „Ziemia obiecana” dla „ile lat ma ziemia”)
+      const stem = w => w.toLowerCase().slice(0, Math.max(4, w.length - 3));
+      const fits = t => { const tw = (t.replace(/\([^)]*\)/g, '').match(/\p{L}{4,}/gu) || []).map(stem); return tw.length > 0 && tw.every(x => q.full.toLowerCase().includes(x)); };
+      const findTitle = async (s, strict) => {
+        const d = await get(`${API}?action=query&format=json&origin=*&list=search&srlimit=5&srsearch=${encodeURIComponent(s)}`, ctrl.signal);
+        const hits = ((d.query && d.query.search) || []).map(h => h.title);
+        return strict ? hits.find(fits) || null : hits[0] || null;
       };
       // najpierw sam temat (np. „fotosynteza”), a dla „kiedy/ile/jak…” – całe pytanie
-      const direct = /^(?:kiedy|w którym roku|ile|jak|dlaczego|z czego|jaka jest|jaki jest|jakie są|który|która)\s/i.test(q.full);
-      let title = await findTitle(direct ? q.full : q.topic);
-      if (!title && direct) title = await findTitle(q.topic);
+      let title = await findTitle(direct ? q.full : q.topic, direct || q.loose);
+      if (!title && direct) title = await findTitle(q.topic, true);
       if (!title) return null;
-      if (q.loose) { // luźne pytanie: hasło musi naprawdę dotyczyć czegoś z wiadomości
-        const stem = w => w.toLowerCase().slice(0, Math.max(4, w.length - 3));
-        const tw = (title.match(/\p{L}{4,}/gu) || []).map(stem);
-        if (!tw.length || !tw.some(s => q.full.toLowerCase().includes(s))) return null;
-      }
       const d = await get(`${API}?action=query&format=json&origin=*&prop=extracts&exintro=1&explaintext=1&exsentences=6&redirects=1&titles=${encodeURIComponent(title)}`, ctrl.signal);
       const page = Object.values((d.query && d.query.pages) || {})[0];
       let ext = page && page.extract ? page.extract.replace(/\[[a-z0-9 ]{1,6}\]/gi, '').replace(/\s*\([^()]*\)/g, '').replace(/\s+/g, ' ').trim() : '';
@@ -75,7 +73,7 @@
       for (const part of ext.split(/(?<=[.!?])\s+/)) { cur += (cur ? ' ' : '') + part; if (!ABBR.test(cur)) { sentences.push(cur); cur = ''; } }
       if (cur) sentences.push(cur);
       ext = sentences.slice(0, nSent).join(' ').trim();
-      return { text: ext, title: page.title, url: 'https://pl.wikipedia.org/wiki/' + encodeURIComponent(page.title.replace(/ /g, '_')) };
+      return { text: ext, title: page.title, url: 'https://pl.wikipedia.org/wiki/' + encodeURIComponent(page.title.replace(/ /g, '_')).replace(/\(/g, '%28').replace(/\)/g, '%29') };
     } catch (e) {
       return null;
     } finally { clearTimeout(timer); }

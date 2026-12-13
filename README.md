@@ -3,9 +3,17 @@
 Aplikacja AI na telefon (PWA + APK) ze słownikiem **5 000 000 słów**.
 
 ## Wersja
-Aktualna wersja: **3.7.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
+Aktualna wersja: **3.8.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
 
 ## Co potrafi
+- **Modele DziobSi** (numer buildu = `versionCode` APK, np. `-v46`; wszystkie działają w aplikacji, bez cudzego AI):
+  - czat (wybór u góry czatu i w Ustawieniach): `#KashI-v46` – najszybszy i najprostszy, gotowe odpowiedzi;
+    `#Doks/P-v46` – Mózg AI pisze każdą odpowiedź sam, bez Wikipedii; `#EsSi+-v46` – najlepszy: Mózg AI +
+    doinformowanie się w Wikipedii + pamięć i wszystko inne,
+  - DziobSi Photo Generator (zakładka Obraz): `+Dlik/P-v46` – rysunek, bez internetu; `+Tloku/P-v46` – realistyczny;
+    `+Biok/P-v46` – najlepszy, składa obraz z kilku prawdziwych zdjęć z internetu,
+  - Code: `@DCodeBsi/C-v46`.
+- **Historia czatów** – przycisk 🕘 u góry: lista zapisanych rozmów (do 60), otwieranie i usuwanie; ✏️ zaczyna nowy czat.
 - **Bez gotowych odpowiedzi – DziobSi najpierw się doinformowuje** (`wiki.js` + `llm.js`) – przy pytaniach o świat
   DziobSi sprawdza temat w polskiej Wikipedii, a znalezione fakty dostaje Mózg AI, który pisze odpowiedź
   własnymi słowami (gdy przepisze tekst słowo w słowo – pisze jeszcze raz). Pod odpowiedzią jest link, gdzie sprawdzał.
