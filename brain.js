@@ -18,6 +18,10 @@
   function badWord(w) {
     return BAD_EXACT.has(w) || BAD_STARTS.some(s => w.startsWith(s)) || BAD_CONTAINS.some(s => w.includes(s));
   }
+  // usuń wulgarne słowa z wiadomości (reszta zostaje)
+  function stripVulgar(text) {
+    return String(text).split(/(\s+)/).filter(tok => !/\S/.test(tok) || !isVulgar(tok)).join('').replace(/\s{2,}/g, ' ').trim();
+  }
   function isVulgar(text) {
     const tokens = String(text).toLowerCase().split(/\s+/);
     for (let t of tokens) {
@@ -53,6 +57,7 @@
     sorted: null,       // słowa alfabetycznie (do szybkiego szukania rdzeni)
     ready: false,
     isVulgar,
+    stripVulgar,
 
     async load(onProgress) {
       const res = await fetch('data/slowa.txt');

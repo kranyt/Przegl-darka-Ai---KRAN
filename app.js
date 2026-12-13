@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.5.0';
+  const APP_VERSION = '3.6.0';
   const FOOTER = 'Jeśli masz jeszcze jakieś zapytanie, pytaj – jestem otwarty na wszystko! 🐦';
   // komendy słownikowe – zawsze obsługuje je dokładny mózg słownikowy
   const TOOL = /^(rym\S* (do|na) |policz|oblicz|kt[oó]ra (jest )?godzina|jaka (jest )?data|ile (znasz|masz) s[lł][oó]w|pomoc$)/;
@@ -35,6 +35,7 @@
     s = esc(s).replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) => { blocks.push({ lang, code }); return '\u0000' + (blocks.length - 1) + '\u0000'; });
     s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>')
          .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
+         .replace(/\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
          .replace(/\n/g, '<br>');
     return s.replace(/\u0000(\d+)\u0000/g, (_, i) => {
       const b = blocks[i];
@@ -60,14 +61,14 @@
   /* ---------- czat ---------- */
   const box = $('#messages');
 
-  const SRC = { ai: '🧠 Mózg AI', basic: '⚡ Tryb podstawowy', mem: '💾 Pamięć', err: '⚠️ Błąd Mózgu AI' };
+  const SRC = { ai: '🧠 Mózg AI', basic: '⚡ Tryb podstawowy', mem: '💾 Pamięć', err: '⚠️ Błąd Mózgu AI', net: '🌐 Internet (Wikipedia)' };
   function addBubble(role, text, blocked, src) {
     const d = document.createElement('div');
     if (role === 'user') {
       d.className = 'msg me' + (blocked ? ' blocked' : '');
       d.innerHTML = esc(text).replace(/\n/g, '<br>') + (blocked ? '<span class="note">🚫 Niecenzuralne – brak odpowiedzi</span>' : '');
     } else {
-      d.className = 'msg bot';
+      d.className = 'msg bot' + (text ? ' appear' : '');
       d.innerHTML = `<img class="av" src="icons/icon.svg" alt=""><div class="body">${md(text)}${text ? `<p class="footer">${FOOTER}</p>` : ''}${src ? `<span class="note src">${SRC[src] || ''}</span>` : ''}</div>`;
     }
     box.appendChild(d);
@@ -144,6 +145,13 @@
       }
       const rec = M.recall(text);
       if (rec) { lastSrc = 'mem'; return rec; }
+    }
+    // 🌐 pytania o wiedzę: odpowiedź z Wikipedii (encyklopedia, nie AI)
+    if (window.DziobWiki && navigator.onLine !== false && DziobWiki.topicOf(text)) {
+      const wa = await DziobWiki.answer(text);
+      if (wa) { lastSrc = 'net'; return `${wa.text}\n\n📖 Źródło: [${wa.title}](${wa.url})`; }
+    }
+    if (M) {
       const prevBot = [...history].reverse().find(m => m.role === 'model');
       const learned = M.learn(text, prevBot && prevBot.text);
       if (learned.length) renderMemory();
@@ -156,22 +164,8 @@
         if (sure) { await new Promise(r => setTimeout(r, 250)); lastSrc = 'ai'; return sure; }
       }
       const body = typing.querySelector('.body');
-      // płynne wyświetlanie: tekst z modelu trafia do bufora, a na ekranie pojawia się równo, litera po literze
-      let target = '', shown = 0, raf = 0;
-      const paintText = () => {
-        raf = 0;
-        if (shown < target.length) {
-          const lag = target.length - shown;
-          shown += Math.max(1, Math.ceil(lag / 6));
-          body.innerHTML = md(target.slice(0, shown)) + '<span class="caret"></span>'; box.scrollTop = box.scrollHeight;
-        }
-        if (shown < target.length) raf = requestAnimationFrame(paintText);
-      };
-      const ask = () => llm.chat(Brain.fixText(text), t => {
-        const c = cleanup(t);
-        if (c.length < shown) shown = 0; // nowa próba – od początku
-        target = c; if (!raf) raf = requestAnimationFrame(paintText);
-      });
+      // odpowiedź pokazujemy CAŁĄ naraz (z płynnym wejściem), a w trakcie – kropki z licznikiem czasu
+      const ask = () => llm.chat(Brain.fixText(text), () => {});
       let out = '', err = null;
       try { out = await ask(); } catch (e) {
         console.error(e); err = e;
@@ -201,14 +195,8 @@
     busy = true; setSendMode(true);
     const hello = box.querySelector('.hello'); if (hello) hello.remove();
 
-    // Wulgaryzmy: DziobSi nie odpowiada
-    if (Brain.isVulgar(text)) {
-      history.push({ role: 'user', text, blocked: true });
-      store.set('history', history);
-      addBubble('user', text, true);
-      busy = false; setSendMode(false);
-      return;
-    }
+    // Przekleństwa: DziobSi odpowiada normalnie, jakby nic się nie stało (wulgarne słowa po cichu pomija)
+    const clean = Brain.stripVulgar(text);
 
     history.push({ role: 'user', text });
     addBubble('user', text);
@@ -231,7 +219,7 @@
     let reply;
     try {
       if (!Brain.ready) await brainReady;
-      const res = await Promise.race([think(text, typing), cancelled, timeout]);
+      const res = await Promise.race([think(clean || 'cześć', typing), cancelled, timeout]);
       if (res === 'stop' || res === 'timeout') {
         lastSrc = 'basic';
         reply = (res === 'timeout' ? 'Mózg AI myśli za długo, więc odpowiem szybciej: ' : '') + Brain.reply(text);

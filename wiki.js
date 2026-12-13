@@ -1,0 +1,61 @@
+/* DziobSi – wiedza z internetu: polska Wikipedia (encyklopedia, nie AI; darmowa, bez klucza). */
+(function () {
+  'use strict';
+
+  const API = 'https://pl.wikipedia.org/w/api.php';
+
+  // Czy to pytanie o wiedzę (a nie o DziobSi czy samopoczucie)? Zwraca temat do wyszukania albo null.
+  function topicOf(text) {
+    const t = text.trim().replace(/[?!.…]+$/, '').trim();
+    const low = t.toLowerCase();
+    if (/(^|\s)(ty|ciebie|cię|cie|tobie|tobą|twoj\p{L}*|twój|dziobsi|mnie|mi|ja|mój|moja|moje)(\s|$)/u.test(low)) return null;
+    if (/^(jak się masz|co słychać|co u ciebie|co robisz|ok|dobrze|cześć|hej)/.test(low)) return null;
+    const pats = [
+      /^(?:a\s+)?(?:co to (?:jest|są|był[aoy]?|znaczy)|czym (?:jest|są|był[aoy]?)|co oznacza|definicja)\s+(.{2,80})$/iu,
+      /^(?:a\s+)?(?:kim (?:jest|był[aoy]?|są|byli)|kto to (?:jest|był[aoy]?))\s+(.{2,80})$/iu,
+      /^(?:a\s+)?(?:gdzie (?:leży|leżą|jest|są|znajduje się|znajdują się|mieszka))\s+(.{2,80})$/iu,
+      /^(?:opowiedz(?: mi)?|powiedz(?: mi)?|co wiesz|napisz(?: mi)?|wyjaśnij(?: mi)?|wytłumacz(?: mi)?)\s+(?:coś\s+)?(?:o|czym jest|co to)\s+(.{2,80})$/iu,
+      /^(?:kto (?:wynalazł|odkrył|napisał|namalował|zbudował|założył|wymyślił|stworzył|skomponował|zagrał))\s+(.{2,80})$/iu,
+      /^(?:kiedy|w którym roku|ile|jak (?:działa|działają|powstał[aoy]?|powstaje)|dlaczego|z czego|jaka jest stolica|jaka jest|jaki jest|jakie są|który|która)\s+(.{2,80})$/iu,
+    ];
+    for (const re of pats) { const m = t.match(re); if (m) return { topic: m[1].trim(), full: t }; }
+    return null;
+  }
+
+  async function get(url, signal) {
+    const res = await fetch(url, { signal });
+    if (!res.ok) throw new Error('Wikipedia: ' + res.status);
+    return res.json();
+  }
+
+  // Odpowiedź: 2–3 pierwsze zdania hasła + źródło
+  async function answer(text, timeoutMs = 7000) {
+    const q = topicOf(text);
+    if (!q) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const findTitle = async s => {
+        const d = await get(`${API}?action=query&format=json&origin=*&list=search&srlimit=3&srsearch=${encodeURIComponent(s)}`, ctrl.signal);
+        const hits = (d.query && d.query.search) || [];
+        return hits.length ? hits[0].title : null;
+      };
+      // najpierw sam temat (np. „fotosynteza”), a dla „kiedy/ile/jak…” – całe pytanie
+      const direct = /^(?:kiedy|w którym roku|ile|jak|dlaczego|z czego|jaka jest|jaki jest|jakie są|który|która)\s/i.test(q.full);
+      let title = await findTitle(direct ? q.full : q.topic);
+      if (!title && direct) title = await findTitle(q.topic);
+      if (!title) return null;
+      const d = await get(`${API}?action=query&format=json&origin=*&prop=extracts&exintro=1&explaintext=1&exsentences=3&redirects=1&titles=${encodeURIComponent(title)}`, ctrl.signal);
+      const page = Object.values((d.query && d.query.pages) || {})[0];
+      let ext = page && page.extract ? page.extract.replace(/\s*\([^()]*\)/g, '').replace(/\s+/g, ' ').trim() : '';
+      if (!ext || /może odnosić się do|może oznaczać:|ujednoznacznienie/i.test(ext)) return null;
+      const sentences = ext.match(/[^.!?]+[.!?]+/g) || [ext];
+      ext = sentences.slice(0, 2).join(' ').trim();
+      return { text: ext, title: page.title, url: 'https://pl.wikipedia.org/wiki/' + encodeURIComponent(page.title.replace(/ /g, '_')) };
+    } catch (e) {
+      return null;
+    } finally { clearTimeout(timer); }
+  }
+
+  window.DziobWiki = { answer, topicOf };
+})();

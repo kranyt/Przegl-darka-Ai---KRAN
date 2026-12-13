@@ -109,7 +109,7 @@
   const SYN = {
     cat: 'cat|cats|kitten|kitty|tabby', dog: 'dog|dogs|puppy|malamute|shepherd|retriever|terrier|chihuahua|husky|labrador|poodle|bulldog|spaniel|dachshund|beagle|collie',
     bird: 'bird|sparrow|robin|parrot|owl|tit|finch|pigeon|eagle|swallow|blackbird', person: 'person|man|woman|boy|girl|child|people',
-    house: 'house|cottage|home|villa|cabin|hut', car: 'car|automobile|sedan|hatchback|coupe|cabriolet', boat: 'boat|sailboat|ship|yacht|canoe|kayak',
+    house: 'house|cottage|home|villa|cabin|hut', tree: 'tree|trees|oak|pine|spruce|birch|maple|fir', flower: 'flower|rose|tulip|sunflower|daisy|lily|orchid|poppy', car: 'car|automobile|sedan|hatchback|coupe|cabriolet', boat: 'boat|sailboat|ship|yacht|canoe|kayak',
     snowman: 'snowman', flower: 'flower|rose|tulip|sunflower|daisy|lily|orchid', castle: 'castle|fortress|palace', rocket: 'rocket|spacecraft',
     planet: 'planet|saturn|jupiter|mars|earth', fish: 'fish|goldfish|carp|trout|salmon', heart: 'heart', butterfly: 'butterfly', balloon: 'balloon',
   };
@@ -127,7 +127,8 @@
     }
     return { edge: edge / edgeT, mid: mid / midT };
   }
-  async function findCutout(en, signal) {
+  async function findCutout(en, signal, need) {
+    const hits = [];
     // kilka sposobów szukania naraz; kandydaci sprawdzani równolegle
     for (const words of ['transparent background', 'transparent', 'cutout']) { // po kolei (Wikimedia ogranicza równoczesne zapytania)
       const all = await searchCutouts(en, signal, words).catch(e => { lastCheck.push([en, words, 'błąd ' + e.message]); return []; });
@@ -136,10 +137,10 @@
         try { const img = await loadImage(it.info.thumburl || it.info.url, signal); const sc = cutoutScore(img); lastCheck.push([en, words, it.title, sc.edge.toFixed(2), sc.mid.toFixed(2)]); return sc.edge > 0.6 && sc.mid > 0.4 ? { img, it } : null; }
         catch (e) { lastCheck.push([en, words, it.title, 'błąd', e.message]); return null; }
       }));
-      const hit = checked.find(Boolean);
-      if (hit) return hit;
+      for (const h of checked) if (h && !hits.some(x => x.it.title === h.it.title)) hits.push(h);
+      if (hits.length >= (need || 1)) break;
     }
-    return null;
+    return hits;
   }
   const credit = it => { const m = it.info.extmetadata || {}; return { title: it.title, author: strip(m.Artist && m.Artist.value) || 'nieznany', license: strip(m.LicenseShortName && m.LicenseShortName.value) || 'Wikimedia Commons', page: it.info.descriptionurl }; };
 
@@ -161,7 +162,16 @@
         return search('landscape', w, ctrl.signal);
       };
       const enOf = k => (k === 'person' ? (/dziewczyn|kobiet|mama|ksi[eę]żniczk/i.test(prompt) ? 'girl' : /chłop|chlop|mężczyzn|tata/i.test(prompt) ? 'boy' : 'person') : SUBJ_EN[k]);
-      const [bgList, ...cut] = await Promise.all([bgSearch(), ...kinds.map(k => findCutout(enOf(k), ctrl.signal).catch(() => null))]);
+      // dodatki sceny z osobnych zdjęć: drzewa i kwiaty
+      const extras = [];
+      if (P.f.trees) for (let i = 0; i < 3; i++) extras.push('tree');
+      if (P.f.flowers) for (let i = 0; i < 4; i++) extras.push('flower');
+      const exKinds = [...new Set(extras)];
+      const needOf = k => items.filter(x => x === k).length;
+      const [bgList, ...found] = await Promise.all([bgSearch(),
+        ...kinds.map(k => findCutout(enOf(k), ctrl.signal, needOf(k)).catch(() => [])),
+        ...exKinds.map(k => findCutout(k, ctrl.signal, 2).catch(() => []))]);
+      const cut = found.slice(0, kinds.length), exCut = found.slice(kinds.length);
       if (!bgList.length) throw new Error('nie znalazłem tła');
       const bgIt = bgList[Math.floor(Math.random() * Math.min(5, bgList.length))];
       onStatus && onStatus('🌐 Składam obraz…');
@@ -175,9 +185,23 @@
       const sd = sm.getContext('2d').getImageData(0, 0, 8, 8).data; let mr = 0, mg = 0, mb = 0;
       for (let i = 0; i < sd.length; i += 4) { mr += sd[i]; mg += sd[i + 1]; mb += sd[i + 2]; } mr /= 64; mg /= 64; mb /= 64;
       const credits = [{ role: 'tło', ...credit(bgIt) }], missing = [], drawn = [];
+      extras.forEach((k, i) => {
+        const pool = exCut[exKinds.indexOf(k)] || [];
+        if (!pool.length) return;
+        const f = pool[i % pool.length], img = f.img, iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+        const th = k === 'tree' ? h * (0.35 + Math.random() * 0.15) : h * (0.09 + Math.random() * 0.05);
+        const tw = th * iw / ih;
+        const cx = k === 'tree' ? w * ([0.12, 0.88, 0.7][i % 3] + (Math.random() - 0.5) * 0.06) : w * (0.08 + Math.random() * 0.84);
+        const base = k === 'tree' ? h * (0.72 + Math.random() * 0.06) : h * (0.9 + Math.random() * 0.08);
+        x.drawImage(img, cx - tw / 2, base - th, tw, th);
+        if (!credits.some(cr => cr.title === f.it.title)) credits.push({ role: k, ...credit(f.it) });
+      });
       const n = items.length, flying = { bird: 1, butterfly: 1, balloon: 1, planet: 1, rocket: 1 };
+      const used = {};
       items.forEach((k, i) => {
-        let found = cut[kinds.indexOf(k)];
+        const pool = cut[kinds.indexOf(k)] || [];
+        used[k] = (used[k] || 0) + 1;
+        let found = pool.length ? pool[(used[k] - 1) % pool.length] : null; // każdy egzemplarz – inne zdjęcie (gdy jest)
         if (!found) { // brak wyciętego zdjęcia -> DziobSi rysuje obiekt sam (realistycznie) i wkleja w zdjęcie
           const sp = window.DziobPaint.sprite(k, k === kinds[0] ? P.main : null);
           if (!sp) { if (!missing.includes(SUBJ_EN[k])) missing.push(SUBJ_EN[k]); return; }

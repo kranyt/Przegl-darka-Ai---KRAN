@@ -3,9 +3,15 @@
 Aplikacja AI na telefon (PWA + APK) ze słownikiem **5 000 000 słów**.
 
 ## Wersja
-Aktualna wersja: **3.5.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
+Aktualna wersja: **3.6.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
 
 ## Co potrafi
+- **Odpowiedzi z internetu** (`wiki.js`) – pytania o wiedzę („co to jest…”, „kim był…”, „gdzie leży…”, „jak działa…”)
+  DziobSi sprawdza w polskiej Wikipedii i odpowiada krótko (2 zdania) z linkiem do źródła. To encyklopedia, nie AI.
+- **Kilka zdjęć z internetu w jednym obrazie** – każdy egzemplarz obiektu (np. „dwa psy”) to inne zdjęcie,
+  a drzewa i kwiaty z opisu też są wycinane z osobnych zdjęć.
+- **Przekleństwa** – DziobSi odpowiada normalnie, tak jakby nic się nie stało (wulgarne słowa są pomijane).
+- **Płynna animacja odpowiedzi** – cała odpowiedź pojawia się naraz z miękkim wjazdem, a nie litera po literze.
 - **Obraz realistyczny ze zdjęć** (`netphoto.js`, Obraz → „🌐 Realistyczny ze zdjęć z internetu”) – DziobSi składa
   własny obraz: tło z prawdziwego zdjęcia + wycięte obiekty z opisu (PNG z przezroczystym tłem), postawione na
   ziemi, z cieniem i kolorami dopasowanymi do tła. Gdy nie ma pasującego wyciętego zdjęcia, DziobSi rysuje obiekt sam
@@ -13,8 +19,7 @@ Aktualna wersja: **3.5.0** (widoczna w aplikacji: ekran startowy i Ustawienia �
   zdjęć Wikimedia Commons (darmowa, bez klucza; to nie jest AI). Polskie słowa tłumaczone na angielski,
   zdjęcie przerabiane na kropki w wybranym rozmiarze, z podpisem: autor, licencja, link. Bez internetu –
   obraz rysowany lokalnie.
-- **Szybsze i płynniejsze odpowiedzi Mózgu AI** – krótsze odpowiedzi (1–2 zdania), bez ponownego generowania,
-  tekst wyświetlany równo litera po literze.
+- **Szybsze odpowiedzi Mózgu AI** – krótsze odpowiedzi (1–2 zdania), bez ponownego generowania.
 - **Kreator własnych gier** (`gamegen.js`, zakładka Code albo w czacie „zrób grę …”) – opis gry po swojemu
   (kto gra, co zbiera, czego unika, życia, czas, tło, tempo, tytuł w cudzysłowie) → kompletny kod gry
   napisany od zera, bez internetu i bez cudzego API, do uruchomienia i edycji. Rodzaje rozgrywki:
@@ -59,7 +64,7 @@ Aktualna wersja: **3.5.0** (widoczna w aplikacji: ekran startowy i Ustawienia �
   i bez wspomagania innymi AI.
 - **Analiza słów** – każde słowo, nawet spoza słownika, DziobSi krótko rozbiera:
   część mowy, przedrostki, złożenia, podobne słowa, możliwa literówka.
-- **Blokada wulgaryzmów** – na wiadomości z niecenzuralnymi słowami DziobSi nie odpowiada
+- **Wulgaryzmy** – DziobSi pomija niecenzuralne słowa i odpowiada na resztę wiadomości normalnie
   (wykrywa też zapisy typu `k.u.r.w.a`, `chuuuj`, `kórwa`); słownik jest z nich oczyszczony.
 - **5 000 000 słów** (`data/slownik.bin`, ~22 MB) – polskie słowa ze wszystkimi odmianami
   i angielskie; zapisane posortowane, z kodowaniem przedrostkowym w blokach po 32 słowa
