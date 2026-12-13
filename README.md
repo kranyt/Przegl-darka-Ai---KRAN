@@ -3,16 +3,16 @@
 Aplikacja AI na telefon (PWA + APK) ze słownikiem **5 000 000 słów**.
 
 ## Wersja
-Aktualna wersja: **3.9.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
+Aktualna wersja: **3.9.1** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
 
 ## Co potrafi
-- **Modele DziobSi** (numer buildu = `versionCode` APK, np. `-v47`; wszystkie działają w aplikacji, bez cudzego AI):
-  - czat (wybór u góry czatu i w Ustawieniach): `#KashI-v47` – najszybszy i najprostszy, gotowe odpowiedzi;
-    `#Doks/P-v47` – Mózg AI pisze każdą odpowiedź sam, bez Wikipedii; `#EsSi+-v47` – najlepszy: Mózg AI +
+- **Modele DziobSi** (`-vN` = build **danego modelu**: ile razy zmieniał się jego kod – liczy `npm run model-builds` do `model-builds.js`; wszystkie działają w aplikacji, bez cudzego AI):
+  - czat (wybór u góry czatu i w Ustawieniach): `#KashI-v10` – najszybszy i najprostszy, gotowe odpowiedzi;
+    `#Doks/P-v23` – Mózg AI pisze każdą odpowiedź sam, bez Wikipedii; `#EsSi+-v28` – najlepszy: Mózg AI +
     doinformowanie się w Wikipedii + pamięć i wszystko inne,
-  - DziobSi Photo Generator (zakładka Obraz): `+Dlik/P-v47` – rysunek, bez internetu; `+Tloku/P-v47` – realistyczny;
-    `+Biok/P-v47` – najlepszy, składa obraz z kilku prawdziwych zdjęć z internetu,
-  - Code: `@DCodeBsi/C-v47`.
+  - DziobSi Photo Generator (zakładka Obraz): `+Dlik/P-v5` – rysunek, bez internetu; `+Tloku/P-v5` – realistyczny;
+    `+Biok/P-v13` – najlepszy, składa obraz z kilku prawdziwych zdjęć z internetu,
+  - Code: `@DCodeBsi/C-v3`.
 - **Historia czatów** – przycisk 🕘 u góry: lista zapisanych rozmów (do 60), otwieranie i usuwanie; ✏️ zaczyna nowy czat.
 - **Bez gotowych odpowiedzi – DziobSi najpierw się doinformowuje** (`wiki.js` + `llm.js`) – przy pytaniach o świat
   DziobSi sprawdza temat w polskiej Wikipedii, a znalezione fakty dostaje Mózg AI, który pisze odpowiedź

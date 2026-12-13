@@ -9,15 +9,16 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.9.0';
-  const BUILD = 47; // numer buildu (= versionCode w APK) – w nazwach modeli
+  const APP_VERSION = '3.9.1';
+  // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
+  const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
   const MODELS = {
-    kashi: { name: `#KashI-v${BUILD}`, info: 'najszybszy i najprostszy – odpowiada gotowymi odpowiedziami (bez Mózgu AI)' },
-    doks: { name: `#Doks/P-v${BUILD}`, info: 'Mózg AI pisze każdą odpowiedź sam (bez gotowych odpowiedzi), bez dostępu do Wikipedii' },
-    essi: { name: `#EsSi+-v${BUILD}`, info: 'najlepszy – Mózg AI + przed odpowiedzią doinformowuje się w Wikipedii + pamięć i wszystko inne' },
-    dlik: { name: `+Dlik/P-v${BUILD}` }, tloku: { name: `+Tloku/P-v${BUILD}` }, biok: { name: `+Biok/P-v${BUILD}` },
-    dcode: { name: `@DCodeBsi/C-v${BUILD}` },
+    kashi: { name: `#KashI-v${MB.kashi}`, info: 'najszybszy i najprostszy – odpowiada gotowymi odpowiedziami (bez Mózgu AI)' },
+    doks: { name: `#Doks/P-v${MB.doks}`, info: 'Mózg AI pisze każdą odpowiedź sam (bez gotowych odpowiedzi), bez dostępu do Wikipedii' },
+    essi: { name: `#EsSi+-v${MB.essi}`, info: 'najlepszy – Mózg AI + przed odpowiedzią doinformowuje się w Wikipedii + pamięć i wszystko inne' },
+    dlik: { name: `+Dlik/P-v${MB.dlik}` }, tloku: { name: `+Tloku/P-v${MB.tloku}` }, biok: { name: `+Biok/P-v${MB.biok}` },
+    dcode: { name: `@DCodeBsi/C-v${MB.dcode}` },
   };
   if (store.get('chatModel', null) === null) store.set('chatModel', store.get('useAI', true) ? 'essi' : 'kashi');
   const chatMode = () => (MODELS[store.get('chatModel', 'essi')] ? store.get('chatModel', 'essi') : 'essi');

@@ -1,10 +1,11 @@
 {
   "name": "dziobsi",
-  "version": "3.9.0",
+  "version": "3.9.1",
   "private": true,
   "description": "DziobSi – Dziob Inteligence: asystent AI ze słownikiem 500 000 słów",
   "scripts": {
-    "build": "node scripts/build-www.js"
+    "build": "node scripts/build-www.js",
+    "model-builds": "node scripts/model-builds.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
