@@ -3,16 +3,16 @@
 Aplikacja AI na telefon (PWA + APK) ze słownikiem **5 000 000 słów**.
 
 ## Wersja
-Aktualna wersja: **3.8.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
+Aktualna wersja: **3.9.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
 
 ## Co potrafi
-- **Modele DziobSi** (numer buildu = `versionCode` APK, np. `-v46`; wszystkie działają w aplikacji, bez cudzego AI):
-  - czat (wybór u góry czatu i w Ustawieniach): `#KashI-v46` – najszybszy i najprostszy, gotowe odpowiedzi;
-    `#Doks/P-v46` – Mózg AI pisze każdą odpowiedź sam, bez Wikipedii; `#EsSi+-v46` – najlepszy: Mózg AI +
+- **Modele DziobSi** (numer buildu = `versionCode` APK, np. `-v47`; wszystkie działają w aplikacji, bez cudzego AI):
+  - czat (wybór u góry czatu i w Ustawieniach): `#KashI-v47` – najszybszy i najprostszy, gotowe odpowiedzi;
+    `#Doks/P-v47` – Mózg AI pisze każdą odpowiedź sam, bez Wikipedii; `#EsSi+-v47` – najlepszy: Mózg AI +
     doinformowanie się w Wikipedii + pamięć i wszystko inne,
-  - DziobSi Photo Generator (zakładka Obraz): `+Dlik/P-v46` – rysunek, bez internetu; `+Tloku/P-v46` – realistyczny;
-    `+Biok/P-v46` – najlepszy, składa obraz z kilku prawdziwych zdjęć z internetu,
-  - Code: `@DCodeBsi/C-v46`.
+  - DziobSi Photo Generator (zakładka Obraz): `+Dlik/P-v47` – rysunek, bez internetu; `+Tloku/P-v47` – realistyczny;
+    `+Biok/P-v47` – najlepszy, składa obraz z kilku prawdziwych zdjęć z internetu,
+  - Code: `@DCodeBsi/C-v47`.
 - **Historia czatów** – przycisk 🕘 u góry: lista zapisanych rozmów (do 60), otwieranie i usuwanie; ✏️ zaczyna nowy czat.
 - **Bez gotowych odpowiedzi – DziobSi najpierw się doinformowuje** (`wiki.js` + `llm.js`) – przy pytaniach o świat
   DziobSi sprawdza temat w polskiej Wikipedii, a znalezione fakty dostaje Mózg AI, który pisze odpowiedź
@@ -31,11 +31,13 @@ Aktualna wersja: **3.8.0** (widoczna w aplikacji: ekran startowy i Ustawienia �
   zdjęcie przerabiane na kropki w wybranym rozmiarze, z podpisem: autor, licencja, link. Bez internetu –
   obraz rysowany lokalnie.
 - **Szybsze odpowiedzi Mózgu AI** – krótsze odpowiedzi (1–2 zdania), bez ponownego generowania.
-- **Kreator własnych gier** (`gamegen.js`, zakładka Code albo w czacie „zrób grę …”) – opis gry po swojemu
-  (kto gra, co zbiera, czego unika, życia, czas, tło, tempo, tytuł w cudzysłowie) → kompletny kod gry
-  napisany od zera, bez internetu i bez cudzego API, do uruchomienia i edycji. Rodzaje rozgrywki:
-  łapanie/unikanie, bieg ze skokami, strzelanie, labirynt (losowany, coraz większy), szybkie klikanie,
-  quiz z własnymi pytaniami („pytanie = odpowiedź; …”). Sterowanie dotykiem i klawiaturą, rekordy.
+- **Tłumacz opisu na grę** (`gamegen.js`, model `@DCodeBsi/C`, zakładka Code albo w czacie „zrób grę …”) – nie wybiera
+  gotowej gry z listy, tylko tłumaczy opis na zasady i składa z nich grę: gracz i sposób ruchu (palcem po ekranie, na dole
+  ekranu, bieg ze skokami, machanie skrzydłami, droga, labirynt, stukanie), rzeczy do zbierania / unikania / strzelania /
+  przeskakiwania, cel do dojścia, zachowania („psy gonią”, „monety spadają”, „myszy uciekają”), efekty („serca dają życie”,
+  „gwiazdka daje tarczę”, „diament daje 5 punktów”), boss, obrona („broni zamku”), „nie upuść”, punkty, czas, poziomy,
+  życia, tempo i świat. Nieznane słowa (własne stworki, np. „glumpy zbiera blorby”) dostają autorski wygląd z nazwą.
+  W kodzie gry jest czytelny `CFG` z zasadami. Test: `tests/game-test.js` (17 różnych opisów → 17 działających gier).
 - **Obraz z kropek** (`paint.js`, zakładka Obraz, albo w czacie „narysuj …”) – opis zamieniany na scenę
   (np. kot, pies, ptak, dom, drzewa, góry, morze, łódka, pustynia, zima, miasto, noc, zachód słońca,
   kosmos, planeta, rakieta, ryby, tęcza, kwiaty, serce, samochód, bałwan + kolory) i rysowany kropka po kropce

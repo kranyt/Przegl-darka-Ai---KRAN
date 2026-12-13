@@ -9,8 +9,8 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.8.0';
-  const BUILD = 46; // numer buildu (= versionCode w APK) – w nazwach modeli
+  const APP_VERSION = '3.9.0';
+  const BUILD = 47; // numer buildu (= versionCode w APK) – w nazwach modeli
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
   const MODELS = {
     kashi: { name: `#KashI-v${BUILD}`, info: 'najszybszy i najprostszy – odpowiada gotowymi odpowiedziami (bez Mózgu AI)' },
@@ -373,9 +373,6 @@
     $('#gameInfo').textContent = '✅ ' + S.title + ': ' + DziobGames.describe(S);
     return S;
   }
-  ['gra gdzie kot zbiera ryby i unika psów, 5 żyć, w nocy', 'dinozaur skacze przez kaktusy i zbiera monety na pustyni', 'statek kosmiczny strzela do kosmitów, szybko',
-   'mysz w labiryncie szuka sera i ucieka przed kotami', 'stukaj w motyle, nie w pszczoły, 30 sekund', 'quiz: stolica Polski = Warszawa; 2+2 = 4; największy ocean = Spokojny']
-    .forEach(q => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip glass'; b.textContent = q; b.onclick = () => { $('#gamePrompt').value = q; makeGame(q); }; $('#gameChips').appendChild(b); });
   $('#btnGame').addEventListener('click', () => { const v = $('#gamePrompt').value.trim(); if (!v) { $('#gamePrompt').focus(); return; } makeGame(v); $('#gamePrompt').blur(); });
 
   function build(desc) {

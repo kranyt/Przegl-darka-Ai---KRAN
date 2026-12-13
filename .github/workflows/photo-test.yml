@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ccr-b750805c-pi5q7j]
-    paths: ['netphoto.js', 'paint.js', 'tests/photo-test.js', 'wiki.js', 'tests/wiki-test.js', '.github/workflows/photo-test.yml']
+    paths: ['netphoto.js', 'paint.js', 'tests/photo-test.js', 'wiki.js', 'tests/wiki-test.js', 'gamegen.js', 'tests/game-test.js', '.github/workflows/photo-test.yml']
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -21,6 +21,7 @@ jobs:
         run: |
           python3 -m http.server 8080 >/dev/null 2>&1 &
           sleep 2
+          node tests/game-test.js
           node tests/wiki-test.js
           node tests/photo-test.js
       - uses: actions/upload-artifact@v4
