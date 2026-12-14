@@ -87,7 +87,8 @@ async function viaServer(messages, maxTokens, opts = {}, timeoutMs = 40000) {
       method: 'POST', signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', ...(server.key ? { Authorization: 'Bearer ' + server.key } : {}) },
       body: JSON.stringify({ messages, max_tokens: maxTokens, temperature: opts.temperature || 0.6, top_p: 0.9, top_k: 40, min_p: 0.05,
-        repeat_penalty: 1.15, repeat_last_n: 128, frequency_penalty: 0.4, presence_penalty: 0.3, cache_prompt: true, stream: false }),
+        // bez kar frequency/presence – na serwerze rozbijały słowa („Kot y”); łagodna kara za powtórzenia wystarcza
+        repeat_penalty: 1.1, repeat_last_n: 64, cache_prompt: true, stream: false }),
     });
     if (res.status === 401) throw new Error('serwer: zły klucz aplikacji');
     if (res.status === 429 || res.status === 503) { const e = new Error('serwer jest teraz zajęty'); e.busy = true; throw e; }
@@ -144,7 +145,7 @@ async function generate(turns, onText, opts = {}) {
     // na serwerze pamięć zawsze w instrukcji (jedna wiadomość systemowa pasuje do każdego szablonu rozmowy)
     const mm = memoryMsg();
     const msgs = [{ role: 'system', content: system() + (mm.length ? '\n' + mm[0].content : '') }, ...SEED, ...turns];
-    try { return clean(noThink(await viaServer(msgs, maxTok + 8, opts))); } catch (e) {
+    try { return clean(noThink(await viaServer(msgs, maxTok, opts))); } catch (e) {
       if (!e.busy) serverDownAt = Date.now();
       lastServerError = e && e.name === 'AbortError' ? 'brak odpowiedzi w 40 s' : ((e && e.message) || String(e)).replace(/abort/gi, 'przerw'); emit();
       if (state !== 'ready') throw new Error('Serwer DziobSi nie odpowiada (' + lastServerError + ')');

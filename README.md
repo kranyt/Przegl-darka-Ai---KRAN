@@ -3,7 +3,7 @@
 Aplikacja AI na telefon (PWA + APK) ze słownikiem **5 000 000 słów**.
 
 ## Wersja
-Aktualna wersja: **3.11.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
+Aktualna wersja: **3.11.1** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
 
 ## Co potrafi
 - **Modele DziobSi** (`-vN` = build **danego modelu**: ile razy zmieniał się jego kod – liczy `npm run model-builds` do `model-builds.js`; wszystkie działają w aplikacji, bez cudzego AI):

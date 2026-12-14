@@ -20,6 +20,17 @@ jobs:
           ps -o rss=,args= -C llama-server | awk '{printf "RAM llama-server: %d MB\n", $1/1024}'
           curl -s -o /dev/null -w 'bez klucza (przez nginx): HTTP %{http_code}\n' http://127.0.0.1/v1/chat/completions -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"hej"}]}'
           curl -s -i -X OPTIONS http://127.0.0.1/v1/chat/completions -H 'Origin: https://localhost' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization,content-type' | grep -i '^access-control' || echo 'BRAK nagłówków CORS'
+      - name: Porównanie ustawień losowania (z karami frequency/presence i bez)
+        run: |
+          KEY=$(sudo cat /etc/dziobsi/api-key)
+          SYS='Jesteś DziobSi – miła polska sztuczna inteligencja z ptasim dziobem. Piszesz tylko po polsku, bardzo krótko (1–2 zdania). Odpowiadasz własnymi słowami na to, co napisał użytkownik.'
+          for Q in 'Może pogadamy o kotach?' 'lubisz mnie?' 'Opowiedz mi coś ciekawego'; do
+            for P in '"repeat_penalty":1.15,"repeat_last_n":128,"frequency_penalty":0.4,"presence_penalty":0.3' '"repeat_penalty":1.1,"repeat_last_n":64'; do
+              A=$(curl -s --max-time 60 http://127.0.0.1/v1/chat/completions -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+                -d "{\"messages\":[{\"role\":\"system\",\"content\":\"$SYS\"},{\"role\":\"user\",\"content\":\"$Q\"}],\"max_tokens\":72,\"temperature\":0.6,\"top_p\":0.9,\"top_k\":40,\"min_p\":0.05,$P}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["choices"][0]["message"]["content"].replace("\n"," "))')
+              echo "PORÓWNANIE [$([ ${#P} -gt 50 ] && echo 'z karami' || echo 'bez kar')] $Q → $A"
+            done
+          done
       - uses: actions/setup-node@v4
         with:
           node-version: 22
