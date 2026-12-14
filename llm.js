@@ -71,6 +71,29 @@ function dropRepeats(text, prevReplies) {
 }
 const CONVO_KEY = 'dziobsi:llm:convo';
 
+/* ---------- Twój serwer (VPS z llama.cpp + Bielik) – ten sam model, tylko dużo szybciej ---------- */
+const SERVER_KEY = 'dziobsi:server';
+let server = (() => { try { return JSON.parse(localStorage.getItem(SERVER_KEY)) || null; } catch (e) { return null; } })();
+let serverDownAt = 0;
+const serverSet = () => !!(server && server.url);
+const useServer = () => serverSet() && Date.now() - serverDownAt > 60000; // po błędzie: minuta przerwy, potem znowu próbujemy
+async function viaServer(messages, maxTokens, opts = {}, timeoutMs = 40000) {
+  const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(server.url.replace(/\/+$/, '') + '/v1/chat/completions', {
+      method: 'POST', signal: ctrl.signal,
+      headers: { 'Content-Type': 'application/json', ...(server.key ? { Authorization: 'Bearer ' + server.key } : {}) },
+      body: JSON.stringify({ messages, max_tokens: maxTokens, temperature: opts.temperature || 0.6, top_p: 0.9, top_k: 40, min_p: 0.05,
+        repeat_penalty: 1.15, repeat_last_n: 128, frequency_penalty: 0.4, presence_penalty: 0.3, cache_prompt: true, stream: false }),
+    });
+    if (res.status === 401) throw new Error('serwer: zły klucz dostępu');
+    if (!res.ok) throw new Error('serwer: błąd ' + res.status);
+    const d = await res.json();
+    if (d.timings) lastTimings = { ...d.timings, server: true };
+    return (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '';
+  } finally { clearTimeout(tm); }
+}
+
 let wllama = null;
 const has = () => { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } };
 let state = has() ? 'installed' : 'none'; // none | installed | downloading | loading | ready | error
@@ -112,6 +135,17 @@ const emit = () => listeners.forEach(fn => { try { fn(api.info()); } catch (e) {
 
 let fakeCrash = false; // tylko do testów automatycznych
 async function generate(turns, onText, opts = {}) {
+  const maxTok = opts.short ? 40 : (safe ? 56 : 72) + (opts.long ? 24 : 0);
+  if (useServer()) {
+    // na serwerze pamięć zawsze w instrukcji (jedna wiadomość systemowa pasuje do każdego szablonu rozmowy)
+    const mm = memoryMsg();
+    const msgs = [{ role: 'system', content: system() + (mm.length ? '\n' + mm[0].content : '') }, ...SEED, ...turns];
+    try { return clean(noThink(await viaServer(msgs, maxTok + 8, opts))); } catch (e) {
+      serverDownAt = Date.now(); lastServerError = e && e.name === 'AbortError' ? 'brak odpowiedzi w 40 s' : ((e && e.message) || String(e)).replace(/abort/gi, 'przerw'); emit();
+      if (state !== 'ready') throw new Error('Serwer DziobSi nie odpowiada (' + lastServerError + ')');
+      // serwer nie działa – odpowiada Mózg AI w telefonie
+    }
+  }
   if (warming) await warming;
   if (fakeCrash) { fakeCrash = false; throw new Error('wllama has crashed, please reload the module'); }
   const last = turns[turns.length - 1];
@@ -121,7 +155,7 @@ async function generate(turns, onText, opts = {}) {
     messages = [{ role: 'system', content: system() + (mm.length ? '\n' + mm[0].content : '') }, ...SEED, ...turns];
   }
   const req = () => wllama.createChatCompletion({
-    messages, max_tokens: opts.short ? 40 : (safe ? 56 : 72) + (opts.long ? 24 : 0), temperature: opts.temperature || 0.6, top_p: 0.9, top_k: 40, min_p: 0.05,
+    messages, max_tokens: maxTok, temperature: opts.temperature || 0.6, top_p: 0.9, top_k: 40, min_p: 0.05,
     penalty_repeat: 1.15, penalty_last_n: 128, frequency_penalty: 0.4, presence_penalty: 0.3,
     stream: true,
   });
@@ -148,18 +182,37 @@ async function generate(turns, onText, opts = {}) {
     if (!crashed(e) && memMode !== 'inline' && memoryMsg().length && !text) { memMode = 'inline'; return generate(turns, onText, opts); }
     throw e;
   }
+  return clean(noThink(text));
+}
+function clean(text) {
   // usuń zapętlony ogon
-  text = noThink(text);
   text = text.replace(/(.{1,3})\1{3,}$/su, '$1').replace(/(.{8,40}?)\1+$/su, '$1');
   // bez „odgrywania” typu *uśmiecha się ciepło* albo (pyta się)
   return text.replace(/\*[^*\n]{1,60}\*/g, '').replace(/\((?:pyta|uśmiecha|odpowiada|zadaje|próbuje|śmieje|myśli|przytula)[^)]{0,60}\)/giu, '')
     .replace(/[ \t]{2,}/g, ' ').replace(/\s+([.,!?])/g, '$1').trim();
 }
 
+let lastServerError = '';
 const api = {
-  info: () => ({ warming: !!warming, state, progress, error, noCache, safe, lastAbort, variant, mb: VARIANTS[variant].mb, gpu: gpuLayers !== 0, threads: self.crossOriginIsolated ? (navigator.hardwareConcurrency || 1) : 1, lastTimings, ready: state === 'ready' }),
+  info: () => ({ server: serverSet(), serverOk: useServer(), serverError: lastServerError, warming: !!warming && !useServer(), state, progress, error, noCache, safe, lastAbort, variant, mb: VARIANTS[variant].mb, gpu: gpuLayers !== 0, threads: self.crossOriginIsolated ? (navigator.hardwareConcurrency || 1) : 1, lastTimings, ready: state === 'ready' || serverSet() }),
   onChange(fn) { listeners.add(fn); fn(api.info()); return () => listeners.delete(fn); },
-  get ready() { return state === 'ready'; },
+  get ready() { return state === 'ready' || serverSet(); },
+
+  /* serwer: zapis adresu i klucza, sprawdzenie (czas odpowiedzi) */
+  serverGet: () => (server ? { url: server.url, key: server.key ? '••••' : '' } : null),
+  serverSave(url, key) {
+    url = String(url || '').trim(); if (url && !/^https?:\/\//.test(url)) url = 'https://' + url;
+    server = url ? { url: url.replace(/\/+$/, ''), key: String(key || '').trim() || (server && server.key) || '' } : null;
+    try { if (server) localStorage.setItem(SERVER_KEY, JSON.stringify(server)); else localStorage.removeItem(SERVER_KEY); } catch (e) { /* brak */ }
+    serverDownAt = 0; lastServerError = ''; emit();
+  },
+  async serverTest() {
+    if (!serverSet()) throw new Error('brak adresu serwera');
+    const t0 = performance.now();
+    const text = await viaServer([{ role: 'system', content: system() }, ...SEED, { role: 'user', content: 'Cześć! Jak się masz?' }], 40, {}, 30000);
+    serverDownAt = 0; lastServerError = ''; emit();
+    return { ms: Math.round(performance.now() - t0), text: clean(noThink(text)), tps: lastTimings && lastTimings.predicted_per_second };
+  },
 
   async load() {
     if (['downloading', 'loading', 'ready'].includes(state)) return;
@@ -260,7 +313,7 @@ async function chatOnce(userText, onText, opts = {}) {
     // przed odpowiedzią DziobSi doinformowuje się: fakty trafiają do wiadomości, a model odpowiada własnymi słowami
     const ask = ctx ? `${userText}\n\n[Sprawdziłem w internecie – Wikipedia, hasło „${ctx.title}”: ${ctx.facts}]\n(Odpowiedz na moją wiadomość krótko, własnymi słowami, korzystając z tych informacji.)` : userText;
     const conv = () => convo.length > 4 && ctx ? convo.slice(-4) : convo;
-    if (state !== 'ready') throw new Error('Mózg AI nie jest gotowy');
+    if (state !== 'ready' && !serverSet()) throw new Error('Mózg AI nie jest gotowy');
     // krótki kontekst: ostatnie 3 wymiany, najwyżej ~1200 znaków
     if (convo.length > (safe ? 4 : 10) || convo.reduce((n, m) => n + m.content.length, 0) > (safe ? 800 : 2200)) convo = convo.slice(-2);
     let text = await generate([...conv(), { role: 'user', content: ask }], onText, { long: !!ctx });

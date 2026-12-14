@@ -307,3 +307,8 @@ body.on-chat #brandTitle { display: none; }
 .chat-item .open small { color: var(--muted); font-size: 12px; }
 .chat-item.current .open { border-color: var(--accent); }
 .chat-item .del { padding: 10px; }
+
+/* ---------- serwer DziobSi ---------- */
+.field { width: 100%; box-sizing: border-box; font: 15px var(--sans); padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--glass-strong); color: inherit; margin: 6px 0; }
+.row-btns { display: flex; gap: 8px; margin: 4px 0; }
+.row-btns .btn { flex: 1; }

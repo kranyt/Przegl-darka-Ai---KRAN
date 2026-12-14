@@ -140,6 +140,16 @@
         </div>
         <div class="card glass">
           <div class="setting">
+            <span>🖥️ Serwer DziobSi <small class="muted" id="srvState">nie podłączony</small></span>
+          </div>
+          <input id="srvUrl" class="field" type="url" placeholder="adres, np. https://vps-1234abcd.vps.ovh.net" autocomplete="off" inputmode="url">
+          <input id="srvKey" class="field" type="password" placeholder="klucz dostępu (ze skryptu instalacyjnego)" autocomplete="off">
+          <div class="row-btns"><button class="btn primary" id="btnSrvSave">Zapisz i sprawdź</button><button class="btn danger" id="btnSrvOff">Odłącz</button></div>
+          <p class="muted">Twój własny serwer (VPS) z tym samym modelem Bielik – odpowiada dużo szybciej niż telefon.
+            Używają go modele #Doks/P i #EsSi+. Gdy serwer nie działa, odpowiada Mózg AI w telefonie.</p>
+        </div>
+        <div class="card glass">
+          <div class="setting">
             <span>Mózg AI <small class="muted" id="aiState">…</small></span>
             <button class="btn primary" id="btnAI">Pobierz (~1 GB)</button>
           </div>
@@ -181,7 +191,7 @@
           <p class="serif about"><b>DziobSi</b> – Dziob Inteligence</p>
           <p class="muted">Samodzielne AI na telefon. 5 000 000 słów, tryb Code, działa bez internetu
             (z internetem: odpowiedzi z Wikipedii i zdjęcia do obrazów).</p>
-          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.9.1</b></div>
+          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.10.0</b></div>
         </div>
       </div>
     </section>

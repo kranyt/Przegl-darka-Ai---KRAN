@@ -1,0 +1,35 @@
+name: Test serwera VPS (llama.cpp + Bielik)
+on:
+  workflow_dispatch:
+  push:
+    branches: [ccr-b750805c-pi5q7j]
+    paths: ['scripts/vps/**', 'llm.js', 'tests/server-test.js', '.github/workflows/vps-test.yml']
+jobs:
+  test:
+    runs-on: ubuntu-latest   # 4 rdzenie, Ubuntu 24.04 – podobnie jak tani VPS
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalacja serwera skryptem (jak na VPS, bez HTTPS)
+        run: |
+          echo "procesor: $(nproc) rdzeni · RAM: $(free -m | awk '/Mem/ {print $2}') MB"
+          sudo HTTPS=0 bash scripts/vps/install.sh
+      - name: Zużycie RAM i CORS
+        run: |
+          ps -o rss=,args= -C llama-server | awk '{printf "RAM llama-server: %d MB\n", $1/1024}'
+          curl -s -o /dev/null -w 'bez klucza: HTTP %{http_code}\n' http://127.0.0.1:8080/v1/chat/completions -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"hej"}]}'
+          curl -s -i -X OPTIONS http://127.0.0.1:8080/v1/chat/completions -H 'Origin: https://localhost' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization,content-type' | grep -i '^access-control' || echo 'BRAK nagłówków CORS'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Aplikacja + serwer – czasy odpowiedzi
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8090 >/dev/null 2>&1 &
+          sleep 2
+          sudo chmod 644 /etc/dziobsi/api-key
+          node tests/server-test.js
+          ps -o rss= -C llama-server | awk '{printf "RAM llama-server po rozmowie: %d MB\n", $1/1024}'
+      - if: failure()
+        run: sudo journalctl -u dziobsi -n 80 --no-pager

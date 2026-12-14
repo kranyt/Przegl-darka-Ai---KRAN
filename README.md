@@ -3,7 +3,7 @@
 Aplikacja AI na telefon (PWA + APK) ze słownikiem **5 000 000 słów**.
 
 ## Wersja
-Aktualna wersja: **3.9.1** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
+Aktualna wersja: **3.10.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
 
 ## Co potrafi
 - **Modele DziobSi** (`-vN` = build **danego modelu**: ile razy zmieniał się jego kod – liczy `npm run model-builds` do `model-builds.js`; wszystkie działają w aplikacji, bez cudzego AI):
@@ -89,6 +89,20 @@ Aktualna wersja: **3.9.1** (widoczna w aplikacji: ekran startowy i Ustawienia �
 - **Słownik** – wyszukiwarka po 5 000 000 słowach (także wzorce `kot*`, `k?t`); najpierw popularne.
 - Kalkulator, godzina, data.
 - Działa **offline** i instaluje się na ekranie głównym telefonu (Android i iPhone).
+
+## Własny serwer (VPS) – szybkie odpowiedzi
+Skrypt `scripts/vps/install.sh` stawia na VPS-ie (Ubuntu 24.04 LTS+) ten sam model Bielik na silniku **llama.cpp**
+(`llama-server`, skompilowany pod procesor serwera), z ustawieniami na szybkość i mało RAM-u (kontekst 2048, jedna rozmowa
+naraz, pamięć rozmowy q8_0, flash attention, ponowne użycie przeliczonej instrukcji), kluczem dostępu i HTTPS (Caddy,
+darmowy certyfikat dla adresu `vps-….vps.ovh.net` albo własnej domeny). Na serwerze, jako root:
+
+```
+curl -fsSL https://raw.githubusercontent.com/kranyt/Przegl-darka-Ai---KRAN/ccr-b750805c-pi5q7j/scripts/vps/install.sh | sudo bash
+```
+
+Na końcu skrypt wypisuje adres i klucz → w aplikacji: Ustawienia → 🖥️ Serwer DziobSi → „Zapisz i sprawdź”.
+Modele #Doks/P i #EsSi+ odpowiadają wtedy z serwera; gdy serwer nie działa – z telefonu. Test całości (instalacja
+skryptem + aplikacja + pomiar czasu i RAM-u): `.github/workflows/vps-test.yml`.
 
 ## APK (Android)
 Workflow `.github/workflows/apk.yml` buduje **DziobSi.apk** przy każdym pushu
