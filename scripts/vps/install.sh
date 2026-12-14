@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# DziobSi – serwer Mózgu AI na własnym VPS (Ubuntu 24.04 LTS lub nowsze).
+# DziobSi – WSPÓLNY serwer Mózgu AI dla wszystkich użytkowników aplikacji (VPS, Ubuntu 24.04 LTS lub nowsze).
 # Silnik: llama.cpp (llama-server), model: Bielik 1.5B v3 Instruct (ten sam co w telefonie).
-# Ustawione na: szybkie odpowiedzi + jak najmniej RAM-u.
+# Ustawione na: szybkie odpowiedzi, mało RAM-u, kilka rozmów naraz, limity na osobę (ochrona przed zapchaniem).
 #
 # Uruchom na serwerze (jako root):
 #   curl -fsSL https://raw.githubusercontent.com/kranyt/Przegl-darka-Ai---KRAN/ccr-b750805c-pi5q7j/scripts/vps/install.sh | sudo bash
@@ -13,13 +13,16 @@ HTTPS="${HTTPS:-1}"
 DOMAIN="${DOMAIN:-$(hostname -f)}"  # na OVH: vps-xxxxxxxx.vps.ovh.net – działa od razu, bez kupowania domeny
 DIR=/opt/dziobsi
 PORT=8080
+SLOTS="${SLOTS:-}"                  # ile odpowiedzi liczy się naraz (puste = dobór do rdzeni)
 
-log() { printf '\n\033[1;33m🐦 %s\033[0m\n' "$*"; }
+log() { printf '\n\033[1;33m🐦 [%s] %s\033[0m\n' "$(date +%T)" "$*"; }
 [ "$(id -u)" = 0 ] || { echo "Uruchom jako root (sudo)."; exit 1; }
 
 CORES=$(nproc)
 RAM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
 log "Serwer: ${CORES} rdzeni, ${RAM_MB} MB RAM, adres: ${DOMAIN}"
+# kilka rozmów naraz: każda ma własny kontekst 2048 (q8_0 – ok. 15 MB na rozmowę przy tym modelu)
+[ -n "$SLOTS" ] || SLOTS=$(( CORES >= 8 ? 4 : CORES >= 4 ? 3 : 2 ))
 
 # Mały serwer: plik wymiany, żeby kompilacja się nie wywróciła (model i tak działa w RAM)
 if [ "$RAM_MB" -lt 3000 ] && ! swapon --show | grep -q .; then
@@ -35,7 +38,7 @@ apt-get update -qq
 apt-get install -y -qq build-essential cmake git curl ca-certificates openssl libcurl4-openssl-dev libssl-dev >/dev/null
 
 log "Pobieram i kompiluję llama.cpp pod TEN procesor (najszybsza wersja)"
-TAG=$(curl -fsSL https://api.github.com/repos/ggml-org/llama.cpp/releases/latest | grep -oP '"tag_name":\s*"\K[^"]+' || true)
+TAG=$(curl -fsSL --max-time 20 https://api.github.com/repos/ggml-org/llama.cpp/releases/latest | grep -oP '"tag_name":\s*"\K[^"]+' || true)
 rm -rf /tmp/llama.cpp
 git clone -q --depth 1 ${TAG:+--branch "$TAG"} https://github.com/ggml-org/llama.cpp /tmp/llama.cpp
 JOBS=$(( RAM_MB / 1500 )); [ "$JOBS" -lt 1 ] && JOBS=1; [ "$JOBS" -gt "$CORES" ] && JOBS=$CORES
@@ -53,16 +56,18 @@ if [ "$MODEL" = lekki ]; then FILE=Bielik-1.5B-v3.0-Instruct-Q3_K_M.gguf; else F
   "https://huggingface.co/second-state/Bielik-1.5B-v3.0-Instruct-GGUF/resolve/main/$FILE" && mv -f "$DIR/models/$FILE.part" "$DIR/models/$FILE" 2>/dev/null || true
 [ -s "$DIR/models/$FILE" ] || { echo "Nie udało się pobrać modelu"; exit 1; }
 
-log "Tworzę klucz dostępu i użytkownika usługi"
+log "Tworzę klucz aplikacji i użytkownika usługi"
 id dziobsi >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin dziobsi
 mkdir -p /etc/dziobsi
 [ -s /etc/dziobsi/api-key ] || openssl rand -hex 20 > /etc/dziobsi/api-key
 chown -R dziobsi: /etc/dziobsi "$DIR"; chmod 600 /etc/dziobsi/api-key
 
-# Ustawienia pod szybkość i mało RAM-u:
-#  -c 2048 -np 1        krótki kontekst, jedna rozmowa naraz (mało pamięci)
+# Ustawienia pod szybkość i mało RAM-u (serwer dla wielu osób):
+#  -np SLOTS -c         kilka rozmów naraz, każda z kontekstem 2048 (łączenie w paczki = lepsze wykorzystanie procesora)
+#  -n 160               limit długości jednej odpowiedzi (nikt nie zajmie serwera długim tekstem)
 #  -ctk/-ctv q8_0 + -fa pamięć rozmowy (KV) o połowę mniejsza, flash attention = szybciej
-#  -b/-ub 512           mniejsze bufory obliczeń
+#  -b/-ub 256           mniejsze bufory obliczeń
+#  --cache-ram 64       mała dodatkowa pamięć podręczna zapytań (domyślnie do 8 GB!)
 #  --cache-reuse 256    instrukcja i początek rozmowy liczone raz, potem z pamięci = szybki start odpowiedzi
 #  -t (rdzenie)         wszystkie rdzenie VPS-a
 cat > /etc/systemd/system/dziobsi.service <<UNIT
@@ -73,8 +78,8 @@ After=network-online.target
 [Service]
 User=dziobsi
 ExecStart=$DIR/llama-server -m $DIR/models/$FILE --host 127.0.0.1 --port $PORT \\
-  -c 2048 -np 1 -b 512 -ub 512 -t $CORES -tb $CORES \\
-  -fa on -ctk q8_0 -ctv q8_0 --cache-reuse 256 \\
+  -c $(( 2048 * SLOTS )) -np $SLOTS -n 160 -b 256 -ub 256 -t $CORES -tb $CORES \\
+  -fa on -ctk q8_0 -ctv q8_0 --cache-reuse 256 --cache-ram 64 \\
   --no-webui --api-key-file /etc/dziobsi/api-key --alias dziobsi
 Restart=always
 RestartSec=3
@@ -96,29 +101,62 @@ log "Czekam, aż Mózg AI się uruchomi"
 for i in $(seq 1 90); do curl -fs "http://127.0.0.1:$PORT/health" >/dev/null 2>&1 && break; sleep 1; done
 curl -fs "http://127.0.0.1:$PORT/health" >/dev/null || { journalctl -u dziobsi -n 40 --no-pager; echo "Serwer nie wystartował"; exit 1; }
 
-if [ "$HTTPS" = 1 ]; then
-  log "HTTPS: instaluję Caddy (sam pobiera i odnawia darmowy certyfikat dla ${DOMAIN})"
-  apt-get install -y -qq debian-keyring debian-archive-keyring apt-transport-https gnupg >/dev/null
-  curl -fsSL 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
-  curl -fsSL 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' > /etc/apt/sources.list.d/caddy-stable.list
-  apt-get update -qq && apt-get install -y -qq caddy >/dev/null
-  cat > /etc/caddy/Caddyfile <<CADDY
-$DOMAIN {
-	encode gzip
-	reverse_proxy 127.0.0.1:$PORT
+log "nginx: jedyne wejście z internetu – tylko czat, limity na osobę, CORS, bez zapisywania rozmów"
+apt-get install -y -qq nginx >/dev/null
+cat > /etc/nginx/sites-available/dziobsi <<NGINX
+# limit: 30 odpowiedzi na minutę z jednego adresu IP (z zapasem 10), maks. 4 naraz z jednego IP
+limit_req_zone \$binary_remote_addr zone=dziobsi_req:10m rate=30r/m;
+limit_conn_zone \$binary_remote_addr zone=dziobsi_conn:10m;
+server {
+    listen 80;
+    listen [::]:80;
+    server_name $DOMAIN;
+    access_log off;                 # nie zapisujemy, kto i o co pyta
+    client_max_body_size 32k;       # krótkie wiadomości (rozmowa jest na telefonie)
+    server_tokens off;
+
+    location = /health { proxy_pass http://127.0.0.1:$PORT/health; }
+
+    location = /v1/chat/completions {
+        if (\$request_method = OPTIONS) {
+            add_header Access-Control-Allow-Origin * always;
+            add_header Access-Control-Allow-Methods "POST, OPTIONS" always;
+            add_header Access-Control-Allow-Headers "Authorization, Content-Type" always;
+            add_header Access-Control-Max-Age 86400 always;
+            return 204;
+        }
+        limit_req zone=dziobsi_req burst=10 nodelay;
+        limit_conn dziobsi_conn 4;
+        limit_req_status 429;
+        limit_conn_status 429;
+        proxy_hide_header Access-Control-Allow-Origin;
+        add_header Access-Control-Allow-Origin * always;
+        proxy_pass http://127.0.0.1:$PORT;
+        proxy_read_timeout 120s;
+        proxy_buffering off;
+    }
+
+    location / { return 404; }     # reszta silnika (ustawienia, statystyki) niedostępna z internetu
 }
-CADDY
-  systemctl reload caddy || systemctl restart caddy
+NGINX
+ln -sf /etc/nginx/sites-available/dziobsi /etc/nginx/sites-enabled/dziobsi
+rm -f /etc/nginx/sites-enabled/default
+nginx -t -q && systemctl reload nginx || systemctl restart nginx
+
+if [ "$HTTPS" = 1 ]; then
+  log "HTTPS: darmowy certyfikat Let's Encrypt dla ${DOMAIN} (odnawia się sam)"
+  apt-get install -y -qq certbot python3-certbot-nginx >/dev/null
+  certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos --register-unsafely-without-email --redirect -q
   if command -v ufw >/dev/null; then ufw allow OpenSSH >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; ufw --force enable >/dev/null; fi
   URL="https://$DOMAIN"
 else
-  URL="http://127.0.0.1:$PORT"
+  URL="http://127.0.0.1"
 fi
 
 log "Test szybkości"
 KEY=$(cat /etc/dziobsi/api-key)
 T0=$(date +%s.%N)
-ANS=$(curl -fs "http://127.0.0.1:$PORT/v1/chat/completions" -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+ANS=$(curl -fs --max-time 120 "http://127.0.0.1:$PORT/v1/chat/completions" -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
   -d '{"messages":[{"role":"system","content":"Jesteś DziobSi. Odpowiadasz krótko po polsku."},{"role":"user","content":"Cześć! Jak się masz?"}],"max_tokens":60}' \
   | grep -oP '"content":"\K[^"]*' | head -1)
 T1=$(date +%s.%N)
@@ -127,9 +165,9 @@ printf '   odpowiedź: %s\n   czas: %.1f s · RAM Mózgu AI: %s MB\n' "$ANS" "$(
 
 cat <<DONE
 
-✅ Gotowe! Wpisz w aplikacji DziobSi → Ustawienia → 🖥️ Serwer DziobSi:
+✅ Gotowe! Serwer obsługuje wszystkich użytkowników DziobSi (${SLOTS} odpowiedzi naraz, reszta czeka w kolejce).
+Te dwie linijki wpisuje się RAZ do aplikacji (plik server-config.js) – użytkownicy nic nie ustawiają:
    adres:  $URL
    klucz:  $KEY
-Klucz zachowaj dla siebie (każdy, kto go zna, może używać Twojego serwera).
 Sprawdzenie stanu:  systemctl status dziobsi      Logi:  journalctl -u dziobsi -f
 DONE

@@ -73,9 +73,12 @@ const CONVO_KEY = 'dziobsi:llm:convo';
 
 /* ---------- Twój serwer (VPS z llama.cpp + Bielik) – ten sam model, tylko dużo szybciej ---------- */
 const SERVER_KEY = 'dziobsi:server';
-let server = (() => { try { return JSON.parse(localStorage.getItem(SERVER_KEY)) || null; } catch (e) { return null; } })();
+// wspólny serwer wbudowany w aplikację (server-config.js); zapis w telefonie tylko do testów
+const builtIn = () => (window.DZIOBSI_SERVER && window.DZIOBSI_SERVER.url ? window.DZIOBSI_SERVER : null);
+let server = (() => { try { return JSON.parse(localStorage.getItem(SERVER_KEY)) || builtIn(); } catch (e) { return builtIn(); } })();
+let serverOff = (() => { try { return localStorage.getItem('dziobsi:server:off') === '1'; } catch (e) { return false; } })();
 let serverDownAt = 0;
-const serverSet = () => !!(server && server.url);
+const serverSet = () => !!(server && server.url) && !serverOff;
 const useServer = () => serverSet() && Date.now() - serverDownAt > 60000; // po błędzie: minuta przerwy, potem znowu próbujemy
 async function viaServer(messages, maxTokens, opts = {}, timeoutMs = 40000) {
   const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -86,7 +89,8 @@ async function viaServer(messages, maxTokens, opts = {}, timeoutMs = 40000) {
       body: JSON.stringify({ messages, max_tokens: maxTokens, temperature: opts.temperature || 0.6, top_p: 0.9, top_k: 40, min_p: 0.05,
         repeat_penalty: 1.15, repeat_last_n: 128, frequency_penalty: 0.4, presence_penalty: 0.3, cache_prompt: true, stream: false }),
     });
-    if (res.status === 401) throw new Error('serwer: zły klucz dostępu');
+    if (res.status === 401) throw new Error('serwer: zły klucz aplikacji');
+    if (res.status === 429 || res.status === 503) { const e = new Error('serwer jest teraz zajęty'); e.busy = true; throw e; }
     if (!res.ok) throw new Error('serwer: błąd ' + res.status);
     const d = await res.json();
     if (d.timings) lastTimings = { ...d.timings, server: true };
@@ -141,7 +145,8 @@ async function generate(turns, onText, opts = {}) {
     const mm = memoryMsg();
     const msgs = [{ role: 'system', content: system() + (mm.length ? '\n' + mm[0].content : '') }, ...SEED, ...turns];
     try { return clean(noThink(await viaServer(msgs, maxTok + 8, opts))); } catch (e) {
-      serverDownAt = Date.now(); lastServerError = e && e.name === 'AbortError' ? 'brak odpowiedzi w 40 s' : ((e && e.message) || String(e)).replace(/abort/gi, 'przerw'); emit();
+      if (!e.busy) serverDownAt = Date.now();
+      lastServerError = e && e.name === 'AbortError' ? 'brak odpowiedzi w 40 s' : ((e && e.message) || String(e)).replace(/abort/gi, 'przerw'); emit();
       if (state !== 'ready') throw new Error('Serwer DziobSi nie odpowiada (' + lastServerError + ')');
       // serwer nie działa – odpowiada Mózg AI w telefonie
     }
@@ -200,10 +205,13 @@ const api = {
 
   /* serwer: zapis adresu i klucza, sprawdzenie (czas odpowiedzi) */
   serverGet: () => (server ? { url: server.url, key: server.key ? '••••' : '' } : null),
+  serverAvailable: () => !!(server && server.url),
+  serverEnable(on) { serverOff = !on; try { localStorage.setItem('dziobsi:server:off', on ? '0' : '1'); } catch (e) { /* brak */ } serverDownAt = 0; emit(); },
   serverSave(url, key) {
     url = String(url || '').trim(); if (url && !/^https?:\/\//.test(url)) url = 'https://' + url;
-    server = url ? { url: url.replace(/\/+$/, ''), key: String(key || '').trim() || (server && server.key) || '' } : null;
-    try { if (server) localStorage.setItem(SERVER_KEY, JSON.stringify(server)); else localStorage.removeItem(SERVER_KEY); } catch (e) { /* brak */ }
+    const own = url ? { url: url.replace(/\/+$/, ''), key: String(key || '').trim() || (server && server.key) || '' } : null;
+    try { if (own) localStorage.setItem(SERVER_KEY, JSON.stringify(own)); else localStorage.removeItem(SERVER_KEY); } catch (e) { /* brak */ }
+    server = own || builtIn();
     serverDownAt = 0; lastServerError = ''; emit();
   },
   async serverTest() {

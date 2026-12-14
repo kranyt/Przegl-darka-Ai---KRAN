@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.10.0';
+  const APP_VERSION = '3.11.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -191,6 +191,7 @@
         try { llm.reset(); out = await ask(); err = null; } catch (e2) { console.error(e2); err = e2; }
       }
       window.__aiError = err ? String((err && err.message) || err) : '';
+      if (err && /Serwer DziobSi/.test(window.__aiError)) { lastSrc = 'basic'; return Brain.reply(text); }
       if (err) {
         lastSrc = 'err'; updateAI(llm.info());
         return /crash|memory|abort|reload/i.test(window.__aiError)
@@ -614,7 +615,9 @@
     const ban = $('#aiBanner');
     let closed = false; try { closed = sessionStorage.getItem('dziobsi:banner') === '0'; } catch (e) { /* brak */ }
     const showBan = !info.server && ['none', 'error', 'downloading'].includes(info.state) && !(closed && info.state !== 'downloading');
-    $('#srvState').textContent = !info.server ? 'nie podłączony' : info.serverOk ? 'podłączony ✓' : 'nie odpowiada' + (info.serverError ? ': ' + info.serverError : '') + ' – odpowiada telefon';
+    const avail = window.DziobLLM && DziobLLM.serverAvailable();
+    $('#srvToggle').disabled = !avail;
+    $('#srvState').textContent = !avail ? 'jeszcze nie uruchomiony' : !info.server ? 'wyłączony' : info.serverOk ? 'połączony ✓' : 'nie odpowiada' + (info.serverError ? ' (' + info.serverError + ')' : '') + ' – odpowiada telefon';
     ban.hidden = !showBan;
     document.body.classList.toggle('has-banner', showBan);
     $('#aiBannerBtn').hidden = info.state === 'downloading';
@@ -640,18 +643,9 @@
       b.textContent = ({ lekki: 'Lekka', szybki: 'Szybka', standard: 'Standard' })[b.dataset.v] + (window.DziobLLM ? ` ${DziobLLM.variants()[b.dataset.v]} MB` : '');
     });
   }
-  // serwer DziobSi (VPS)
-  const srvInit = window.DziobLLM && DziobLLM.serverGet();
-  if (srvInit) { $('#srvUrl').value = srvInit.url; $('#srvKey').placeholder = srvInit.key ? 'klucz zapisany (wpisz, by zmienić)' : $('#srvKey').placeholder; }
-  $('#btnSrvSave').addEventListener('click', async () => {
-    const llm = window.DziobLLM; if (!llm) return;
-    llm.serverSave($('#srvUrl').value, $('#srvKey').value); $('#srvKey').value = '';
-    if (!$('#srvUrl').value.trim()) return;
-    $('#srvState').textContent = 'sprawdzam…';
-    try { const r = await llm.serverTest(); $('#srvState').textContent = `podłączony ✓ · odpowiedź w ${(r.ms / 1000).toFixed(1)} s${r.tps ? ' · ' + Math.round(r.tps) + ' tok/s' : ''} · „${r.text.slice(0, 60)}”`; }
-    catch (e) { $('#srvState').textContent = '❌ ' + (e.name === 'AbortError' ? 'serwer nie odpowiada' : /fetch|network/i.test(e.message) ? 'nie mogę się połączyć – sprawdź adres' : e.message); }
-  });
-  $('#btnSrvOff').addEventListener('click', () => { if (window.DziobLLM) DziobLLM.serverSave('', ''); $('#srvUrl').value = ''; $('#srvKey').value = ''; });
+  // wspólny serwer DziobSi (adres wbudowany w aplikację – użytkownik tylko włącza/wyłącza)
+  $('#srvToggle').checked = !!(window.DziobLLM && DziobLLM.info().server);
+  $('#srvToggle').addEventListener('change', () => { if (window.DziobLLM) DziobLLM.serverEnable($('#srvToggle').checked); });
   $('#aiBannerBtn').addEventListener('click', () => window.DziobLLM && DziobLLM.load());
   $('#aiBannerClose').addEventListener('click', () => {
     try { sessionStorage.setItem('dziobsi:banner', '0'); } catch (e) { /* brak */ }

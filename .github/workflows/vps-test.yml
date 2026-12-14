@@ -3,11 +3,11 @@ on:
   workflow_dispatch:
   push:
     branches: [ccr-b750805c-pi5q7j]
-    paths: ['scripts/vps/**', 'llm.js', 'tests/server-test.js', '.github/workflows/vps-test.yml']
+    paths: ['scripts/vps/**', 'llm.js', 'app.js', 'server-config.js', 'tests/server-test.js', '.github/workflows/vps-test.yml']
 jobs:
   test:
     runs-on: ubuntu-latest   # 4 rdzenie, Ubuntu 24.04 – podobnie jak tani VPS
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Instalacja serwera skryptem (jak na VPS, bez HTTPS)
@@ -16,9 +16,10 @@ jobs:
           sudo HTTPS=0 bash scripts/vps/install.sh
       - name: Zużycie RAM i CORS
         run: |
+          curl -s -o /dev/null -w 'ustawienia silnika z internetu (/props): HTTP %{http_code}\n' http://127.0.0.1/props
           ps -o rss=,args= -C llama-server | awk '{printf "RAM llama-server: %d MB\n", $1/1024}'
-          curl -s -o /dev/null -w 'bez klucza: HTTP %{http_code}\n' http://127.0.0.1:8080/v1/chat/completions -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"hej"}]}'
-          curl -s -i -X OPTIONS http://127.0.0.1:8080/v1/chat/completions -H 'Origin: https://localhost' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization,content-type' | grep -i '^access-control' || echo 'BRAK nagłówków CORS'
+          curl -s -o /dev/null -w 'bez klucza (przez nginx): HTTP %{http_code}\n' http://127.0.0.1/v1/chat/completions -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"hej"}]}'
+          curl -s -i -X OPTIONS http://127.0.0.1/v1/chat/completions -H 'Origin: https://localhost' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization,content-type' | grep -i '^access-control' || echo 'BRAK nagłówków CORS'
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -31,5 +32,10 @@ jobs:
           sudo chmod 644 /etc/dziobsi/api-key
           node tests/server-test.js
           ps -o rss= -C llama-server | awk '{printf "RAM llama-server po rozmowie: %d MB\n", $1/1024}'
+      - name: Kilka osób naraz (6 równoczesnych pytań)
+        run: |
+          KEY=$(sudo cat /etc/dziobsi/api-key); S=$(date +%s.%N)
+          for i in 1 2 3 4 5 6; do curl -s --max-time 120 -o /dev/null -w "osoba $i: HTTP %{http_code} w %{time_total} s\n" http://127.0.0.1/v1/chat/completions -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"Opowiedz krótko o kotach."}],"max_tokens":60}' & done; wait
+          echo "wszystkie w $(awk "BEGIN{print $(date +%s.%N)-$S}") s"
       - if: failure()
         run: sudo journalctl -u dziobsi -n 80 --no-pager
