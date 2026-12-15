@@ -235,7 +235,7 @@ const api = {
   async serverTest() {
     if (!serverSet()) throw new Error('brak adresu serwera');
     const t0 = performance.now();
-    const text = await viaServer([{ role: 'system', content: system() }, ...SEED, { role: 'user', content: 'Cześć! Jak się masz?' }], 40, {}, 30000);
+    const text = await viaServer([{ role: 'system', content: system() }, ...SEED, { role: 'user', content: 'Cześć! Jak się masz?' }], 40, {}, 90000);
     serverDownAt = 0; lastServerError = ''; emit();
     return { ms: Math.round(performance.now() - t0), text: clean(noThink(text)), tps: lastTimings && lastTimings.predicted_per_second };
   },
