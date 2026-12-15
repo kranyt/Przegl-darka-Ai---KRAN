@@ -21,7 +21,7 @@ HTTPS="${HTTPS:-1}"
 DOMAIN="${DOMAIN:-$(hostname -f)}"  # na OVH: vps-xxxxxxxx.vps.ovh.net – działa od razu, bez kupowania domeny
 DIR=/opt/dziobsi
 PORT=8080
-SLOTS="${SLOTS:-}"                  # ile odpowiedzi liczy się naraz (puste = dobór do rdzeni)
+SLOTS="${SLOTS:-}"                  # ile odpowiedzi liczy się naraz (puste = dobór do rdzeni); nikt nie czeka w kolejce – przy tłoku każda liczy się trochę dłużej
 
 log() { printf '\n\033[1;33m🐦 [%s] %s\033[0m\n' "$(date +%T)" "$*"; }
 [ "$(id -u)" = 0 ] || { echo "Uruchom jako root (sudo)."; exit 1; }
@@ -31,7 +31,7 @@ RAM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
 log "Serwer: ${CORES} rdzeni, ${RAM_MB} MB RAM, adres: ${DOMAIN}"
 [ "$MODEL" = auto ] && { [ "$RAM_MB" -ge 6000 ] && MODEL=duzy || MODEL=standard; }
 # kilka rozmów naraz: każda ma własny kontekst 2048 (q8_0 – ok. 15 MB na rozmowę przy tym modelu)
-[ -n "$SLOTS" ] || SLOTS=$(( CORES >= 8 ? 4 : CORES >= 4 ? 3 : 2 ))
+[ -n "$SLOTS" ] || SLOTS=$(( CORES >= 8 ? 12 : CORES >= 4 ? 8 : 6 ))
 
 # Mały serwer: plik wymiany, żeby kompilacja się nie wywróciła (model i tak działa w RAM)
 if [ "$RAM_MB" -lt 3000 ] && ! swapon --show | grep -q .; then
@@ -229,7 +229,7 @@ printf '   odpowiedź: %s\n   czas: %.1f s · RAM Mózgu AI: %s MB\n' "$ANS" "$(
 
 cat <<DONE
 
-✅ Gotowe! Serwer obsługuje wszystkich użytkowników DziobSi (${SLOTS} odpowiedzi naraz, reszta czeka w kolejce).
+✅ Gotowe! Serwer obsługuje wszystkich użytkowników DziobSi (${SLOTS} odpowiedzi naraz – przy tłoku nikt nie czeka w kolejce, odpowiedzi liczą się tylko trochę dłużej).
    model: $(cat $DIR/model) · kredyty: $KREDYTY_OPIS
 Te dwie linijki wpisuje się RAZ do aplikacji (plik server-config.js) – użytkownicy nic nie ustawiają:
    adres:  $URL

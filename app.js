@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.15.0';
+  const APP_VERSION = '3.15.1';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -750,7 +750,6 @@
       $('#creditInfo').hidden = false;
       $('#creditInfo').textContent = `⚡ Kredyty: ${fmt(cr.left)} z ${fmt(cr.limit)}` + ` · nowe kredyty za ${fmtTime(cr.reset_in)} (codziennie o północy)` + ' · jedna odpowiedź to ok. 30–90 kredytów (tokeny odpowiedzi + 10 za pytanie).';
     }
-    $('#srvToggle').disabled = !avail;
     $('#srvState').textContent = !avail ? 'jeszcze nie uruchomiony' : !info.server ? 'wyłączony' : info.serverOk ? 'połączony ✓' : 'nie odpowiada' + (info.serverError ? ' (' + info.serverError + ')' : '') + ' – odpowiada telefon';
     ban.hidden = !showBan;
     document.body.classList.toggle('has-banner', showBan);
@@ -778,10 +777,8 @@
     });
   }
   // wspólny serwer DziobSi (adres wbudowany w aplikację – użytkownik tylko włącza/wyłącza)
-  $('#srvToggle').checked = !!(window.DziobLLM && DziobLLM.info().server);
   if (window.DziobLLM) DziobLLM.refreshCredits();
   $('#creditChip').addEventListener('click', () => { const c = DziobLLM.info().credits; if (c) alert(`⚡ Kredyty DziobSi\n\nZostało: ${fmt(c.left)} z ${fmt(c.limit)}\nNowe kredyty za ${fmtTime(c.reset_in)} (codziennie o północy)\n\nIle kredytów dostajesz, zależy od tego, ile osób korzystało z DziobSi wczoraj – serwer dzieli moc tak, by starczyło dla każdego. Gdy nagle przyjdzie więcej osób, nikt nie traci kredytów – DziobSi tylko odpowiada wolniej.${c.slow ? '\n\n🐢 Teraz jest dużo osób – odpowiedzi mogą przychodzić wolniej.' : ''}\n\nKredyty zużywają odpowiedzi z serwera: tokeny odpowiedzi + 10 za pytanie. Gdy się skończą, odpowiada Mózg AI w telefonie albo tryb podstawowy.`); });
-  $('#srvToggle').addEventListener('change', () => { if (window.DziobLLM) DziobLLM.serverEnable($('#srvToggle').checked); });
   $('#aiBannerBtn').addEventListener('click', () => window.DziobLLM && DziobLLM.load());
   $('#aiBannerClose').addEventListener('click', () => {
     try { sessionStorage.setItem('dziobsi:banner', '0'); } catch (e) { /* brak */ }

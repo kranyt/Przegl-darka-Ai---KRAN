@@ -11,7 +11,7 @@ Kredyty odnawiają się codziennie o północy (czas serwera). Przydział na dzi
   * na telefon = pula / liczba osób z wczoraj zaokrąglona w górę do pełnych kroków po CREDITS_STEP (3),
     więc przydział zmienia się dopiero co ~3 osoby, a nie przy każdej.
 Gdy dziś przyjdzie więcej osób, niż było wczoraj, i pula się skończy, NIKOMU nie odejmujemy kredytów –
-każdy dostaje swój dzienny przydział, a DziobSi po prostu odpowiada wolniej (pytania idą po kolei).
+każdy dostaje swój dzienny przydział, a DziobSi po prostu odpowiada wolniej (bez kolejki – wszystkie pytania liczą się naraz).
 
 Ustawienia (zmienne środowiskowe usługi): CREDITS_LIMIT (0 = automatycznie; liczba = stały przydział),
 CREDITS_TARGET (0.75), CREDITS_STEP (3), CREDITS_START_USERS (30, pierwszy dzień), CREDITS_MIN (500), SLOTS.
@@ -31,7 +31,6 @@ DB = os.environ.get('CREDITS_DB', '/var/lib/dziobsi/credits.db')
 PORT = int(os.environ.get('PORT', '8090'))
 
 lock = threading.Lock()
-slow_lane = threading.Semaphore(1)  # gdy pula się skończy: pytania po kolei = wolniej, ale bez odbierania kredytów
 db = sqlite3.connect(DB, check_same_thread=False)
 db.executescript('''
 CREATE TABLE IF NOT EXISTS usage (device TEXT, day TEXT, used INTEGER, PRIMARY KEY (device, day));
@@ -181,11 +180,8 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             return self.send(400, {'error': 'zły format'})
         try:
-            if st['slow']:  # więcej osób niż przewidziano: nikomu nie zabieramy kredytów, tylko odpowiadamy po kolei
-                with slow_lane:
-                    out = self.ask(raw)
-            else:
-                out = self.ask(raw)
+            # bez kolejki: każde pytanie od razu trafia do modelu; przy tłoku wszystkie liczą się razem, tylko wolniej
+            out = self.ask(raw)
         except urllib.error.HTTPError as e:
             return self.send(e.code, {'error': 'model: błąd ' + str(e.code)})
         except Exception:

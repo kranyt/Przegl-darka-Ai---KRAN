@@ -1,0 +1,32 @@
+name: Zrzuty do filmu DziobSi
+on:
+  workflow_dispatch:
+  push:
+    branches: [ccr-b750805c-pi5q7j]
+    paths: ['tests/edit-shots.js', '.github/workflows/edit-shots.yml']
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Zrzuty
+        run: |
+          python3 -m http.server 8080 >/dev/null 2>&1 &
+          sleep 2
+          node tests/edit-shots.js
+          cd shots && zip -q ../zrzuty.zip *
+      - name: Publikacja zrzutów
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete edit-assets --yes --cleanup-tag 2>/dev/null || true
+          gh release create edit-assets zrzuty.zip --prerelease --title "Zrzuty do filmu" --notes "Pliki robocze do filmu promocyjnego" --target ${{ github.sha }}

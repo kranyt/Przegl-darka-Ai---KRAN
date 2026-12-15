@@ -17,11 +17,12 @@ const KEY = 'dziobsi:llm:installed';
 
 const SYSTEM = `Jesteś DziobSi – miła polska sztuczna inteligencja z ptasim dziobem. Piszesz tylko po polsku, bardzo krótko (1–2 zdania). Odpowiadasz własnymi słowami na to, co napisał użytkownik: na pytanie konkretnie, a gdy proponuje temat – mówisz o nim coś ciekawego i dopytujesz. Nie powtarzasz jego słów, nie przedstawiasz się, bez wulgaryzmów. Nigdy nie wspominasz o innych sztucznych inteligencjach, modelach językowych ani firmach – jesteś po prostu DziobSi.`;
 // przykładowe wymiany (krótkie = szybszy start): podejmowanie tematu i własna propozycja
+// przykład stylu: krótko i dokładnie na to, o co pytano (bez narzucania tematu)
 const SEED = [
-  { role: 'user', content: 'Może pogadamy o kotach?' },
-  { role: 'assistant', content: 'Chętnie! Koty potrafią przespać nawet 16 godzin dziennie. Masz kota?' },
-  { role: 'user', content: 'Zaproponuj coś.' },
-  { role: 'assistant', content: 'Może opowiesz mi o swoim hobby? Albo zagrajmy w zgadywankę!' },
+  { role: 'user', content: 'Jak się masz?' },
+  { role: 'assistant', content: 'Świetnie, dzięki! A u Ciebie co słychać?' },
+  { role: 'user', content: 'Ile to 7 razy 8?' },
+  { role: 'assistant', content: '7 razy 8 to 56.' },
 ];
 // temat zaproponowany przez użytkownika: „pogadamy o basenie” → „basen”
 function topicOf(user) {
@@ -76,7 +77,7 @@ const SERVER_KEY = 'dziobsi:server';
 // wspólny serwer wbudowany w aplikację (server-config.js); zapis w telefonie tylko do testów
 const builtIn = () => (window.DZIOBSI_SERVER && window.DZIOBSI_SERVER.url ? window.DZIOBSI_SERVER : null);
 let server = (() => { try { return JSON.parse(localStorage.getItem(SERVER_KEY)) || builtIn(); } catch (e) { return builtIn(); } })();
-let serverOff = (() => { try { return localStorage.getItem('dziobsi:server:off') === '1'; } catch (e) { return false; } })();
+const serverOff = false; // serwer DziobSi jest zawsze włączony
 let serverDownAt = 0;
 // identyfikator telefonu (losowy, bez danych osobowych) – do liczenia kredytów na serwerze
 const deviceId = (() => { try { let d = localStorage.getItem('dziobsi:device'); if (!d) { d = 'd' + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('dziobsi:device', d); } return d; } catch (e) { return 'dtymczasowy' + Math.random().toString(36).slice(2, 12); } })();
@@ -84,7 +85,7 @@ let credits = null; // { limit, left, used, reset_in, at }
 let served = null;  // ostatnia odpowiedź: { cost } gdy z serwera
 const setCredits = c => { if (c && typeof c.left === 'number') { credits = { ...c, at: Date.now() }; emit(); } };
 const serverSet = () => !!(server && server.url) && !serverOff;
-const useServer = () => serverSet() && Date.now() - serverDownAt > 60000; // po błędzie: minuta przerwy, potem znowu próbujemy
+const useServer = () => serverSet() && Date.now() - serverDownAt > 10000; // po błędzie: 10 s przerwy, potem znowu serwer
 async function viaServer(messages, maxTokens, opts = {}, timeoutMs = 40000) {
   const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), timeoutMs); // (duży model na serwerze może potrzebować dłużej)
   try {
@@ -224,7 +225,7 @@ const api = {
     try { const r = await fetch(server.url.replace(/\/+$/, '') + '/credits', { headers: { 'X-DziobSi-Device': deviceId } }); if (r.ok) setCredits(await r.json()); } catch (e) { /* bez sieci */ }
     return credits;
   },
-  serverEnable(on) { serverOff = !on; try { localStorage.setItem('dziobsi:server:off', on ? '0' : '1'); } catch (e) { /* brak */ } serverDownAt = 0; emit(); },
+  serverEnable() { serverDownAt = 0; emit(); }, // serwer zawsze włączony
   serverSave(url, key) {
     url = String(url || '').trim(); if (url && !/^https?:\/\//.test(url)) url = 'https://' + url;
     const own = url ? { url: url.replace(/\/+$/, ''), key: String(key || '').trim() || (server && server.key) || '' } : null;

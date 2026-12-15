@@ -44,10 +44,13 @@ jobs:
           sudo chmod 644 /etc/dziobsi/api-key
           node tests/server-test.js
           ps -o rss= -C llama-server | awk '{printf "RAM llama-server po rozmowie: %d MB\n", $1/1024}'
-      - name: Kilka osób naraz (6 równoczesnych pytań)
+      - name: Kilka osób naraz (10 równoczesnych pytań – nikt nie czeka w kolejce)
         run: |
+          # test z jednego komputera = jeden adres IP; na chwilę podnosimy limit połączeń na osobę, żeby udawać 10 różnych osób
+          sudo sed -i 's/limit_conn dziobsi_conn 4;/limit_conn dziobsi_conn 20;/; s/burst=10 nodelay/burst=30 nodelay/' /etc/nginx/sites-available/dziobsi 2>/dev/null || sudo sed -i 's/limit_conn dziobsi_conn 4;/limit_conn dziobsi_conn 20;/; s/burst=10 nodelay/burst=30 nodelay/' /etc/nginx/conf.d/dziobsi.conf
+          sudo nginx -s reload; sleep 1
           KEY=$(sudo cat /etc/dziobsi/api-key); S=$(date +%s.%N)
-          for i in 1 2 3 4 5 6; do curl -s --max-time 120 -o /dev/null -w "osoba $i: HTTP %{http_code} w %{time_total} s\n" http://127.0.0.1/v1/chat/completions -H "Authorization: Bearer $KEY" -H "X-DziobSi-Device: telefon-testowy-$i" -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"Opowiedz krótko o kotach."}],"max_tokens":60}' & done; wait
+          for i in 1 2 3 4 5 6 7 8 9 10; do curl -s --max-time 120 -o /dev/null -w "osoba $i: HTTP %{http_code} w %{time_total} s\n" http://127.0.0.1/v1/chat/completions -H "Authorization: Bearer $KEY" -H "X-DziobSi-Device: telefon-testowy-$i" -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"Opowiedz krótko o kotach."}],"max_tokens":60}' & done; wait
           echo "wszystkie w $(awk "BEGIN{print $(date +%s.%N)-$S}") s"
       - name: Kredyty – zużycie do zera (osobny telefon testowy)
         run: |
