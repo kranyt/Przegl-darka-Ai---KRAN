@@ -9,14 +9,14 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.12.0';
+  const APP_VERSION = '3.12.1';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
   const MODELS = {
     kashi: { name: `#KashI-v${MB.kashi}`, info: 'najszybszy i najprostszy – odpowiada gotowymi odpowiedziami (bez Mózgu AI)' },
-    doks: { name: `#Doks/P-v${MB.doks}`, info: 'Mózg AI pisze każdą odpowiedź sam (bez gotowych odpowiedzi), bez dostępu do Wikipedii' },
-    essi: { name: `#EsSi+-v${MB.essi}`, info: 'najlepszy – Mózg AI + przed odpowiedzią doinformowuje się w Wikipedii + pamięć i wszystko inne' },
+    doks: { name: `#Doks/P-v${MB.doks}`, info: 'Mózg AI pisze każdą odpowiedź sam (bez gotowych odpowiedzi), bez internetu' },
+    essi: { name: `#EsSi+-v${MB.essi}`, info: 'najlepszy – Mózg AI + przed odpowiedzią doinformowuje się w internecie + pamięć i wszystko inne' },
     dlik: { name: `+Dlik/P-v${MB.dlik}` }, tloku: { name: `+Tloku/P-v${MB.tloku}` }, biok: { name: `+Biok/P-v${MB.biok}` },
     dcode: { name: `@DCodeBsi/C-v${MB.dcode}` },
   };
@@ -74,14 +74,14 @@
   /* ---------- czat ---------- */
   const box = $('#messages');
 
-  const SRC = { ai: '🧠 Mózg AI', basic: '⚡ Tryb podstawowy', mem: '💾 Pamięć', err: '⚠️ Błąd Mózgu AI', net: '🌐 Internet (Wikipedia)', ainet: '🧠 Mózg AI · 🌐 sprawdził w Wikipedii' };
+  const SRC = { ai: '🧠 Mózg AI', basic: '⚡ Tryb podstawowy', mem: '💾 Pamięć', err: '⚠️ Błąd Mózgu AI', net: '🌐 Internet', ainet: '🧠 Mózg AI · 🌐 sprawdził w internecie' };
   // podpis pod odpowiedzią: nazwa modelu, który odpowiadał
   let lastCredit = 0;
   const fmtTime = s => { s = Math.max(0, Math.round(s || 0)); const h = Math.floor(s / 3600), m = Math.ceil((s % 3600) / 60); return h ? `${h} h ${m} min` : `${m} min`; };
   function srcLabel(src) {
     if (src === 'code') return '💻 ' + MODELS.dcode.name;
     const m = MODELS[chatMode()].name + ((src === 'ai' || src === 'ainet') && lastCredit ? ` · ⚡ −${lastCredit} kredytów` : '');
-    return ({ ai: '🧠 ' + m, ainet: '🧠 ' + m + ' · 🌐 sprawdził w Wikipedii', net: '🌐 ' + m + ' · Wikipedia (bez Mózgu AI)', err: '⚠️ ' + m + ' · błąd Mózgu AI', mem: '💾 ' + m + ' · pamięć', basic: '⚡ ' + m })[src] || SRC[src] || '';
+    return ({ ai: '🧠 ' + m, ainet: '🧠 ' + m + ' · 🌐 sprawdził w internecie', net: '🌐 ' + m + ' · z internetu (bez Mózgu AI)', err: '⚠️ ' + m + ' · błąd Mózgu AI', mem: '💾 ' + m + ' · pamięć', basic: '⚡ ' + m })[src] || SRC[src] || '';
   }
   let waitNote = ''; // co DziobSi teraz robi (np. „sprawdzam w internecie”) – widać w dymku
   function addBubble(role, text, blocked, src, label) {
@@ -212,7 +212,7 @@
       if (sv && sv.fallback === 'credits') { const c = llm.info().credits; out = `(⚡ Kredyty skończone – odnowią się za ${fmtTime(c ? c.reset_in : 0)}, odpowiada Mózg AI w telefonie.) ` + out; }
       const clean = spellfix(cleanup(out));
       if (!clean) return 'Hmm, zamyśliłem się 🤔 Napiszesz to jeszcze raz, innymi słowami?';
-      return ctx ? `${clean}\n\n📖 Sprawdziłem w: [${ctx.title}](${ctx.url})` : clean;
+      return clean;
     }
     // bez pobranego Mózgu AI nie ma kto napisać odpowiedzi – wtedy pokazujemy chociaż to, co DziobSi znalazł w internecie
     if (chatMode() === 'essi' && window.DziobWiki && navigator.onLine !== false) {
@@ -494,7 +494,7 @@
           await new Promise(r => setTimeout(r, 30));
         }
         finish(ph.data, performance.now() - t0);
-        $('#paintFound').innerHTML = '🌐 Obraz złożony przez DziobSi ze zdjęć z internetu (Wikimedia Commons):<br>' +
+        $('#paintFound').innerHTML = '🌐 Obraz złożony przez DziobSi ze zdjęć z internetu. Autorzy zdjęć:<br>' +
           ph.credits.map(c => `• ${esc(c.role)}: <a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.title)}</a> – ${esc(c.author)}, ${esc(c.license)}`).join('<br>') +
           (ph.drawn && ph.drawn.length ? `<br>• narysowane przez DziobSi (brak pasującego zdjęcia): ${esc(ph.drawn.join(', '))}` : '') +
           (ph.missing.length ? `<br>Nie znalazłem wyciętego zdjęcia: ${esc(ph.missing.join(', '))} – tego elementu brak.` : '');

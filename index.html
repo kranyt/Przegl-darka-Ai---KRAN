@@ -113,7 +113,7 @@
     <section id="tab-dict" class="tab">
       <div class="scroll">
         <h2 class="serif page-title">Słownik</h2>
-        <p class="muted">Cały słownik języka polskiego (wszystkie słowa ze wszystkimi odmianami, SJP.pl) + słowa angielskie – razem <b id="dictCount">5 000 000</b> słów.</p>
+        <p class="muted">Cały słownik języka polskiego (wszystkie słowa ze wszystkimi odmianami) + słowa angielskie – razem <b id="dictCount">5 000 000</b> słów.</p>
         <div class="ask glass"><input id="dictSearch" type="search" placeholder="Szukaj… (kot*, *ość)" autocomplete="off"></div>
         <div class="seg wide glass" id="dictModes">
           <button data-mode="prefix" class="active">Początek</button>
@@ -145,7 +145,7 @@
             <input type="checkbox" id="srvToggle" class="switch">
           </label>
           <p class="muted" id="creditInfo" hidden></p>
-          <p class="muted">Wspólny serwer DziobSi z tym samym modelem Bielik – odpowiada dużo szybciej niż telefon i nie trzeba
+          <p class="muted">Wspólny serwer DziobSi – odpowiada dużo szybciej niż telefon i nie trzeba
             niczego pobierać. Używają go modele #Doks/P i #EsSi+. Gdy serwer nie działa albo go wyłączysz, odpowiada Mózg AI
             w telefonie (jeśli jest pobrany) albo tryb podstawowy. Rozmowy nie są zapisywane na serwerze.</p>
         </div>
@@ -167,7 +167,7 @@
             <select id="chatModelSet" class="model-pick"></select>
           </div>
           <p class="muted" id="chatModelInfo"></p>
-          <p class="muted">Polski model językowy Bielik działa w całości na Twoim telefonie: czyta wiadomość i sam układa odpowiedź.
+          <p class="muted">Mózg AI działa w całości na Twoim telefonie: czyta wiadomość i sam układa odpowiedź.
             Pobiera się raz, potem działa bez internetu. Bez niego działa tryb podstawowy (rozmowa, rymy, liczenie, kod).</p>
         </div>
         <div class="card glass">
@@ -191,8 +191,9 @@
         <div class="card glass">
           <p class="serif about"><b>DziobSi</b> – Dziob Inteligence</p>
           <p class="muted">Samodzielne AI na telefon. 5 000 000 słów, tryb Code, działa bez internetu
-            (z internetem: odpowiedzi z Wikipedii i zdjęcia do obrazów).</p>
-          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.12.0</b></div>
+            (z internetem potrafi jeszcze więcej).</p>
+          <p class="muted"><a href="LICENCJE.txt" target="_blank" rel="noopener">Licencje</a></p>
+          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.12.1</b></div>
         </div>
       </div>
     </section>
@@ -239,7 +240,7 @@
       <div class="size-opts">
         <button class="btn size-opt" data-real="0.05"><b>✏️ <span data-model="dlik"></span></b><small>najsłabszy · rysunek: płaskie kolory i kontury · bez internetu</small></button>
         <button class="btn size-opt" data-real="1"><b>📷 <span data-model="tloku"></span></b><small>realistyczny: światło, cienie, mgiełka, ziarno · bez internetu</small></button>
-        <button class="btn size-opt" data-real="photo"><b>🌐 <span data-model="biok"></span></b><small>najlepszy · składa własny obraz z kilku prawdziwych zdjęć z internetu (Wikimedia Commons)</small></button>
+        <button class="btn size-opt" data-real="photo"><b>🌐 <span data-model="biok"></span></b><small>najlepszy · składa własny obraz z kilku prawdziwych zdjęć</small></button>
         <button class="btn size-opt" data-real="custom"><b>🎚️ Własny poziom</b><small>sam ustaw realizm (między rysunkiem a realistycznym)</small></button>
       </div>
       <div class="custom-real" id="customReal" hidden>

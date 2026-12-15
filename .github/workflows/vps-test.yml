@@ -26,7 +26,7 @@ jobs:
           SYS='Jesteś DziobSi – miła polska sztuczna inteligencja z ptasim dziobem. Piszesz tylko po polsku, bardzo krótko (1–2 zdania). Odpowiadasz własnymi słowami na to, co napisał użytkownik.'
           for Q in 'Może pogadamy o kotach?' 'lubisz mnie?' 'Opowiedz mi coś ciekawego'; do
             for P in '"repeat_penalty":1.15,"repeat_last_n":128,"frequency_penalty":0.4,"presence_penalty":0.3' '"repeat_penalty":1.1,"repeat_last_n":64'; do
-              A=$(curl -s --max-time 60 http://127.0.0.1/v1/chat/completions -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+              A=$(curl -s --max-time 60 http://127.0.0.1/v1/chat/completions -H "Authorization: Bearer $KEY" -H "X-DziobSi-Device: telefon-testowy-ab" -H 'Content-Type: application/json' \
                 -d "{\"messages\":[{\"role\":\"system\",\"content\":\"$SYS\"},{\"role\":\"user\",\"content\":\"$Q\"}],\"max_tokens\":72,\"temperature\":0.6,\"top_p\":0.9,\"top_k\":40,\"min_p\":0.05,$P}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["choices"][0]["message"]["content"].replace("\n"," "))')
               echo "PORÓWNANIE [$([ ${#P} -gt 50 ] && echo 'z karami' || echo 'bez kar')] $Q → $A"
             done
@@ -46,7 +46,7 @@ jobs:
       - name: Kilka osób naraz (6 równoczesnych pytań)
         run: |
           KEY=$(sudo cat /etc/dziobsi/api-key); S=$(date +%s.%N)
-          for i in 1 2 3 4 5 6; do curl -s --max-time 120 -o /dev/null -w "osoba $i: HTTP %{http_code} w %{time_total} s\n" http://127.0.0.1/v1/chat/completions -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"Opowiedz krótko o kotach."}],"max_tokens":60}' & done; wait
+          for i in 1 2 3 4 5 6; do curl -s --max-time 120 -o /dev/null -w "osoba $i: HTTP %{http_code} w %{time_total} s\n" http://127.0.0.1/v1/chat/completions -H "Authorization: Bearer $KEY" -H "X-DziobSi-Device: telefon-testowy-$i" -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"Opowiedz krótko o kotach."}],"max_tokens":60}' & done; wait
           echo "wszystkie w $(awk "BEGIN{print $(date +%s.%N)-$S}") s"
       - name: Kredyty – zużycie do zera (osobny telefon testowy)
         run: |

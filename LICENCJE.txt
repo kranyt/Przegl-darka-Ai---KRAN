@@ -1,0 +1,14 @@
+DziobSi – licencje materiałów zewnętrznych
+
+Słownik (5 000 000 słów) zawiera słowa z:
+- SJP.pl – słownik do gier (https://sjp.pl/sl/growy/), licencja CC BY 4.0 (także GPL 2 / LGPL 2.1 / MPL 1.1 / Apache 2.0)
+- FrequencyWords, Hermit Dave (https://github.com/hermitdave/FrequencyWords), licencja CC BY-SA 4.0
+- dwyl/english-words (https://github.com/dwyl/english-words), Unlicense
+Plik słownika (data/slownik.bin) jest udostępniany na licencji CC BY-SA 4.0.
+
+Silnik modelu językowego w telefonie: wllama (https://github.com/ngxson/wllama) i llama.cpp, licencja MIT
+(pełny tekst: vendor/wllama/LICENCE).
+Model językowy (pobierany osobno): Bielik, SpeakLeash, licencja Apache 2.0.
+
+Teksty encyklopedyczne: Wikipedia, licencja CC BY-SA 4.0 (źródło podawane przy odpowiedzi).
+Zdjęcia w obrazach ze zdjęć: Wikimedia Commons – autor i licencja każdego zdjęcia są podawane pod obrazem.
