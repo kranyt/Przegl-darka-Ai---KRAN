@@ -8,12 +8,14 @@
 # Opcje (zmienne przed „bash”):
 #   MODEL=duzy (Bielik 4.5B, mądrzejszy; domyślnie przy 6 GB RAM i więcej) | standard (1.5B) | lekki (1.5B, najmniej RAM)
 #   DOMAIN=twoja.domena.pl   HTTPS=0 (tylko test, bez certyfikatu)
-#   CREDITS_LIMIT=2000 CREDITS_WINDOW_H=5  (kredyty: ile na telefon i co ile godzin się odnawiają)
+#   CREDITS_LIMIT=0 (kredyty dzienne liczone automatycznie z liczby osób; liczba = stały przydział na telefon)
+#   CREDITS_TARGET=0.75 (serwer wykorzystany min. w 75%)  CREDITS_STEP=3 (przydział zmienia się co ~3 osoby)
 set -euo pipefail
 
 MODEL="${MODEL:-auto}"              # auto | duzy | standard | lekki
-CREDITS_LIMIT="${CREDITS_LIMIT:-2000}"
-CREDITS_WINDOW_H="${CREDITS_WINDOW_H:-5}"
+CREDITS_LIMIT="${CREDITS_LIMIT:-0}"
+CREDITS_TARGET="${CREDITS_TARGET:-0.75}"
+CREDITS_STEP="${CREDITS_STEP:-3}"
 SRC="https://raw.githubusercontent.com/kranyt/Przegl-darka-Ai---KRAN/ccr-b750805c-pi5q7j/scripts/vps"
 HTTPS="${HTTPS:-1}"
 DOMAIN="${DOMAIN:-$(hostname -f)}"  # na OVH: vps-xxxxxxxx.vps.ovh.net – działa od razu, bez kupowania domeny
@@ -118,7 +120,8 @@ systemctl daemon-reload
 systemctl enable -q dziobsi
 systemctl restart dziobsi
 
-log "Kredyty: ${CREDITS_LIMIT} na telefon, odnawiają się co ${CREDITS_WINDOW_H} h"
+KREDYTY_OPIS=$([ "$CREDITS_LIMIT" -gt 0 ] && echo "${CREDITS_LIMIT} na telefon dziennie" || echo "dzienne, dzielone automatycznie wg liczby osób (co ${CREDITS_STEP} os.), serwer wykorzystany min. w $(awk "BEGIN{print $CREDITS_TARGET*100}")%")
+log "Kredyty: $KREDYTY_OPIS"
 apt-get install -y -qq python3 >/dev/null
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"
 if [ -f "$HERE/credits.py" ]; then install -m 644 "$HERE/credits.py" "$DIR/credits.py"; else curl -fsSL "$SRC/credits.py" -o "$DIR/credits.py"; fi
@@ -129,7 +132,7 @@ After=dziobsi.service
 
 [Service]
 User=dziobsi
-Environment=CREDITS_LIMIT=$CREDITS_LIMIT CREDITS_WINDOW_H=$CREDITS_WINDOW_H UPSTREAM=http://127.0.0.1:$PORT CREDITS_DB=/var/lib/dziobsi/credits.db PORT=8090
+Environment=CREDITS_LIMIT=$CREDITS_LIMIT CREDITS_TARGET=$CREDITS_TARGET CREDITS_STEP=$CREDITS_STEP SLOTS=$SLOTS UPSTREAM=http://127.0.0.1:$PORT CREDITS_DB=/var/lib/dziobsi/credits.db PORT=8090
 StateDirectory=dziobsi
 ExecStart=/usr/bin/python3 $DIR/credits.py
 Restart=always
@@ -227,7 +230,7 @@ printf '   odpowiedź: %s\n   czas: %.1f s · RAM Mózgu AI: %s MB\n' "$ANS" "$(
 cat <<DONE
 
 ✅ Gotowe! Serwer obsługuje wszystkich użytkowników DziobSi (${SLOTS} odpowiedzi naraz, reszta czeka w kolejce).
-   model: $(cat $DIR/model) · kredyty: ${CREDITS_LIMIT} na telefon co ${CREDITS_WINDOW_H} h
+   model: $(cat $DIR/model) · kredyty: $KREDYTY_OPIS
 Te dwie linijki wpisuje się RAZ do aplikacji (plik server-config.js) – użytkownicy nic nie ustawiają:
    adres:  $URL
    klucz:  $KEY

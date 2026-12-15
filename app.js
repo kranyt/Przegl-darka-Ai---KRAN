@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.12.1';
+  const APP_VERSION = '3.13.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -80,7 +80,7 @@
   const fmtTime = s => { s = Math.max(0, Math.round(s || 0)); const h = Math.floor(s / 3600), m = Math.ceil((s % 3600) / 60); return h ? `${h} h ${m} min` : `${m} min`; };
   function srcLabel(src) {
     if (src === 'code') return '💻 ' + MODELS.dcode.name;
-    const m = MODELS[chatMode()].name + ((src === 'ai' || src === 'ainet') && lastCredit ? ` · ⚡ −${lastCredit} kredytów` : '');
+    const m = MODELS[chatMode()].name + ((src === 'ai' || src === 'ainet') && lastCredit ? ` · ⚡ −${lastCredit} kredytów` + ((window.DziobLLM && DziobLLM.info().credits || {}).slow ? ' · 🐢 dużo osób – wolniej' : '') : '');
     return ({ ai: '🧠 ' + m, ainet: '🧠 ' + m + ' · 🌐 sprawdził w internecie', net: '🌐 ' + m + ' · z internetu (bez Mózgu AI)', err: '⚠️ ' + m + ' · błąd Mózgu AI', mem: '💾 ' + m + ' · pamięć', basic: '⚡ ' + m })[src] || SRC[src] || '';
   }
   let waitNote = ''; // co DziobSi teraz robi (np. „sprawdzam w internecie”) – widać w dymku
@@ -631,7 +631,7 @@
       chip.textContent = '⚡ ' + fmt(cr.left);
       chip.classList.toggle('low', cr.left < cr.limit * 0.1);
       $('#creditInfo').hidden = false;
-      $('#creditInfo').textContent = `⚡ Kredyty: ${fmt(cr.left)} z ${fmt(cr.limit)}` + (cr.used ? ` · odnowią się za ${fmtTime(cr.reset_in)}` : ` · odnawiają się co ${cr.window_h} h`) + ' · jedna odpowiedź to ok. 30–90 kredytów (tokeny odpowiedzi + 10 za pytanie).';
+      $('#creditInfo').textContent = `⚡ Kredyty: ${fmt(cr.left)} z ${fmt(cr.limit)}` + ` · nowe kredyty za ${fmtTime(cr.reset_in)} (codziennie o północy)` + ' · jedna odpowiedź to ok. 30–90 kredytów (tokeny odpowiedzi + 10 za pytanie).';
     }
     $('#srvToggle').disabled = !avail;
     $('#srvState').textContent = !avail ? 'jeszcze nie uruchomiony' : !info.server ? 'wyłączony' : info.serverOk ? 'połączony ✓' : 'nie odpowiada' + (info.serverError ? ' (' + info.serverError + ')' : '') + ' – odpowiada telefon';
@@ -663,7 +663,7 @@
   // wspólny serwer DziobSi (adres wbudowany w aplikację – użytkownik tylko włącza/wyłącza)
   $('#srvToggle').checked = !!(window.DziobLLM && DziobLLM.info().server);
   if (window.DziobLLM) DziobLLM.refreshCredits();
-  $('#creditChip').addEventListener('click', () => { const c = DziobLLM.info().credits; if (c) alert(`⚡ Kredyty DziobSi\n\nZostało: ${fmt(c.left)} z ${fmt(c.limit)}\n${c.used ? 'Odnowią się za ' + fmtTime(c.reset_in) : 'Odnawiają się co ' + c.window_h + ' h od pierwszego pytania'}\n\nKredyty zużywają odpowiedzi z serwera (jak tokeny w Claude): tokeny odpowiedzi + 10 za pytanie. Gdy się skończą, odpowiada Mózg AI w telefonie albo tryb podstawowy.`); });
+  $('#creditChip').addEventListener('click', () => { const c = DziobLLM.info().credits; if (c) alert(`⚡ Kredyty DziobSi\n\nZostało: ${fmt(c.left)} z ${fmt(c.limit)}\nNowe kredyty za ${fmtTime(c.reset_in)} (codziennie o północy)\n\nIle kredytów dostajesz, zależy od tego, ile osób korzystało z DziobSi wczoraj – serwer dzieli moc tak, by starczyło dla każdego. Gdy nagle przyjdzie więcej osób, nikt nie traci kredytów – DziobSi tylko odpowiada wolniej.${c.slow ? '\n\n🐢 Teraz jest dużo osób – odpowiedzi mogą przychodzić wolniej.' : ''}\n\nKredyty zużywają odpowiedzi z serwera (jak tokeny w Claude): tokeny odpowiedzi + 10 za pytanie. Gdy się skończą, odpowiada Mózg AI w telefonie albo tryb podstawowy.`); });
   $('#srvToggle').addEventListener('change', () => { if (window.DziobLLM) DziobLLM.serverEnable($('#srvToggle').checked); });
   $('#aiBannerBtn').addEventListener('click', () => window.DziobLLM && DziobLLM.load());
   $('#aiBannerClose').addEventListener('click', () => {

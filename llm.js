@@ -155,9 +155,9 @@ async function generate(turns, onText, opts = {}) {
     // na serwerze pamięć zawsze w instrukcji (jedna wiadomość systemowa pasuje do każdego szablonu rozmowy)
     const mm = memoryMsg();
     const msgs = [{ role: 'system', content: system() + (mm.length ? '\n' + mm[0].content : '') }, ...SEED, ...turns];
-    try { return clean(noThink(await viaServer(msgs, maxTok, opts, 90000))); } catch (e) {
+    try { return clean(noThink(await viaServer(msgs, maxTok, opts, 150000))); } catch (e) {
       if (!e.busy) serverDownAt = Date.now();
-      lastServerError = e && e.name === 'AbortError' ? 'brak odpowiedzi w 40 s' : ((e && e.message) || String(e)).replace(/abort/gi, 'przerw'); emit();
+      lastServerError = e && e.name === 'AbortError' ? 'brak odpowiedzi w 150 s' : ((e && e.message) || String(e)).replace(/abort/gi, 'przerw'); emit();
       if (state !== 'ready') throw new Error('Serwer DziobSi nie odpowiada (' + lastServerError + ')');
       served = { fallback: e.credits ? 'credits' : 'down' };
       // serwer nie działa – odpowiada Mózg AI w telefonie

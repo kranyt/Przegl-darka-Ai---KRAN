@@ -1,49 +1,127 @@
 #!/usr/bin/env python3
-"""DziobSi – kredyty (jak limity w Claude): każdy telefon ma pulę kredytów, która odnawia się co kilka godzin.
+"""DziobSi – kredyty dzienne (jak limity w Claude).
 Stoi między nginx a llama-server: sprawdza kredyty, przekazuje pytanie do modelu, liczy koszt odpowiedzi.
 
 Koszt jednej odpowiedzi = liczba tokenów odpowiedzi + 10 za pytanie.
-Ustawienia (zmienne środowiskowe usługi): CREDITS_LIMIT (domyślnie 2000), CREDITS_WINDOW_H (domyślnie 5).
+
+Kredyty odnawiają się codziennie o północy (czas serwera). Przydział na dziś liczy się raz, rano:
+  * moc serwera = zmierzona szybkość modelu × liczba odpowiedzi naraz × cała doba,
+  * pula na dziś = moc × CREDITS_TARGET (min. 75%) × korekta z wczoraj
+    (jeśli wczoraj serwer był wykorzystany mniej niż w 75%, dziś rozdaje więcej, i odwrotnie),
+  * na telefon = pula / liczba osób z wczoraj zaokrąglona w górę do pełnych kroków po CREDITS_STEP (3),
+    więc przydział zmienia się dopiero co ~3 osoby, a nie przy każdej.
+Gdy dziś przyjdzie więcej osób, niż było wczoraj, i pula się skończy, NIKOMU nie odejmujemy kredytów –
+każdy dostaje swój dzienny przydział, a DziobSi po prostu odpowiada wolniej (pytania idą po kolei).
+
+Ustawienia (zmienne środowiskowe usługi): CREDITS_LIMIT (0 = automatycznie; liczba = stały przydział),
+CREDITS_TARGET (0.75), CREDITS_STEP (3), CREDITS_START_USERS (30, pierwszy dzień), CREDITS_MIN (500), SLOTS.
 Tylko biblioteka standardowa Pythona."""
-import json, os, re, sqlite3, threading, time, urllib.request, urllib.error
+import json, math, os, re, sqlite3, threading, time, urllib.request, urllib.error
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
-LIMIT = int(os.environ.get('CREDITS_LIMIT', '2000'))
-WINDOW = float(os.environ.get('CREDITS_WINDOW_H', '5')) * 3600
+FIXED = int(os.environ.get('CREDITS_LIMIT', '0'))
+TARGET = max(0.75, float(os.environ.get('CREDITS_TARGET', '0.75')))
+STEP = max(1, int(os.environ.get('CREDITS_STEP', '3')))
+START_USERS = int(os.environ.get('CREDITS_START_USERS', '30'))
+MIN_LIMIT = int(os.environ.get('CREDITS_MIN', '500'))
+SLOTS = max(1, int(os.environ.get('SLOTS', '2')))
 PER_QUESTION = 10
 UPSTREAM = os.environ.get('UPSTREAM', 'http://127.0.0.1:8080')
 DB = os.environ.get('CREDITS_DB', '/var/lib/dziobsi/credits.db')
 PORT = int(os.environ.get('PORT', '8090'))
 
 lock = threading.Lock()
+slow_lane = threading.Semaphore(1)  # gdy pula się skończy: pytania po kolei = wolniej, ale bez odbierania kredytów
 db = sqlite3.connect(DB, check_same_thread=False)
-db.execute('CREATE TABLE IF NOT EXISTS credits (device TEXT PRIMARY KEY, used INTEGER, window_start REAL)')
+db.executescript('''
+CREATE TABLE IF NOT EXISTS usage (device TEXT, day TEXT, used INTEGER, PRIMARY KEY (device, day));
+CREATE TABLE IF NOT EXISTS days (day TEXT PRIMARY KEY, per_user INTEGER, budget INTEGER, capacity INTEGER, boost REAL, users_basis INTEGER);
+CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v REAL);
+''')
 db.commit()
 DEVICE_RE = re.compile(r'^[A-Za-z0-9_-]{8,64}$')
 
 
-def status(device, now=None):
-    """(zużyte, początek okna) – po upływie okna licznik startuje od zera"""
+def today(now=None):
+    return time.strftime('%Y-%m-%d', time.localtime(now or time.time()))
+
+
+def seconds_to_midnight(now=None):
     now = now or time.time()
-    row = db.execute('SELECT used, window_start FROM credits WHERE device=?', (device,)).fetchone()
-    if not row or now - row[1] >= WINDOW:
-        return 0, None
-    return row[0], row[1]
+    t = time.localtime(now)
+    midnight = time.mktime((t.tm_year, t.tm_mon, t.tm_mday + 1, 0, 0, 0, 0, 0, -1))
+    return max(1, int(midnight - now))
+
+
+def meta(k, default):
+    row = db.execute('SELECT v FROM meta WHERE k=?', (k,)).fetchone()
+    return row[0] if row else default
+
+
+def capacity_per_day():
+    """ile tokenów serwer zrobi przez dobę przy pełnym obciążeniu (z pomiarów szybkości modelu)"""
+    tps = meta('tps', 8.0)  # tokeny/s jednej odpowiedzi
+    return int(tps * SLOTS * 0.7 * 86400)  # 0.7 – kilka odpowiedzi naraz dzieli procesor
+
+
+def plan(day):
+    """przydział na dany dzień – liczony raz (przy pierwszym pytaniu dnia) i potem stały"""
+    row = db.execute('SELECT per_user, budget, users_basis FROM days WHERE day=?', (day,)).fetchone()
+    if row:
+        return {'per_user': FIXED or row[0], 'budget': row[1], 'users_basis': row[2]}
+    cap = capacity_per_day()
+    prev = db.execute('SELECT day, capacity, boost FROM days WHERE day<? ORDER BY day DESC LIMIT 1', (day,)).fetchone()
+    boost, users = 1.0, START_USERS
+    if prev:
+        pday, pcap, pboost = prev
+        users_prev, used_prev = db.execute('SELECT COUNT(*), COALESCE(SUM(used),0) FROM usage WHERE day=?', (pday,)).fetchone()
+        if users_prev:
+            users = users_prev
+            util = used_prev / max(1, pcap)
+            # wykorzystanie poniżej 75% -> rozdaj więcej; powyżej -> trochę mniej (ale pula nigdy poniżej 75% mocy)
+            boost = min(50.0, max(1.0, (pboost or 1.0) * min(2.0, max(0.5, TARGET / max(util, 0.01)))))
+    users_basis = max(STEP, math.ceil(users / STEP) * STEP)  # zmiana dopiero co ~3 osoby
+    budget = int(cap * TARGET * boost)
+    per_user = FIXED or max(MIN_LIMIT, int(budget / users_basis) // 50 * 50)
+    db.execute('INSERT OR REPLACE INTO days VALUES (?,?,?,?,?,?)', (day, per_user, budget, cap, boost, users_basis))
+    db.commit()
+    return {'per_user': per_user, 'budget': budget, 'users_basis': users_basis}
 
 
 def info(device):
-    used, start = status(device)
-    return {'limit': LIMIT, 'left': max(0, LIMIT - used), 'used': used,
-            'reset_in': int(start + WINDOW - time.time()) if start else int(WINDOW), 'window_h': WINDOW / 3600}
+    with lock:
+        day = today()
+        p = plan(day)
+        row = db.execute('SELECT used FROM usage WHERE device=? AND day=?', (device, day)).fetchone()
+        used = row[0] if row else 0
+        total = db.execute('SELECT COALESCE(SUM(used),0) FROM usage WHERE day=?', (day,)).fetchone()[0]
+    return {'limit': p['per_user'], 'left': max(0, p['per_user'] - used), 'used': used,
+            'reset_in': seconds_to_midnight(), 'daily': True, 'people_basis': p['users_basis'],
+            'slow': bool(total >= p['budget'] and not FIXED)}
 
 
 def charge(device, cost):
-    now = time.time()
     with lock:
-        used, start = status(device, now)
-        if start is None:
-            start, used = now, 0
-        db.execute('INSERT OR REPLACE INTO credits (device, used, window_start) VALUES (?,?,?)', (device, used + cost, start))
+        db.execute('INSERT INTO usage (device, day, used) VALUES (?,?,?) ON CONFLICT(device, day) DO UPDATE SET used=used+?',
+                   (device, today(), cost, cost))
+        db.commit()
+
+
+def learn_speed(out):
+    """średnia szybkość modelu (tokeny/s) – z niej liczy się moc serwera na kolejny dzień"""
+    tps = (out.get('timings') or {}).get('predicted_per_second') or 0
+    if 0.5 < tps < 500:
+        with lock:
+            old = meta('tps', None)
+            db.execute('INSERT OR REPLACE INTO meta VALUES (?,?)', ('tps', tps if old is None else old * 0.95 + tps * 0.05))
+            db.commit()
+
+
+def cleanup():
+    with lock:
+        old = today(time.time() - 40 * 86400)
+        db.execute('DELETE FROM usage WHERE day<?', (old,))
+        db.execute('DELETE FROM days WHERE day<?', (old,))
         db.commit()
 
 
@@ -75,6 +153,12 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, {'status': 'ok'})
         self.send(404, {'error': 'nie ma'})
 
+    def ask(self, raw):
+        up = urllib.request.Request(UPSTREAM + '/v1/chat/completions', data=raw, method='POST',
+                                    headers={'Content-Type': 'application/json', 'Authorization': self.headers.get('Authorization', '')})
+        with urllib.request.urlopen(up, timeout=300) as r:
+            return json.loads(r.read())
+
     def do_POST(self):
         if self.path != '/v1/chat/completions':
             return self.send(404, {'error': 'nie ma'})
@@ -87,7 +171,7 @@ class H(BaseHTTPRequestHandler):
         raw = self.rfile.read(n)
         st = info(d)
         if st['left'] <= 0:
-            return self.send(429, {'error': 'credits', 'message': 'Skończyły się kredyty', 'dziobsi': st})
+            return self.send(429, {'error': 'credits', 'message': 'Skończyły się dzisiejsze kredyty', 'dziobsi': st})
         # odpowiedź nie dłuższa niż zostało kredytów
         try:
             req = json.loads(raw)
@@ -96,20 +180,24 @@ class H(BaseHTTPRequestHandler):
             raw = json.dumps(req).encode()
         except Exception:
             return self.send(400, {'error': 'zły format'})
-        up = urllib.request.Request(UPSTREAM + '/v1/chat/completions', data=raw, method='POST',
-                                    headers={'Content-Type': 'application/json', 'Authorization': self.headers.get('Authorization', '')})
         try:
-            with urllib.request.urlopen(up, timeout=170) as r:
-                out = json.loads(r.read())
+            if st['slow']:  # więcej osób niż przewidziano: nikomu nie zabieramy kredytów, tylko odpowiadamy po kolei
+                with slow_lane:
+                    out = self.ask(raw)
+            else:
+                out = self.ask(raw)
         except urllib.error.HTTPError as e:
             return self.send(e.code, {'error': 'model: błąd ' + str(e.code)})
-        except Exception as e:
+        except Exception:
             return self.send(502, {'error': 'model nie odpowiada'})
         cost = int((out.get('usage') or {}).get('completion_tokens') or 0) + PER_QUESTION
         charge(d, cost)
+        learn_speed(out)
+        out.pop('timings', None)
         out['dziobsi'] = {**info(d), 'cost': cost}
         self.send(200, out)
 
 
 if __name__ == '__main__':
+    cleanup()
     ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()

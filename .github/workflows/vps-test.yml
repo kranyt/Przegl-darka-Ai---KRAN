@@ -13,7 +13,8 @@ jobs:
       - name: Instalacja serwera skryptem (jak na VPS, bez HTTPS)
         run: |
           echo "procesor: $(nproc) rdzeni · RAM: $(free -m | awk '/Mem/ {print $2}') MB"
-          sudo HTTPS=0 bash scripts/vps/install.sh   # MODEL=auto: 16 GB RAM -> Bielik 4.5B
+          sudo HTTPS=0 bash scripts/vps/install.sh   # MODEL=auto: 16 GB RAM -> Bielik 4.5B, kredyty automatyczne
+          curl -s http://127.0.0.1/credits -H 'X-DziobSi-Device: telefon-nowy-1234'; echo
       - name: Zużycie RAM i CORS
         run: |
           curl -s -o /dev/null -w 'ustawienia silnika z internetu (/props): HTTP %{http_code}\n' http://127.0.0.1/props
@@ -50,6 +51,8 @@ jobs:
           echo "wszystkie w $(awk "BEGIN{print $(date +%s.%N)-$S}") s"
       - name: Kredyty – zużycie do zera (osobny telefon testowy)
         run: |
+          sudo sed -i 's/CREDITS_LIMIT=0 /CREDITS_LIMIT=600 /' /etc/systemd/system/dziobsi-credits.service   # mały stały przydział, żeby szybko wyczerpać
+          sudo systemctl daemon-reload; sudo systemctl restart dziobsi-credits; sleep 1
           KEY=$(sudo cat /etc/dziobsi/api-key)
           for i in $(seq 1 40); do
             R=$(curl -s --max-time 120 -w ' HTTP%{http_code}' http://127.0.0.1/v1/chat/completions -H "Authorization: Bearer $KEY" -H 'X-DziobSi-Device: telefon-testowy-kredyty' -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"Opowiedz długą bajkę o smoku."}],"max_tokens":160}')

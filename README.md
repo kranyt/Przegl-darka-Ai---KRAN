@@ -3,7 +3,7 @@
 Polska sztuczna inteligencja na telefon: rozmowa z pamięcią, tworzenie obrazów, własne gry z opisu i słownik
 5 000 000 słów.
 
-Aktualna wersja: **3.12.1**
+Aktualna wersja: **3.13.0**
 
 ## Pobierz
 Najnowsze **DziobSi.apk** (Android) jest w zakładce **Releases** tego repozytorium.
@@ -14,7 +14,7 @@ Najnowsze **DziobSi.apk** (Android) jest w zakładce **Releases** tego repozytor
 - Code: `@DCodeBsi/C`
 
 ## Kredyty
-Odpowiedzi z serwera DziobSi zużywają kredyty, które odnawiają się co kilka godzin.
+Odpowiedzi z serwera DziobSi zużywają kredyty, które odnawiają się codziennie. Przydział zależy od liczby osób – gdy jest ich nagle więcej, DziobSi odpowiada wolniej, ale nikt nie traci kredytów.
 
 ## Licencje
 Licencje materiałów zewnętrznych: [LICENCJE.txt](LICENCJE.txt).
