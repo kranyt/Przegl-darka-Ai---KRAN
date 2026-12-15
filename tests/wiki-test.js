@@ -1,4 +1,4 @@
-// Test: odpowiedzi z Wikipedii i przekleństwa (bez modelu – działa szybko w GitHub Actions).
+// Test: odpowiedzi z wiedzą z Wikipedii i przekleństwa (z serwerem DziobSi albo bez modelu).
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch();
@@ -14,7 +14,7 @@ const { chromium } = require('playwright');
     await p.waitForFunction(n => document.querySelectorAll('.msg.bot').length > n && !document.querySelector('.typing'), n, { timeout: 30000 });
     const ans = await p.evaluate(() => [...document.querySelectorAll('.msg.bot')].pop().innerText.replace(/\n+/g, ' | '));
     console.log(`PYTANIE „${q}” →`, ans);
-    if (/Źródło/.test(ans)) ok++;
+    if (/Źródło|sprawdził w internecie/.test(ans)) ok++; // bez serwera: tekst z Wikipedii; z serwerem: odpowiedź Mózgu AI na podstawie Wikipedii
   }
   console.log('odpowiedzi z Wikipedii:', ok, '/', qs.length, errs.length ? 'BŁĘDY: ' + errs.join(' | ') : '');
   await b.close();
