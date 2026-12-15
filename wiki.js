@@ -5,9 +5,21 @@
   const API = 'https://pl.wikipedia.org/w/api.php';
 
   // Czy to pytanie o wiedzę (a nie o DziobSi czy samopoczucie)? Zwraca temat do wyszukania albo null.
+  // rozmowa, opinia, prośba o pomysł – na to DziobSi odpowiada sam, bez szukania w internecie
+  const NOUN_SZ = /^(kosz|mysz|grosz|kapelusz|listonosz|gulasz|afisz|tusz|marsz|plusz|klawisz|kalosz|arkusz|pasz|wąsz|brzusz|kapsz|dmuchawiec)$/;
+  // wtrącenia na początku („kurwa ile…”, „ej, kto…”) nie zmieniają pytania
+  const strip = t => t.replace(/^((kurwa|kurde|ja pierdolę|ja pierdole|cholera|ej|eh|no|a|hej|weź|słuchaj|dobra|ok|okej)[\s,!.]+)+/i, '');
+  function chatty(low) {
+    if (/(^|\s)(ty|ciebie|cię|cie|tobie|tobą|twoj\p{L}*|twój|dziobsi|mnie|mi|ja|mój|moja|moje|moim|mam|jestem|lubię|lubisz|kochasz|nas|my|wy|wam|was)(\s|$)/u.test(low)) return true;
+    if (/^(jak się masz|co słychać|co u|co robisz|ok|okej|dobrze|cześć|hej|siema|elo|witaj|dzięki|dziękuję|zaproponuj|wymyśl|opowiedz (mi )?(coś|żart|bajkę|historię|dowcip)|powiedz (mi )?(coś|żart)|pogadajmy|pogadamy|zagrajmy|pomóż|poradź|co (sądzisz|myślisz)|nudzi)/.test(low)) return true;
+    // czasownik w 2. osobie (masz, robisz, wiesz, myślisz, umiesz…) = pytanie do DziobSi, nie o świat
+    return (low.match(/\p{L}+/gu) || []).some(w => w.length > 3 && /(asz|esz|isz|ysz|cie)$/.test(w) && !NOUN_SZ.test(w) && !/^(wiesz|znasz)$/.test(w));
+  }
+
   function topicOf(text) {
-    const t = text.trim().replace(/[?!.…]+$/, '').trim();
+    const t = strip(text.trim().replace(/[?!.…]+$/, '').trim());
     const low = t.toLowerCase();
+    if (chatty(low)) return null;
     if (/(^|\s)(ty|ciebie|cię|cie|tobie|tobą|twoj\p{L}*|twój|dziobsi|mnie|mi|ja|mój|moja|moje)(\s|$)/u.test(low)) return null;
     if (/^(jak się masz|co słychać|co u ciebie|co robisz|ok|dobrze|cześć|hej)/.test(low)) return null;
     const pats = [
@@ -26,13 +38,16 @@
   function wantsInfo(text) {
     const q = topicOf(text);
     if (q) return q;
-    const t = text.trim().replace(/[?!.…]+$/, '').trim(), low = t.toLowerCase();
+    const t = strip(text.trim().replace(/[?!.…]+$/, '').trim()), low = t.toLowerCase();
     if (/(^|\s)(ty|ciebie|cię|cie|tobie|tobą|twoj\p{L}*|twój|dziobsi|mnie|mi|ja|mój|moja|moje|moim|mam|jestem|lubisz|kochasz)(\s|$)/u.test(low)) return null;
     const words = low.match(/\p{L}{2,}/gu) || [];
     if (words.length < 2 || words.length > 14) return null;
-    const question = /\?\s*$/.test(text) || /^(czy|co|kto|jak|jaki|jaka|jakie|gdzie|kiedy|ile|dlaczego|czemu|po co|skąd|który|która|które)\s/.test(low);
+    if (chatty(low)) return null;
+    // tylko pytania o fakty: konkretne słowo pytające albo nazwa własna w pytaniu
+    const factual = /^(kto|kim|kiedy|gdzie|ile|dlaczego|czemu|skąd|jaki|jaka|jakie|jakiego|który|która|które|czym|z czego|w którym|od kiedy|do kiedy)\s/.test(low);
     const proper = /\s[A-ZĄĆĘŁŃÓŚŹŻ]\p{L}{2,}/u.test(' ' + t.slice(1)); // nazwa własna w środku zdania
-    if (!question && !proper) return null;
+    const question = /\?\s*$/.test(text) || /^(czy|co|jak)\s/.test(low);
+    if (!factual && !(proper && question)) return null;
     return { topic: t, full: t, loose: true };
   }
 
