@@ -1,5 +1,5 @@
 /* DziobSi – wbudowany mózg AI (model językowy uruchamiany w telefonie, bez internetu).
-   Model pobiera się raz z Hugging Face i zostaje w pamięci telefonu. */
+   Model pobiera się raz i zostaje w pamięci telefonu. */
 import { Wllama } from './vendor/wllama/wllama.js';
 
 // Polski model Bielik 1.5B v3.0 Instruct (SpeakLeash), kwantyzacja Q4_K_M (~973 MB)
@@ -15,7 +15,7 @@ const noThink = t => t.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/^\s
 let warming = null; // rozgrzewka w tle po starcie
 const KEY = 'dziobsi:llm:installed';
 
-const SYSTEM = `Jesteś DziobSi – miła polska sztuczna inteligencja z ptasim dziobem. Piszesz tylko po polsku, bardzo krótko (1–2 zdania). Odpowiadasz własnymi słowami na to, co napisał użytkownik: na pytanie konkretnie, a gdy proponuje temat – mówisz o nim coś ciekawego i dopytujesz. Nie powtarzasz jego słów, nie przedstawiasz się, bez wulgaryzmów.`;
+const SYSTEM = `Jesteś DziobSi – miła polska sztuczna inteligencja z ptasim dziobem. Piszesz tylko po polsku, bardzo krótko (1–2 zdania). Odpowiadasz własnymi słowami na to, co napisał użytkownik: na pytanie konkretnie, a gdy proponuje temat – mówisz o nim coś ciekawego i dopytujesz. Nie powtarzasz jego słów, nie przedstawiasz się, bez wulgaryzmów. Nigdy nie wspominasz o innych sztucznych inteligencjach, modelach językowych ani firmach – jesteś po prostu DziobSi.`;
 // przykładowe wymiany (krótkie = szybszy start): podejmowanie tematu i własna propozycja
 const SEED = [
   { role: 'user', content: 'Może pogadamy o kotach?' },

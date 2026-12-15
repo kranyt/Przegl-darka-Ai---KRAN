@@ -167,6 +167,10 @@
             <select id="chatModelSet" class="model-pick"></select>
           </div>
           <p class="muted" id="chatModelInfo"></p>
+          <label class="setting">
+            <span>Postać w rozmowie na żywo<br><small class="muted">Realistyczny człowiek: rusza ustami, mruga, gestykuluje</small></span>
+            <input type="checkbox" id="avatarToggle" class="switch">
+          </label>
           <div class="setting">
             <span>Głos DziobSi</span>
             <select id="voiceSet" class="model-pick"></select>
@@ -197,7 +201,7 @@
           <p class="muted">Samodzielne AI na telefon. 5 000 000 słów, tryb Code, działa bez internetu
             (z internetem potrafi jeszcze więcej).</p>
           <p class="muted"><a href="LICENCJE.txt" target="_blank" rel="noopener">Licencje</a></p>
-          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.14.0</b></div>
+          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.15.0</b></div>
         </div>
       </div>
     </section>
@@ -270,11 +274,13 @@
 
   <!-- rozmowa na żywo (głosem) -->
   <div id="liveDialog" class="live" hidden>
+    <div class="live-avatar" id="liveAvatar" hidden><span class="live-loading">Ładuję postać…</span></div>
     <div class="live-orb" id="liveOrb"><img src="icons/icon.svg" alt=""></div>
     <p class="live-state" id="liveState">Słucham…</p>
     <p class="live-heard" id="liveHeard"></p>
     <div class="live-voices" id="liveVoices"></div>
-    <button type="button" class="live-end" id="liveEnd">Zakończ rozmowę</button>
+    <div class="live-btns"><button type="button" class="live-toggle" id="liveAvatarBtn">👤 Postać</button>
+    <button type="button" class="live-end" id="liveEnd">Zakończ rozmowę</button></div>
   </div>
 
   <nav class="tabbar glass">

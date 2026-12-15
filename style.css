@@ -347,3 +347,10 @@ body.on-chat .top .credit-chip:not([hidden]) { display: inline-block; }
 .live-voices button { border: 1px solid var(--glass-edge); background: var(--glass); color: var(--text); padding: 8px 14px; border-radius: 20px; font: inherit; }
 .live-voices button.on { background: var(--accent); color: #fff; border-color: transparent; }
 .live-end { border: 0; background: #d33; color: #fff; font: inherit; font-weight: 600; padding: 12px 26px; border-radius: 26px; }
+
+.live-avatar { width: min(420px, 100%); height: min(50vh, 440px); position: relative; border-radius: 24px; overflow: hidden; }
+.live-avatar .live-loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+.live.with-avatar { gap: 10px; justify-content: flex-start; padding-top: calc(env(safe-area-inset-top) + 16px); }
+.live.with-avatar .live-orb { display: none; }
+.live-btns { display: flex; gap: 10px; }
+.live-toggle { border: 1px solid var(--glass-edge); background: var(--glass); color: var(--text); font: inherit; padding: 12px 18px; border-radius: 26px; }

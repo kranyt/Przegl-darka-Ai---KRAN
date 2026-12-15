@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DziobSi – kredyty dzienne (jak limity w Claude).
+"""DziobSi – kredyty dzienne.
 Stoi między nginx a llama-server: sprawdza kredyty, przekazuje pytanie do modelu, liczy koszt odpowiedzi.
 
 Koszt jednej odpowiedzi = liczba tokenów odpowiedzi + 10 za pytanie.

@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.14.0';
+  const APP_VERSION = '3.15.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -137,7 +137,7 @@
       return s && Math.abs(s.length - w.length) <= 1 ? s : w;
     });
   }
-  const cleanup = t => t.replace(/^\s*\**dziob\s?si\**\s*:\s*/i, '').replace(/\s*(je[sś]li|gdyby[sś]?)\s+(masz|b[eę]dziesz mia[lł]).{0,40}pyta\S*.*$/is, '').trim();
+  const cleanup = t => t.replace(/(?<!\p{L})(Bielik\p{L}*|SpeakLeash|ChatGPT|GPT-?\d*\w*|OpenAI|Claude|Anthropic|Gemini|Bard|Copilot|LLaMA|Llama|Mistral|Meta AI|Qwen|DeepSeek)(?!\p{L})/gu, 'DziobSi').replace(/^\s*\**dziob\s?si\**\s*:\s*/i, '').replace(/\s*(je[sś]li|gdyby[sś]?)\s+(masz|b[eę]dziesz mia[lł]).{0,40}pyta\S*.*$/is, '').trim();
 
   async function think(text, typing, att) {
     if (att) { // zdjęcie / film: opis z analizy obrazu trafia do Mózgu AI, który odpowiada własnymi słowami
@@ -358,8 +358,27 @@
     });
   }
   let live = false;
+  // realistyczna postać 3D (ładowana dopiero przy pierwszej rozmowie na żywo)
+  const avatarOn = () => store.get('avatar', true);
+  let av3d = null;
+  async function showAvatar() {
+    const box3 = $('#liveAvatar'), on = avatarOn();
+    $('#liveDialog').classList.toggle('with-avatar', on); box3.hidden = !on;
+    $('#liveAvatarBtn').textContent = on ? '👤 Ukryj postać' : '👤 Pokaż postać';
+    if (!on) { if (av3d) av3d.pause(true); return; }
+    try {
+      if (!av3d) {
+        await import('./vendor/talkinghead/avatar3d.js');
+        await window.DziobAvatar3D.mount(box3, new URL('vendor/talkinghead/czlowiek.glb', location.href).href);
+        av3d = window.DziobAvatar3D; const l = box3.querySelector('.live-loading'); if (l) l.remove();
+      }
+      av3d.pause(false);
+    } catch (e) { console.error(e); const l = box3.querySelector('.live-loading'); if (l) l.textContent = 'Nie udało się wczytać postaci'; }
+  }
+  const avOk = () => av3d && avatarOn();
   function liveState(cls, text, heard) {
     $('#liveOrb').className = 'live-orb ' + cls; $('#liveState').textContent = text;
+    if (avOk()) av3d.state(cls === 'listen' ? 'listen' : cls === 'think' ? 'think' : 'idle');
     if (heard !== undefined) $('#liveHeard').textContent = heard;
   }
   async function liveLoop() {
@@ -373,23 +392,29 @@
         heard = '';
       }
       if (!live) break;
-      if (!heard) { if (++silent >= 3) { liveState('', '😴 Nic nie słyszę', 'Dotknij ptaszka, żeby mówić dalej.'); return; } continue; }
+      if (!heard) { if (++silent >= 3) { liveState('', '😴 Nic nie słyszę', (avOk() ? 'Dotknij postaci' : 'Dotknij ptaszka') + ', żeby mówić dalej.'); return; } continue; }
       silent = 0;
       liveState('think', '💭 Myślę…', '„' + heard + '”');
       const reply = await send(heard);
       if (!live) break;
       liveState('speak', '🔊 Mówię…');
+      if (avOk()) { const t = DziobMedia.speakable(reply || ''), V = DziobMedia.VOICES[voiceId()]; av3d.speak(t, t.length / (14 * V.rate) * 1000); }
       await DziobMedia.speak(reply || '', voiceId());
+      if (avOk()) av3d.stop();
     }
   }
   function startLive() {
     if (!DziobMedia.canListen()) { alert('Ta przeglądarka nie umie słuchać. Rozmowa na żywo działa w aplikacji DziobSi na Androidzie i w Chrome.'); return; }
-    live = true; renderLiveVoices(); $('#liveDialog').hidden = false; liveState('', '', ''); liveLoop();
+    live = true; renderLiveVoices(); $('#liveDialog').hidden = false; liveState('', '', ''); showAvatar(); liveLoop();
   }
-  function endLive() { live = false; $('#liveDialog').hidden = true; DziobMedia.stopListening(); DziobMedia.stopSpeaking(); }
+  function endLive() { live = false; $('#liveDialog').hidden = true; DziobMedia.stopListening(); DziobMedia.stopSpeaking(); if (av3d) { av3d.stop(); av3d.pause(true); } }
+  const avTog = $('#avatarToggle'); avTog.checked = avatarOn();
+  avTog.addEventListener('change', () => store.set('avatar', avTog.checked));
+  $('#liveAvatarBtn').addEventListener('click', () => { store.set('avatar', !avatarOn()); avTog.checked = avatarOn(); showAvatar(); });
   $('#btnLive').addEventListener('click', () => { if (!busy) startLive(); });
   $('#liveEnd').addEventListener('click', endLive);
-  $('#liveOrb').addEventListener('click', () => { if (live && !$('#liveOrb').className.match(/listen|think|speak/)) liveLoop(); });
+  const resume = () => { if (live && !$('#liveOrb').className.match(/listen|think|speak/)) liveLoop(); };
+  $('#liveOrb').addEventListener('click', resume); $('#liveAvatar').addEventListener('click', resume);
   input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#chatForm').requestSubmit(); } });
   function autosize() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 140) + 'px'; }
   input.addEventListener('input', autosize);
@@ -755,7 +780,7 @@
   // wspólny serwer DziobSi (adres wbudowany w aplikację – użytkownik tylko włącza/wyłącza)
   $('#srvToggle').checked = !!(window.DziobLLM && DziobLLM.info().server);
   if (window.DziobLLM) DziobLLM.refreshCredits();
-  $('#creditChip').addEventListener('click', () => { const c = DziobLLM.info().credits; if (c) alert(`⚡ Kredyty DziobSi\n\nZostało: ${fmt(c.left)} z ${fmt(c.limit)}\nNowe kredyty za ${fmtTime(c.reset_in)} (codziennie o północy)\n\nIle kredytów dostajesz, zależy od tego, ile osób korzystało z DziobSi wczoraj – serwer dzieli moc tak, by starczyło dla każdego. Gdy nagle przyjdzie więcej osób, nikt nie traci kredytów – DziobSi tylko odpowiada wolniej.${c.slow ? '\n\n🐢 Teraz jest dużo osób – odpowiedzi mogą przychodzić wolniej.' : ''}\n\nKredyty zużywają odpowiedzi z serwera (jak tokeny w Claude): tokeny odpowiedzi + 10 za pytanie. Gdy się skończą, odpowiada Mózg AI w telefonie albo tryb podstawowy.`); });
+  $('#creditChip').addEventListener('click', () => { const c = DziobLLM.info().credits; if (c) alert(`⚡ Kredyty DziobSi\n\nZostało: ${fmt(c.left)} z ${fmt(c.limit)}\nNowe kredyty za ${fmtTime(c.reset_in)} (codziennie o północy)\n\nIle kredytów dostajesz, zależy od tego, ile osób korzystało z DziobSi wczoraj – serwer dzieli moc tak, by starczyło dla każdego. Gdy nagle przyjdzie więcej osób, nikt nie traci kredytów – DziobSi tylko odpowiada wolniej.${c.slow ? '\n\n🐢 Teraz jest dużo osób – odpowiedzi mogą przychodzić wolniej.' : ''}\n\nKredyty zużywają odpowiedzi z serwera: tokeny odpowiedzi + 10 za pytanie. Gdy się skończą, odpowiada Mózg AI w telefonie albo tryb podstawowy.`); });
   $('#srvToggle').addEventListener('change', () => { if (window.DziobLLM) DziobLLM.serverEnable($('#srvToggle').checked); });
   $('#aiBannerBtn').addEventListener('click', () => window.DziobLLM && DziobLLM.load());
   $('#aiBannerClose').addEventListener('click', () => {

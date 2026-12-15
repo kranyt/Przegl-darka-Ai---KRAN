@@ -188,5 +188,5 @@
     try { if (native) await call('SpeechRecognition', 'stop'); else if (webRec) webRec.abort(); } catch (e) { /* nic */ }
   }
 
-  window.DziobMedia = { load, quickReply, describe, VOICES, speak, stopSpeaking, listen, stopListening, canListen, isSpeaking: () => speaking };
+  window.DziobMedia = { load, quickReply, describe, VOICES, speakable, speak, stopSpeaking, listen, stopListening, canListen, isSpeaking: () => speaking };
 })();

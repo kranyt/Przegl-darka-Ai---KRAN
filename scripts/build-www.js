@@ -25,4 +25,5 @@ for (const it of items) {
     fs.writeFileSync(dst, fs.readFileSync(src, 'utf8').replace(/<!--[\s\S]*?-->/g, '').replace(/\n\s+/g, '\n'));
   } else fs.cpSync(src, dst, { recursive: true });
 }
+fs.rmSync(path.join(out, 'vendor', 'talkinghead', 'src'), { recursive: true, force: true }); // źródła postaci 3D są już w paczce avatar3d.js
 console.log('www/ gotowe (kod ściśnięty)');

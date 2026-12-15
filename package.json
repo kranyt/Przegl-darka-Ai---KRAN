@@ -1,11 +1,12 @@
 {
   "name": "dziobsi",
-  "version": "3.14.0",
+  "version": "3.15.0",
   "private": true,
   "description": "DziobSi – Dziob Inteligence: asystent AI ze słownikiem 500 000 słów",
   "scripts": {
     "build": "node scripts/build-www.js",
-    "model-builds": "node scripts/model-builds.js"
+    "model-builds": "node scripts/model-builds.js",
+    "avatar3d": "esbuild avatar3d/entry.mjs --bundle --format=esm --minify --target=es2020 --outfile=vendor/talkinghead/avatar3d.js --legal-comments=none && cp vendor/talkinghead/src/playback-worklet.js vendor/talkinghead/"
   },
   "dependencies": {
     "@capacitor-community/speech-recognition": "^7.0.1",
@@ -16,6 +17,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.0",
-    "esbuild": "^0.25.12"
+    "esbuild": "^0.25.12",
+    "three": "^0.186.1"
   }
 }
