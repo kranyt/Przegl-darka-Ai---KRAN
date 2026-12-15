@@ -8,9 +8,10 @@ const D = 'shots/'; fs.mkdirSync(D, { recursive: true });
   p.on('pageerror', e => console.log('BŁĄD', e.message));
   await p.addInitScript(() => { if (window.top !== window) return; window.SpeechRecognition = window.webkitSpeechRecognition = class { start() {} abort() {} }; });
   const open = async (model = 'essi') => {
-    await p.goto('http://localhost:8080/');
+    const go = async () => { for (let i = 0; i < 4; i++) { try { await p.goto('http://localhost:8080/?r=' + Date.now()); return; } catch (e) { await p.waitForTimeout(1000); } } };
+    await go();
     await p.evaluate(m => { localStorage.clear(); localStorage.setItem('dziobsi:theme', '"dark"'); localStorage.setItem('dziobsi:chatModel', JSON.stringify(m)); }, model);
-    await p.reload(); await p.waitForFunction(() => window.Brain && Brain.ready && window.DziobLLM, null, { timeout: 60000 });
+    await go(); await p.waitForFunction(() => window.Brain && Brain.ready && window.DziobLLM, null, { timeout: 60000 });
     await p.evaluate(() => { const b = document.querySelector('.ai-banner'); if (b) b.hidden = true; });
     await p.waitForTimeout(1500);
   };
