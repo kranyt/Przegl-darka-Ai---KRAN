@@ -1,3 +1,2 @@
-/* Wspólny serwer DziobSi (VPS właściciela aplikacji) – obsługuje wszystkich użytkowników.
-   Wpisuje się RAZ, po instalacji serwera (scripts/vps/install.sh wypisuje adres i klucz). Puste = bez serwera. */
-window.DZIOBSI_SERVER = { url: '', key: '' };
+/* Wspólny serwer DziobSi – obsługuje wszystkich użytkowników. */
+window.DZIOBSI_SERVER = { url: 'https://vps-1518bcf8.vps.ovh.ca', key: '4f04573ab3c431c1362da6773e7803329b754a89' };

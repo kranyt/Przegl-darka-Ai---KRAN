@@ -1,0 +1,19 @@
+name: Sprawdzenie serwera DziobSi (produkcja)
+on:
+  workflow_dispatch:
+  push:
+    branches: [ccr-b750805c-pi5q7j]
+    paths: ['server-config.js', '.github/workflows/prod-check.yml']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          URL=$(grep -oP "url: '\K[^']+" server-config.js); KEY=$(grep -oP "key: '\K[^']+" server-config.js)
+          curl -s -m 20 -w ' (health HTTP %{http_code})\n' $URL/health
+          curl -s -m 20 $URL/credits -H 'X-DziobSi-Device: sprawdzenie-ci-01'; echo
+          for Q in 'Cześć! Jak się masz?' 'lubisz mnie?'; do
+            curl -s -m 90 -w ' [HTTP %{http_code} w %{time_total} s]\n' $URL/v1/chat/completions -H "Authorization: Bearer $KEY" -H 'X-DziobSi-Device: sprawdzenie-ci-01' -H 'Content-Type: application/json' -H 'Origin: https://localhost' \
+              -d "{\"messages\":[{\"role\":\"system\",\"content\":\"Jesteś DziobSi. Odpowiadaj krótko po polsku.\"},{\"role\":\"user\",\"content\":\"$Q\"}],\"max_tokens\":60}" | python3 -c 'import sys;t=sys.stdin.read();import json;j,_,tail=t.rpartition(" [");d=json.loads(j);print(d["choices"][0]["message"]["content"].replace("\n"," "),"|",d.get("dziobsi"),"["+tail)'
+          done
