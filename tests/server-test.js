@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   // ustawienia zanim wystartuje aplikacja (jak wbudowany adres serwera)
   await p.addInitScript(([k, u]) => { if (window.top !== window) return; localStorage.setItem('dziobsi:server', JSON.stringify({ url: u, key: k })); localStorage.setItem('dziobsi:chatModel', '"essi"'); }, [key, process.env.SERVER_URL || 'http://127.0.0.1']);
-  await p.goto(process.env.APP_URL || 'http://localhost:8090/');
+  await p.goto(process.env.APP_URL || 'http://localhost:8099/');
   await p.waitForFunction(() => window.Brain && Brain.ready && window.DziobLLM && DziobLLM.ready, null, { timeout: 60000 });
   // przycisk „Zapisz i sprawdź” w Ustawieniach
   const t = await p.evaluate(() => DziobLLM.serverTest());

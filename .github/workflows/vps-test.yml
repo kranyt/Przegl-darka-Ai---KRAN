@@ -39,7 +39,7 @@ jobs:
         run: |
           npm i --no-save playwright
           npx playwright install --with-deps chromium
-          python3 -m http.server 8090 >/dev/null 2>&1 &
+          python3 -m http.server 8099 >/dev/null 2>&1 &
           sleep 2
           sudo chmod 644 /etc/dziobsi/api-key
           node tests/server-test.js
