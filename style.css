@@ -143,7 +143,7 @@ main { position: fixed; inset: 0; z-index: 1; }
 .composer {
   position: fixed; z-index: 15; left: 12px; right: 12px; margin: 0 auto; max-width: 736px;
   bottom: calc(var(--tab-h) + var(--tab-gap) + 10px);
-  display: flex; align-items: flex-end; gap: 8px; padding: 8px 8px 8px 16px; border-radius: 26px;
+  display: flex; align-items: flex-end; gap: 4px; padding: 8px 8px 8px 6px; border-radius: 26px;
 }
 .composer textarea {
   flex: 1; resize: none; border: 0; outline: 0; background: none; color: var(--text);
@@ -317,3 +317,33 @@ body.on-chat #brandTitle { display: none; }
 .credit-chip { font: 600 12px var(--sans); color: var(--accent); background: var(--line); border: 0; border-radius: 999px; padding: 4px 8px; display: none; }
 body.on-chat .top .credit-chip:not([hidden]) { display: inline-block; }
 .credit-chip.low { color: #fff; background: var(--danger, #d33); }
+
+/* ---------- załączniki (zdjęcia, filmy) ---------- */
+.composer .ico { width: 38px; height: 38px; border: 0; border-radius: 50%; background: none; color: var(--muted); display: grid; place-items: center; flex-shrink: 0; }
+.composer .ico:active { background: var(--glass-strong); }
+.att-preview { position: absolute; left: 8px; bottom: calc(100% + 8px); display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; border-radius: 16px; font-size: 13px; color: var(--muted); max-width: calc(100% - 16px); }
+.att-preview img { width: 54px; height: 54px; object-fit: cover; border-radius: 10px; }
+.att-preview button { border: 0; background: var(--glass-strong); color: var(--text); width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; }
+.msg .att { display: block; position: relative; margin: -4px -9px 8px; border-radius: 14px; overflow: hidden; max-width: 260px; }
+.msg .att img, .msg .att video { display: block; width: 100%; max-height: 320px; object-fit: cover; }
+.msg .att .dur { position: absolute; right: 8px; top: 8px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 12px; padding: 2px 8px; border-radius: 10px; }
+.msg .speak { border: 0; background: none; color: var(--muted); font-size: 15px; padding: 2px 6px; margin-left: 4px; cursor: pointer; }
+
+/* ---------- rozmowa na żywo ---------- */
+.live { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px;
+  background: radial-gradient(circle at 50% 40%, rgba(201, 100, 66, .25), transparent 60%), var(--bg); backdrop-filter: blur(20px); }
+.live-orb { width: 170px; height: 170px; border-radius: 50%; display: grid; place-items: center; background: var(--glass-strong);
+  box-shadow: 0 0 0 0 rgba(201, 100, 66, .5), inset 0 1px 0 var(--glass-edge); transition: transform .3s; }
+.live-orb img { width: 96px; height: 96px; }
+.live-orb.listen { animation: pulse 1.4s infinite; }
+.live-orb.think { animation: spin 2.4s linear infinite; }
+.live-orb.speak { animation: talk .45s ease-in-out infinite alternate; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(201, 100, 66, .55); } 100% { box-shadow: 0 0 0 36px rgba(201, 100, 66, 0); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes talk { from { transform: scale(.96); } to { transform: scale(1.08); } }
+.live-state { font-size: 22px; font-weight: 600; margin: 0; }
+.live-heard { color: var(--muted); text-align: center; max-width: 520px; min-height: 3em; margin: 0; }
+.live-voices { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.live-voices button { border: 1px solid var(--glass-edge); background: var(--glass); color: var(--text); padding: 8px 14px; border-radius: 20px; font: inherit; }
+.live-voices button.on { background: var(--accent); color: #fff; border-color: transparent; }
+.live-end { border: 0; background: #d33; color: #fff; font: inherit; font-weight: 600; padding: 12px 26px; border-radius: 26px; }

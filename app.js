@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.13.2';
+  const APP_VERSION = '3.14.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -84,14 +84,22 @@
     return ({ ai: '🧠 ' + m, ainet: '🧠 ' + m + ' · 🌐 sprawdził w internecie', net: '🌐 ' + m + ' · z internetu (bez Mózgu AI)', err: '⚠️ ' + m + ' · błąd Mózgu AI', mem: '💾 ' + m + ' · pamięć', basic: '⚡ ' + m })[src] || SRC[src] || '';
   }
   let waitNote = ''; // co DziobSi teraz robi (np. „sprawdzam w internecie”) – widać w dymku
-  function addBubble(role, text, blocked, src, label) {
+  const liveUrls = {}; // filmy z tej sesji (do odtwarzania); w historii zostaje tylko miniatura
+  function attHtml(a) {
+    if (!a) return '';
+    const url = a.id && liveUrls[a.id];
+    if (a.kind === 'video') return `<span class="att">${url ? `<video src="${url}" poster="${a.thumb}" controls playsinline></video>` : `<img src="${a.thumb}" alt="film">`}<span class="dur">▶ ${Math.round(a.duration || 0)} s</span></span>`;
+    return `<span class="att"><img src="${a.thumb}" alt="zdjęcie"></span>`;
+  }
+  function addBubble(role, text, blocked, src, label, att) {
     const d = document.createElement('div');
     if (role === 'user') {
       d.className = 'msg me' + (blocked ? ' blocked' : '');
-      d.innerHTML = esc(text).replace(/\n/g, '<br>') + (blocked ? '<span class="note">🚫 Niecenzuralne – brak odpowiedzi</span>' : '');
+      d.innerHTML = attHtml(att) + esc(text).replace(/\n/g, '<br>') + (blocked ? '<span class="note">🚫 Niecenzuralne – brak odpowiedzi</span>' : '');
     } else {
       d.className = 'msg bot' + (text ? ' appear' : '');
-      d.innerHTML = `<img class="av" src="icons/icon.svg" alt=""><div class="body">${md(text)}${text ? `<p class="footer">${FOOTER}</p>` : ''}${src ? `<span class="note src">${esc(label || SRC[src] || '')}</span>` : ''}</div>`;
+      d.innerHTML = `<img class="av" src="icons/icon.svg" alt=""><div class="body">${md(text)}${text ? `<p class="footer">${FOOTER}</p>` : ''}${src ? `<span class="note src">${esc(label || SRC[src] || '')}${text && window.DziobMedia ? '<button class="speak" data-speak aria-label="Przeczytaj na głos">🔊</button>' : ''}</span>` : ''}</div>`;
+      if (text) d._text = text;
     }
     box.appendChild(d);
     box.scrollTop = box.scrollHeight;
@@ -116,7 +124,7 @@
   function render() {
     box.innerHTML = '';
     if (!history.length) renderHello();
-    history.forEach(m => addBubble(m.role, m.text, m.blocked, m.src, m.label));
+    history.forEach(m => addBubble(m.role, m.text, m.blocked, m.src, m.label, m.att));
   }
 
   // korekta pisowni odpowiedzi modelu słownikiem 5 000 000 słów (np. „najfajniejssze” → „najfajniejsze”)
@@ -131,7 +139,20 @@
   }
   const cleanup = t => t.replace(/^\s*\**dziob\s?si\**\s*:\s*/i, '').replace(/\s*(je[sś]li|gdyby[sś]?)\s+(masz|b[eę]dziesz mia[lł]).{0,40}pyta\S*.*$/is, '').trim();
 
-  async function think(text, typing) {
+  async function think(text, typing, att) {
+    if (att) { // zdjęcie / film: opis z analizy obrazu trafia do Mózgu AI, który odpowiada własnymi słowami
+      const llm = window.DziobLLM;
+      lastSrc = 'basic';
+      if (llm && llm.ready && aiOn()) {
+        try {
+          const out = await llm.chat(Brain.fixText(text || (att.kind === 'video' ? 'Co sądzisz o tym filmie?' : 'Co sądzisz o tym zdjęciu?')), () => {}, { attach: att.desc });
+          const sv = llm.lastServed(); lastCredit = sv && sv.cost ? sv.cost : 0;
+          const c = spellfix(cleanup(out));
+          if (c) { lastSrc = 'ai'; return c; }
+        } catch (e) { console.error(e); }
+      }
+      return DziobMedia.quickReply(att, text);
+    }
     const drawM = text.match(/^(?:narysuj|namaluj|wygeneruj|stw[oó]rz|zr[oó]b|wymy[sś]l)\s+(?:mi\s+)?(?:obraz(?:ek)?\s+|rysunek\s+)?(.+)$/iu);
     if (drawM && (/^(narysuj|namaluj)/i.test(text) || /obraz|rysun/i.test(text))) {
       const what = drawM[1].replace(/^(obraz(ek)?|rysunek)\s*/i, '').trim() || 'obraz';
@@ -225,17 +246,21 @@
     return Brain.reply(text);
   }
 
-  async function send(text) {
+  let pending = null; // załącznik czekający na wysłanie
+  async function send(text, att) {
     text = (text || '').trim();
-    if (!text || busy) return;
+    att = att || pending;
+    if ((!text && !att) || busy) return;
+    if (att === pending) clearPending();
     busy = true; setSendMode(true);
     const hello = box.querySelector('.hello'); if (hello) hello.remove();
 
     // Przekleństwa: DziobSi odpowiada normalnie, jakby nic się nie stało (wulgarne słowa po cichu pomija)
     const clean = Brain.stripVulgar(text);
 
-    history.push({ role: 'user', text });
-    addBubble('user', text);
+    const attRec = att ? { id: att.id, kind: att.kind, thumb: att.thumb, duration: att.duration, desc: att.desc } : null;
+    history.push(attRec ? { role: 'user', text, att: attRec } : { role: 'user', text });
+    addBubble('user', text, false, null, null, attRec);
     const typing = addBubble('model', '');
     typing.querySelector('.body').innerHTML = '<span class="typing"><i></i><i></i><i></i></span> <span class="wait"></span>';
     // licznik czasu w dymku (zanim pojawi się tekst) + przycisk ■ do przerwania czekania
@@ -256,7 +281,7 @@
     let reply;
     try {
       if (!Brain.ready) await brainReady;
-      const res = await Promise.race([think(clean || 'cześć', typing), cancelled, timeout]);
+      const res = await Promise.race([think(att ? clean : (clean || 'cześć'), typing, att), cancelled, timeout]);
       if (res === 'stop' || res === 'timeout') {
         lastSrc = 'basic';
         reply = (res === 'timeout' ? 'Mózg AI myśli za długo, więc odpowiem szybciej: ' : '') + Brain.reply(text);
@@ -272,6 +297,7 @@
     store.set('history', history); saveChat();
     addBubble('model', reply, false, lastSrc, label);
     busy = false; setSendMode(false);
+    return reply;
   }
 
   // przycisk: ↑ wyślij / ■ przerwij czekanie
@@ -287,6 +313,8 @@
   }
 
   box.addEventListener('click', e => {
+    const sp = e.target.closest('[data-speak]');
+    if (sp) { const m = sp.closest('.msg'); DziobMedia.stopSpeaking().then(() => DziobMedia.speak(m._text || m.innerText, voiceId())); return; }
     const c = e.target.closest('[data-copy]'), o = e.target.closest('[data-open]');
     if (c) copyText(codeStore[c.dataset.copy], c);
     if (o) { setEditor(codeStore[o.dataset.open], 'index.html'); showTab('code'); setView('run'); }
@@ -298,6 +326,70 @@
     if (busy) { if (stopWaiting) stopWaiting(); return; } // ■ – przerwij czekanie
     const v = input.value; input.value = ''; autosize(); send(v);
   });
+
+  /* ---------- zdjęcia i filmy ---------- */
+  function clearPending() { pending = null; const p = $('#attPreview'); p.hidden = true; p.innerHTML = ''; }
+  $('#btnAttach').addEventListener('click', () => { if (!busy) $('#fileAttach').click(); });
+  $('#fileAttach').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    const p = $('#attPreview'); p.hidden = false; p.textContent = '⏳ Oglądam…';
+    try {
+      const a = await DziobMedia.load(f);
+      a.id = 'a' + Date.now(); if (a.kind === 'video') liveUrls[a.id] = a.url;
+      pending = a;
+      p.innerHTML = `<img src="${a.thumb}" alt=""><span>${a.kind === 'video' ? '🎬 Film · ' + Math.round(a.duration) + ' s' : '🖼️ Zdjęcie'} – napisz coś albo od razu wyślij</span><button type="button" aria-label="Usuń">✕</button>`;
+      p.querySelector('button').onclick = clearPending;
+      input.focus();
+    } catch (err) { p.textContent = '⚠️ ' + err.message; setTimeout(clearPending, 2500); }
+  });
+
+  /* ---------- głos: 3 głosy + rozmowa na żywo ---------- */
+  const voiceId = () => (DziobMedia.VOICES[store.get('voice', 'human')] ? store.get('voice', 'human') : 'human');
+  const voiceSel = $('#voiceSet');
+  Object.entries(DziobMedia.VOICES).forEach(([k, v]) => { const o = document.createElement('option'); o.value = k; o.textContent = v.label; voiceSel.appendChild(o); });
+  voiceSel.value = voiceId();
+  voiceSel.addEventListener('change', () => { store.set('voice', voiceSel.value); renderLiveVoices(); DziobMedia.speak('Cześć! Tak teraz brzmię.', voiceSel.value); });
+  function renderLiveVoices() {
+    const box2 = $('#liveVoices'); box2.innerHTML = '';
+    Object.entries(DziobMedia.VOICES).forEach(([k, v]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = v.label; b.className = k === voiceId() ? 'on' : '';
+      b.onclick = () => { store.set('voice', k); voiceSel.value = k; renderLiveVoices(); }; box2.appendChild(b);
+    });
+  }
+  let live = false;
+  function liveState(cls, text, heard) {
+    $('#liveOrb').className = 'live-orb ' + cls; $('#liveState').textContent = text;
+    if (heard !== undefined) $('#liveHeard').textContent = heard;
+  }
+  async function liveLoop() {
+    let silent = 0;
+    while (live) {
+      liveState('listen', '🎙️ Słucham…');
+      let heard = '';
+      try { heard = (await DziobMedia.listen()).trim(); } catch (e) {
+        if (!live) break;
+        if (/zgod|permission|denied|not-allowed/i.test(e.message)) { liveState('', '⚠️ Brak dostępu do mikrofonu', 'Zezwól aplikacji na mikrofon w ustawieniach telefonu.'); return; }
+        heard = '';
+      }
+      if (!live) break;
+      if (!heard) { if (++silent >= 3) { liveState('', '😴 Nic nie słyszę', 'Dotknij ptaszka, żeby mówić dalej.'); return; } continue; }
+      silent = 0;
+      liveState('think', '💭 Myślę…', '„' + heard + '”');
+      const reply = await send(heard);
+      if (!live) break;
+      liveState('speak', '🔊 Mówię…');
+      await DziobMedia.speak(reply || '', voiceId());
+    }
+  }
+  function startLive() {
+    if (!DziobMedia.canListen()) { alert('Ta przeglądarka nie umie słuchać. Rozmowa na żywo działa w aplikacji DziobSi na Androidzie i w Chrome.'); return; }
+    live = true; renderLiveVoices(); $('#liveDialog').hidden = false; liveState('', '', ''); liveLoop();
+  }
+  function endLive() { live = false; $('#liveDialog').hidden = true; DziobMedia.stopListening(); DziobMedia.stopSpeaking(); }
+  $('#btnLive').addEventListener('click', () => { if (!busy) startLive(); });
+  $('#liveEnd').addEventListener('click', endLive);
+  $('#liveOrb').addEventListener('click', () => { if (live && !$('#liveOrb').className.match(/listen|think|speak/)) liveLoop(); });
   input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#chatForm').requestSubmit(); } });
   function autosize() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 140) + 'px'; }
   input.addEventListener('input', autosize);

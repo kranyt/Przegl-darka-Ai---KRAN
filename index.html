@@ -167,6 +167,10 @@
             <select id="chatModelSet" class="model-pick"></select>
           </div>
           <p class="muted" id="chatModelInfo"></p>
+          <div class="setting">
+            <span>Głos DziobSi</span>
+            <select id="voiceSet" class="model-pick"></select>
+          </div>
           <p class="muted">Mózg AI działa w całości na Twoim telefonie: czyta wiadomość i sam układa odpowiedź.
             Pobiera się raz, potem działa bez internetu. Bez niego działa tryb podstawowy (rozmowa, rymy, liczenie, kod).</p>
         </div>
@@ -193,7 +197,7 @@
           <p class="muted">Samodzielne AI na telefon. 5 000 000 słów, tryb Code, działa bez internetu
             (z internetem potrafi jeszcze więcej).</p>
           <p class="muted"><a href="LICENCJE.txt" target="_blank" rel="noopener">Licencje</a></p>
-          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.13.2</b></div>
+          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.14.0</b></div>
         </div>
       </div>
     </section>
@@ -256,9 +260,22 @@
 
   <!-- pole wpisywania (czat) -->
   <form id="chatForm" class="composer glass">
+    <div id="attPreview" class="att-preview glass" hidden></div>
+    <button type="button" class="ico" id="btnAttach" aria-label="Dodaj zdjęcie lub film"><svg viewBox="0 0 24 24"><path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L15.5 7"/></svg></button>
+    <input type="file" id="fileAttach" accept="image/*,video/*" hidden>
     <textarea id="input" rows="1" placeholder="Napisz do DziobSi…" autocomplete="off"></textarea>
+    <button type="button" class="ico" id="btnLive" aria-label="Rozmowa na żywo"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button>
     <button type="submit" class="send" id="btnSend" aria-label="Wyślij"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
   </form>
+
+  <!-- rozmowa na żywo (głosem) -->
+  <div id="liveDialog" class="live" hidden>
+    <div class="live-orb" id="liveOrb"><img src="icons/icon.svg" alt=""></div>
+    <p class="live-state" id="liveState">Słucham…</p>
+    <p class="live-heard" id="liveHeard"></p>
+    <div class="live-voices" id="liveVoices"></div>
+    <button type="button" class="live-end" id="liveEnd">Zakończ rozmowę</button>
+  </div>
 
   <nav class="tabbar glass">
     <button data-tab="chat" class="active" aria-label="Czat">
@@ -289,6 +306,7 @@
   <script src="netphoto.js"></script>
   <script src="server-config.js"></script>
   <script src="model-builds.js"></script>
+  <script src="media.js"></script>
   <script src="app.js"></script>
   <script type="module" src="llm.js"></script>
 </body>

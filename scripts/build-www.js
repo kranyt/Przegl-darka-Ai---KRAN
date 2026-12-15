@@ -4,7 +4,7 @@ const path = require('path');
 const esbuild = require('esbuild');
 const root = path.join(__dirname, '..');
 const out = path.join(root, 'www');
-const items = ['index.html', 'style.css', 'bigdict.js', 'brain.js', 'memory.js', 'wiki.js', 'model-builds.js', 'server-config.js', 'talk.js', 'code.js', 'paint.js', 'netphoto.js', 'gamegen.js', 'app.js', 'llm.js', 'vendor', 'sw.js', 'manifest.webmanifest', 'data', 'icons', 'LICENCJE.txt'];
+const items = ['index.html', 'style.css', 'bigdict.js', 'brain.js', 'memory.js', 'wiki.js', 'model-builds.js', 'server-config.js', 'talk.js', 'code.js', 'paint.js', 'netphoto.js', 'gamegen.js', 'media.js', 'app.js', 'llm.js', 'vendor', 'sw.js', 'manifest.webmanifest', 'data', 'icons', 'LICENCJE.txt'];
 // gamegen.js: silnik gry trafia do kodu gier użytkownika – zostaje czytelny (bez komentarzy)
 const KEEP_NAMES = new Set(['gamegen.js']);
 fs.rmSync(out, { recursive: true, force: true });
