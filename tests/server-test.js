@@ -24,6 +24,9 @@ const { chromium } = require('playwright');
     const ans = await p.evaluate(() => [...document.querySelectorAll('.msg.bot')].pop().innerText.replace(/Jeśli masz jeszcze[^\n]*\n*/, '').replace(/\n+/g, ' | '));
     console.log(`>> ${q}   (${sec.toFixed(1)} s)\n   ${ans}`);
   }
+  const cr = await p.evaluate(() => DziobLLM.info().credits);
+  console.log(`KREDYTY po rozmowie: zostało ${cr && cr.left} z ${cr && cr.limit}, odnowią się za ${cr && Math.round(cr.reset_in / 60)} min · plakietka: ${await p.textContent('#creditChip')}`);
+  if (!cr || !(cr.left < cr.limit)) errs.push('kredyty się nie zmniejszyły');
   times.sort((a, c) => a - c);
   console.log(`CZAS ODPOWIEDZI: mediana ${times[Math.floor(times.length / 2)].toFixed(1)} s · najdłużej ${times[times.length - 1].toFixed(1)} s`, errs.length ? '| BŁĘDY: ' + errs.join(' | ') : '');
   await b.close();

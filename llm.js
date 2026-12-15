@@ -78,22 +78,32 @@ const builtIn = () => (window.DZIOBSI_SERVER && window.DZIOBSI_SERVER.url ? wind
 let server = (() => { try { return JSON.parse(localStorage.getItem(SERVER_KEY)) || builtIn(); } catch (e) { return builtIn(); } })();
 let serverOff = (() => { try { return localStorage.getItem('dziobsi:server:off') === '1'; } catch (e) { return false; } })();
 let serverDownAt = 0;
+// identyfikator telefonu (losowy, bez danych osobowych) – do liczenia kredytów na serwerze
+const deviceId = (() => { try { let d = localStorage.getItem('dziobsi:device'); if (!d) { d = 'd' + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('dziobsi:device', d); } return d; } catch (e) { return 'dtymczasowy' + Math.random().toString(36).slice(2, 12); } })();
+let credits = null; // { limit, left, used, reset_in, at }
+let served = null;  // ostatnia odpowiedź: { cost } gdy z serwera
+const setCredits = c => { if (c && typeof c.left === 'number') { credits = { ...c, at: Date.now() }; emit(); } };
 const serverSet = () => !!(server && server.url) && !serverOff;
 const useServer = () => serverSet() && Date.now() - serverDownAt > 60000; // po błędzie: minuta przerwy, potem znowu próbujemy
 async function viaServer(messages, maxTokens, opts = {}, timeoutMs = 40000) {
-  const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), timeoutMs);
+  const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), timeoutMs); // (duży model na serwerze może potrzebować dłużej)
   try {
     const res = await fetch(server.url.replace(/\/+$/, '') + '/v1/chat/completions', {
       method: 'POST', signal: ctrl.signal,
-      headers: { 'Content-Type': 'application/json', ...(server.key ? { Authorization: 'Bearer ' + server.key } : {}) },
+      headers: { 'Content-Type': 'application/json', 'X-DziobSi-Device': deviceId, ...(server.key ? { Authorization: 'Bearer ' + server.key } : {}) },
       body: JSON.stringify({ messages, max_tokens: maxTokens, temperature: opts.temperature || 0.6, top_p: 0.9, top_k: 40, min_p: 0.05,
         // bez kar frequency/presence – na serwerze rozbijały słowa („Kot y”); łagodna kara za powtórzenia wystarcza
         repeat_penalty: 1.1, repeat_last_n: 64, cache_prompt: true, stream: false }),
     });
     if (res.status === 401) throw new Error('serwer: zły klucz aplikacji');
-    if (res.status === 429 || res.status === 503) { const e = new Error('serwer jest teraz zajęty'); e.busy = true; throw e; }
+    if (res.status === 429 || res.status === 503) {
+      const j = await res.json().catch(() => ({}));
+      if (j.error === 'credits') { setCredits(j.dziobsi); const e = new Error('skończyły się kredyty'); e.busy = true; e.credits = true; throw e; }
+      const e = new Error('serwer jest teraz zajęty'); e.busy = true; throw e;
+    }
     if (!res.ok) throw new Error('serwer: błąd ' + res.status);
     const d = await res.json();
+    if (d.dziobsi) { setCredits(d.dziobsi); served = { cost: ((served && served.cost) || 0) + (d.dziobsi.cost || 0) }; }
     if (d.timings) lastTimings = { ...d.timings, server: true };
     return (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '';
   } finally { clearTimeout(tm); }
@@ -145,10 +155,11 @@ async function generate(turns, onText, opts = {}) {
     // na serwerze pamięć zawsze w instrukcji (jedna wiadomość systemowa pasuje do każdego szablonu rozmowy)
     const mm = memoryMsg();
     const msgs = [{ role: 'system', content: system() + (mm.length ? '\n' + mm[0].content : '') }, ...SEED, ...turns];
-    try { return clean(noThink(await viaServer(msgs, maxTok, opts))); } catch (e) {
+    try { return clean(noThink(await viaServer(msgs, maxTok, opts, 90000))); } catch (e) {
       if (!e.busy) serverDownAt = Date.now();
       lastServerError = e && e.name === 'AbortError' ? 'brak odpowiedzi w 40 s' : ((e && e.message) || String(e)).replace(/abort/gi, 'przerw'); emit();
       if (state !== 'ready') throw new Error('Serwer DziobSi nie odpowiada (' + lastServerError + ')');
+      served = { fallback: e.credits ? 'credits' : 'down' };
       // serwer nie działa – odpowiada Mózg AI w telefonie
     }
   }
@@ -200,13 +211,19 @@ function clean(text) {
 
 let lastServerError = '';
 const api = {
-  info: () => ({ server: serverSet(), serverOk: useServer(), serverError: lastServerError, warming: !!warming && !useServer(), state, progress, error, noCache, safe, lastAbort, variant, mb: VARIANTS[variant].mb, gpu: gpuLayers !== 0, threads: self.crossOriginIsolated ? (navigator.hardwareConcurrency || 1) : 1, lastTimings, ready: state === 'ready' || serverSet() }),
+  info: () => ({ credits: credits && { ...credits, reset_in: Math.max(0, credits.reset_in - Math.round((Date.now() - credits.at) / 1000)) }, server: serverSet(), serverOk: useServer(), serverError: lastServerError, warming: !!warming && !useServer(), state, progress, error, noCache, safe, lastAbort, variant, mb: VARIANTS[variant].mb, gpu: gpuLayers !== 0, threads: self.crossOriginIsolated ? (navigator.hardwareConcurrency || 1) : 1, lastTimings, ready: state === 'ready' || serverSet() }),
   onChange(fn) { listeners.add(fn); fn(api.info()); return () => listeners.delete(fn); },
   get ready() { return state === 'ready' || serverSet(); },
 
   /* serwer: zapis adresu i klucza, sprawdzenie (czas odpowiedzi) */
   serverGet: () => (server ? { url: server.url, key: server.key ? '••••' : '' } : null),
   serverAvailable: () => !!(server && server.url),
+  lastServed: () => served,
+  async refreshCredits() {
+    if (!serverSet()) return null;
+    try { const r = await fetch(server.url.replace(/\/+$/, '') + '/credits', { headers: { 'X-DziobSi-Device': deviceId } }); if (r.ok) setCredits(await r.json()); } catch (e) { /* bez sieci */ }
+    return credits;
+  },
   serverEnable(on) { serverOff = !on; try { localStorage.setItem('dziobsi:server:off', on ? '0' : '1'); } catch (e) { /* brak */ } serverDownAt = 0; emit(); },
   serverSave(url, key) {
     url = String(url || '').trim(); if (url && !/^https?:\/\//.test(url)) url = 'https://' + url;
@@ -295,6 +312,7 @@ const api = {
   reset() { convo = []; try { localStorage.removeItem(CONVO_KEY); } catch (e) { /* brak */ } },
 
   async chat(userText, onText, opts = {}) {
+    served = null;
     try { return await chatOnce(userText, onText, opts); } catch (e) {
       if (!crashed(e)) throw e;
       // silnik się wywrócił: uruchom go ponownie (za drugim razem w trybie oszczędnym) i spróbuj jeszcze raz

@@ -5,10 +5,16 @@
 #
 # Uruchom na serwerze (jako root):
 #   curl -fsSL https://raw.githubusercontent.com/kranyt/Przegl-darka-Ai---KRAN/ccr-b750805c-pi5q7j/scripts/vps/install.sh | sudo bash
-# Opcje (zmienne przed „bash”):  MODEL=lekki  (mniej RAM, ~780 MB)   DOMAIN=twoja.domena.pl   HTTPS=0 (tylko test, bez certyfikatu)
+# Opcje (zmienne przed „bash”):
+#   MODEL=duzy (Bielik 4.5B, mądrzejszy; domyślnie przy 6 GB RAM i więcej) | standard (1.5B) | lekki (1.5B, najmniej RAM)
+#   DOMAIN=twoja.domena.pl   HTTPS=0 (tylko test, bez certyfikatu)
+#   CREDITS_LIMIT=2000 CREDITS_WINDOW_H=5  (kredyty: ile na telefon i co ile godzin się odnawiają)
 set -euo pipefail
 
-MODEL="${MODEL:-standard}"          # standard = Q4_K_M (~970 MB, lepsza jakość) | lekki = Q3_K_M (~780 MB)
+MODEL="${MODEL:-auto}"              # auto | duzy | standard | lekki
+CREDITS_LIMIT="${CREDITS_LIMIT:-2000}"
+CREDITS_WINDOW_H="${CREDITS_WINDOW_H:-5}"
+SRC="https://raw.githubusercontent.com/kranyt/Przegl-darka-Ai---KRAN/ccr-b750805c-pi5q7j/scripts/vps"
 HTTPS="${HTTPS:-1}"
 DOMAIN="${DOMAIN:-$(hostname -f)}"  # na OVH: vps-xxxxxxxx.vps.ovh.net – działa od razu, bez kupowania domeny
 DIR=/opt/dziobsi
@@ -21,6 +27,7 @@ log() { printf '\n\033[1;33m🐦 [%s] %s\033[0m\n' "$(date +%T)" "$*"; }
 CORES=$(nproc)
 RAM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
 log "Serwer: ${CORES} rdzeni, ${RAM_MB} MB RAM, adres: ${DOMAIN}"
+[ "$MODEL" = auto ] && { [ "$RAM_MB" -ge 6000 ] && MODEL=duzy || MODEL=standard; }
 # kilka rozmów naraz: każda ma własny kontekst 2048 (q8_0 – ok. 15 MB na rozmowę przy tym modelu)
 [ -n "$SLOTS" ] || SLOTS=$(( CORES >= 8 ? 4 : CORES >= 4 ? 3 : 2 ))
 
@@ -51,10 +58,24 @@ echo "${TAG:-master}" > "$DIR/llama.cpp-version"
 rm -rf /tmp/llama.cpp
 
 log "Pobieram model Bielik (${MODEL})"
-if [ "$MODEL" = lekki ]; then FILE=Bielik-1.5B-v3.0-Instruct-Q3_K_M.gguf; else FILE=Bielik-1.5B-v3.0-Instruct-Q4_K_M.gguf; fi
-[ -s "$DIR/models/$FILE" ] || curl -fL --retry 4 -o "$DIR/models/$FILE.part" \
-  "https://huggingface.co/second-state/Bielik-1.5B-v3.0-Instruct-GGUF/resolve/main/$FILE" && mv -f "$DIR/models/$FILE.part" "$DIR/models/$FILE" 2>/dev/null || true
+hf_file() { # repozytorium + nazwa pliku GGUF w danej kwantyzacji (szukane w Hugging Face)
+  local name="$1" quant="$2" repo f
+  for repo in $(curl -fsSL --max-time 20 "https://huggingface.co/api/models?search=${name}&limit=20" | grep -oP '"id":"\K[^"]+' | grep -i gguf); do
+    f=$(curl -fsSL --max-time 20 "https://huggingface.co/api/models/$repo" | grep -oP '"rfilename":"\K[^"]+' | grep -i "$quant" | grep -i '\.gguf$' | grep -vi 'imatrix\|mmproj' | head -1)
+    [ -n "$f" ] && { echo "$repo/$f"; return; }
+  done
+}
+case "$MODEL" in
+  duzy) PICK=$(hf_file Bielik-4.5B-v3.0-Instruct Q4_K_M) ;;
+  lekki) PICK="second-state/Bielik-1.5B-v3.0-Instruct-GGUF/Bielik-1.5B-v3.0-Instruct-Q3_K_M.gguf" ;;
+  *) PICK="second-state/Bielik-1.5B-v3.0-Instruct-GGUF/Bielik-1.5B-v3.0-Instruct-Q4_K_M.gguf" ;;
+esac
+[ -n "${PICK:-}" ] || { echo "Nie znalazłem modelu ${MODEL} – spróbuj MODEL=standard"; exit 1; }
+REPO=$(echo "$PICK" | cut -d/ -f1-2); FILE=$(echo "$PICK" | cut -d/ -f3-)
+echo "   model: $REPO / $FILE"
+[ -s "$DIR/models/$FILE" ] || { curl -fL --retry 4 -o "$DIR/models/$FILE.part" "https://huggingface.co/$REPO/resolve/main/$FILE" && mv -f "$DIR/models/$FILE.part" "$DIR/models/$FILE"; }
 [ -s "$DIR/models/$FILE" ] || { echo "Nie udało się pobrać modelu"; exit 1; }
+echo "$REPO/$FILE" > "$DIR/model"
 
 log "Tworzę klucz aplikacji i użytkownika usługi"
 id dziobsi >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin dziobsi
@@ -80,7 +101,7 @@ User=dziobsi
 ExecStart=$DIR/llama-server -m $DIR/models/$FILE --host 127.0.0.1 --port $PORT \\
   -c $(( 2048 * SLOTS )) -np $SLOTS -n 160 -b 256 -ub 256 -t $CORES -tb $CORES \\
   -fa on -ctk q8_0 -ctv q8_0 --cache-reuse 256 --cache-ram 64 \\
-  --no-webui --api-key-file /etc/dziobsi/api-key --alias dziobsi
+  --no-ui --api-key-file /etc/dziobsi/api-key --alias dziobsi
 Restart=always
 RestartSec=3
 Nice=-5
@@ -97,8 +118,36 @@ systemctl daemon-reload
 systemctl enable -q dziobsi
 systemctl restart dziobsi
 
+log "Kredyty: ${CREDITS_LIMIT} na telefon, odnawiają się co ${CREDITS_WINDOW_H} h"
+apt-get install -y -qq python3 >/dev/null
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"
+if [ -f "$HERE/credits.py" ]; then install -m 644 "$HERE/credits.py" "$DIR/credits.py"; else curl -fsSL "$SRC/credits.py" -o "$DIR/credits.py"; fi
+cat > /etc/systemd/system/dziobsi-credits.service <<UNIT
+[Unit]
+Description=DziobSi – kredyty użytkowników
+After=dziobsi.service
+
+[Service]
+User=dziobsi
+Environment=CREDITS_LIMIT=$CREDITS_LIMIT CREDITS_WINDOW_H=$CREDITS_WINDOW_H UPSTREAM=http://127.0.0.1:$PORT CREDITS_DB=/var/lib/dziobsi/credits.db PORT=8090
+StateDirectory=dziobsi
+ExecStart=/usr/bin/python3 $DIR/credits.py
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable -q dziobsi-credits
+systemctl restart dziobsi-credits
+
 log "Czekam, aż Mózg AI się uruchomi"
-for i in $(seq 1 90); do curl -fs "http://127.0.0.1:$PORT/health" >/dev/null 2>&1 && break; sleep 1; done
+for i in $(seq 1 240); do curl -fs "http://127.0.0.1:$PORT/health" >/dev/null 2>&1 && break; sleep 1; done
 curl -fs "http://127.0.0.1:$PORT/health" >/dev/null || { journalctl -u dziobsi -n 40 --no-pager; echo "Serwer nie wystartował"; exit 1; }
 
 log "nginx: jedyne wejście z internetu – tylko czat, limity na osobę, CORS, bez zapisywania rozmów"
@@ -117,11 +166,23 @@ server {
 
     location = /health { proxy_pass http://127.0.0.1:$PORT/health; }
 
+    location = /credits {
+        if (\$request_method = OPTIONS) {
+            add_header Access-Control-Allow-Origin * always;
+            add_header Access-Control-Allow-Methods "GET, OPTIONS" always;
+            add_header Access-Control-Allow-Headers "X-DziobSi-Device" always;
+            add_header Access-Control-Max-Age 86400 always;
+            return 204;
+        }
+        add_header Access-Control-Allow-Origin * always;
+        proxy_pass http://127.0.0.1:8090;
+    }
+
     location = /v1/chat/completions {
         if (\$request_method = OPTIONS) {
             add_header Access-Control-Allow-Origin * always;
             add_header Access-Control-Allow-Methods "POST, OPTIONS" always;
-            add_header Access-Control-Allow-Headers "Authorization, Content-Type" always;
+            add_header Access-Control-Allow-Headers "Authorization, Content-Type, X-DziobSi-Device" always;
             add_header Access-Control-Max-Age 86400 always;
             return 204;
         }
@@ -131,8 +192,8 @@ server {
         limit_conn_status 429;
         proxy_hide_header Access-Control-Allow-Origin;
         add_header Access-Control-Allow-Origin * always;
-        proxy_pass http://127.0.0.1:$PORT;
-        proxy_read_timeout 120s;
+        proxy_pass http://127.0.0.1:8090;    # przez kredyty
+        proxy_read_timeout 180s;
         proxy_buffering off;
     }
 
@@ -166,6 +227,7 @@ printf '   odpowiedź: %s\n   czas: %.1f s · RAM Mózgu AI: %s MB\n' "$ANS" "$(
 cat <<DONE
 
 ✅ Gotowe! Serwer obsługuje wszystkich użytkowników DziobSi (${SLOTS} odpowiedzi naraz, reszta czeka w kolejce).
+   model: $(cat $DIR/model) · kredyty: ${CREDITS_LIMIT} na telefon co ${CREDITS_WINDOW_H} h
 Te dwie linijki wpisuje się RAZ do aplikacji (plik server-config.js) – użytkownicy nic nie ustawiają:
    adres:  $URL
    klucz:  $KEY

@@ -3,7 +3,7 @@
 Aplikacja AI na telefon (PWA + APK) ze słownikiem **5 000 000 słów**.
 
 ## Wersja
-Aktualna wersja: **3.11.1** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
+Aktualna wersja: **3.12.0** (widoczna w aplikacji: ekran startowy i Ustawienia → Wersja aplikacji).
 
 ## Co potrafi
 - **Modele DziobSi** (`-vN` = build **danego modelu**: ile razy zmieniał się jego kod – liczy `npm run model-builds` do `model-builds.js`; wszystkie działają w aplikacji, bez cudzego AI):
@@ -93,7 +93,12 @@ Aktualna wersja: **3.11.1** (widoczna w aplikacji: ekran startowy i Ustawienia �
 ## Wspólny serwer DziobSi (VPS właściciela) – szybkie odpowiedzi dla wszystkich
 Jeden serwer obsługuje wszystkich użytkowników aplikacji – użytkownik nic nie ustawia (w Ustawieniach widzi tylko stan
 i przełącznik). Skrypt `scripts/vps/install.sh` stawia na VPS-ie (Ubuntu 24.04 LTS+):
-- **llama.cpp** (`llama-server`, kompilowany pod procesor serwera) z tym samym modelem Bielik 1.5B,
+- **llama.cpp** (`llama-server`, kompilowany pod procesor serwera) z modelem **Bielik 4.5B v3** (przy 6 GB RAM i więcej;
+  mniejsze serwery: Bielik 1.5B; wybór: `MODEL=duzy|standard|lekki`),
+- **kredyty** (`scripts/vps/credits.py`, jak limity w Claude): każdy telefon ma pulę (domyślnie 2000), która odnawia się
+  co 5 h od pierwszego pytania; odpowiedź kosztuje tokeny odpowiedzi + 10 za pytanie. W aplikacji: plakietka ⚡ u góry
+  czatu, koszt pod odpowiedzią i stan w Ustawieniach. Po wyczerpaniu odpowiada Mózg AI w telefonie albo tryb podstawowy.
+  Zmiana: `CREDITS_LIMIT=… CREDITS_WINDOW_H=…` przy instalacji,
 - ustawienia na szybkość i mało RAM-u: kilka rozmów naraz (dobór do liczby rdzeni), kontekst 2048 na rozmowę,
   pamięć rozmowy q8_0, flash attention, małe bufory, ponowne użycie przeliczonej instrukcji, limit długości odpowiedzi,
 - **nginx** jako jedyne wejście z internetu: tylko czat, limity na adres IP (30 odpowiedzi/min, 4 naraz), CORS,
