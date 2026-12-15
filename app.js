@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.15.1';
+  const APP_VERSION = '3.15.2';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -139,7 +139,9 @@
   }
   const cleanup = t => t.replace(/(?<!\p{L})(Bielik\p{L}*|SpeakLeash|ChatGPT|GPT-?\d*\w*|OpenAI|Claude|Anthropic|Gemini|Bard|Copilot|LLaMA|Llama|Mistral|Meta AI|Qwen|DeepSeek)(?!\p{L})/gu, 'DziobSi').replace(/^\s*\**dziob\s?si\**\s*:\s*/i, '').replace(/\s*(je[sś]li|gdyby[sś]?)\s+(masz|b[eę]dziesz mia[lł]).{0,40}pyta\S*.*$/is, '').trim();
 
+  let memHint = null;
   async function think(text, typing, att) {
+    memHint = null;
     if (att) { // zdjęcie / film: opis z analizy obrazu trafia do Mózgu AI, który odpowiada własnymi słowami
       const llm = window.DziobLLM;
       lastSrc = 'basic';
@@ -188,8 +190,9 @@
         return 'Gotowe – zapomniałem wszystko, co o Tobie wiedziałem. 🐦';
       }
       // z Mózgiem AI pamięć trafia do modelu (odpowiada sam); bez niego – odpowiedź z pamięci
-      const rec = (llm && llm.ready && aiOn()) ? null : M.recall(text);
-      if (rec) { lastSrc = 'mem'; return rec; }
+      const rec = M.recall(text);
+      if (rec && !(llm && llm.ready && aiOn())) { lastSrc = 'mem'; return rec; }
+      memHint = rec; // z Mózgiem AI: odpowiedź z pamięci trafia do modelu jako pewna informacja
     }
     if (M) {
       const prevBot = [...history].reverse().find(m => m.role === 'model');
@@ -206,7 +209,7 @@
         waitNote = '';
       }
       // odpowiedź pokazujemy CAŁĄ naraz (z płynnym wejściem), a w trakcie – kropki z licznikiem czasu
-      const ask = () => llm.chat(Brain.fixText(text), () => {}, { context: ctx });
+      const ask = () => llm.chat(Brain.fixText(text), () => {}, { context: memHint ? null : ctx, hint: memHint });
       let out = '', err = null;
       try { out = await ask(); } catch (e) {
         console.error(e); err = e;

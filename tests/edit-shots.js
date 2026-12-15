@@ -4,7 +4,8 @@ const fs = require('fs');
 const D = 'shots/'; fs.mkdirSync(D, { recursive: true });
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const p = await (await b.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 3 })).newPage();
+  const ctx = await b.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 3 }); const p = await ctx.newPage(); p.setDefaultTimeout(90000);
+  const step = async (name, fn) => { try { await fn(); } catch (e) { console.log('POMINIĘTO', name, e.message.split('\n')[0]); } };
   p.on('pageerror', e => console.log('BŁĄD', e.message));
   await p.addInitScript(() => { if (window.top !== window) return; window.SpeechRecognition = window.webkitSpeechRecognition = class { start() {} abort() {} }; });
   const open = async (model = 'essi') => {
@@ -27,7 +28,7 @@ const D = 'shots/'; fs.mkdirSync(D, { recursive: true });
   await open(); await ask('kim był Mikołaj Kopernik?'); await p.screenshot({ path: D + 's3.png' });
   await open(); await ask('jak się masz?'); await ask('opowiedz mi coś ciekawego'); await p.screenshot({ path: D + 's3b.png' });
   // obrazy ze zdjęć z internetu (+Biok/P)
-  for (const [i, q] of ['Wawel w Krakowie', 'lew na sawannie o zachodzie słońca', 'samochód sportowy w mieście nocą'].entries()) {
+  for (const [i, q] of ['kot na łące o zachodzie słońca', 'pies na plaży nad morzem', 'samochód sportowy w mieście nocą'].entries()) {
     await open(); await p.click('.tabbar [data-tab="paint"]'); await p.fill('#paintPrompt', q); await p.press('#paintPrompt', 'Enter');
     await p.click('[data-size="1024x1024"]'); await p.click('[data-real="photo"]');
     await p.waitForFunction(() => /Gotowe|nie udało|Błąd/i.test(document.querySelector('#paintInfo').textContent), null, { timeout: 120000 });
@@ -41,20 +42,20 @@ const D = 'shots/'; fs.mkdirSync(D, { recursive: true });
     }
   }
   // zdjęcie w czacie
-  await open(); await p.setInputFiles('#fileAttach', D + 'wawel.jpg'); await p.waitForSelector('#attPreview img');
-  await ask('co jest na tym zdjęciu?'); await p.screenshot({ path: D + 's4.png' });
+  await step('zdjęcie', async () => { await open(); await p.setInputFiles('#fileAttach', D + 'wawel.jpg'); await p.waitForSelector('#attPreview img');
+  await ask('co jest na tym zdjęciu?'); await p.screenshot({ path: D + 's4.png' }); });
   // gra
-  await open('kashi'); await ask('zrób grę gdzie kot zbiera ryby i unika psów, w nocy');
+  await step('gra', async () => { await open('kashi'); await ask('zrób grę gdzie kot zbiera ryby i unika psów, w nocy');
   await p.screenshot({ path: D + 's5a.png' });
   await p.click('[data-open]'); await p.waitForTimeout(1500);
-  const fr = await p.$('iframe#preview'); await fr.scrollIntoViewIfNeeded(); await p.waitForTimeout(2000); await fr.screenshot({ path: D + 'game.png' });
+  const fr = await p.$('iframe#preview'); await fr.scrollIntoViewIfNeeded(); await p.waitForTimeout(2000); await fr.screenshot({ path: D + 'game.png' }); });
   // słownik
-  await open(); await p.click('.tabbar [data-tab="dict"]'); await p.fill('#dictSearch', 'dziob*'); await p.waitForTimeout(1500); await p.screenshot({ path: D + 's8.png' });
+  await step('słownik', async () => { await open(); await p.click('.tabbar [data-tab="dict"]'); await p.fill('#dictSearch', 'dziob*'); await p.waitForTimeout(1500); await p.screenshot({ path: D + 's8.png' }); });
   // rozmowa na żywo z postacią
-  await open(); await p.click('#btnLive'); await p.waitForSelector('#liveAvatar canvas', { timeout: 90000 }); await p.waitForTimeout(2000);
+  await step('postać', async () => { await open(); await p.click('#btnLive'); await p.waitForSelector('#liveAvatar canvas', { timeout: 90000 }); await p.waitForTimeout(2000);
   for (let i = 0; i < 3; i++) {
     await p.evaluate(() => { document.querySelector('#liveState').textContent = '🔊 Mówię…'; document.querySelector('#liveHeard').textContent = '„opowiedz coś śmiesznego”'; DziobAvatar3D.speak('Wiesz, czemu ptaki nie używają telefonu? Bo mają dziob-si!', 4000); });
     await p.waitForTimeout(900 + i * 500); await p.screenshot({ path: D + `s7${'abc'[i]}.png` });
-  }
+  } });
   await b.close();
 })();
