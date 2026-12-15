@@ -4,7 +4,7 @@ const fs = require('fs');
 const D = 'shots/'; fs.mkdirSync(D, { recursive: true });
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const ctx = await b.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 3 }); const p = await ctx.newPage(); p.setDefaultTimeout(90000);
+  const ctx = await b.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 3, serviceWorkers: 'block' }); const p = await ctx.newPage(); p.setDefaultTimeout(90000);
   const step = async (name, fn) => { try { await fn(); } catch (e) { console.log('POMINIĘTO', name, e.message.split('\n')[0]); } };
   p.on('pageerror', e => console.log('BŁĄD', e.message));
   await p.addInitScript(() => { if (window.top !== window) return; window.SpeechRecognition = window.webkitSpeechRecognition = class { start() {} abort() {} }; });
