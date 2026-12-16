@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.18.3';
+  const APP_VERSION = '3.19.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -446,8 +446,11 @@
   function saveChat() {
     if (!history.length) return;
     const chats = store.get('chats', []);
-    const first = history.find(m => m.role === 'user');
-    const title = first ? first.text.replace(/\s+/g, ' ').slice(0, 48) : 'Czat';
+    // tytuł: pierwsza „treściwa” wiadomość (bez powitań typu „cześć”, „hej”, „jak się masz”)
+    const GREET = /^(cze[sś][cć]|hej(ka)?|siema(nko)?|elo|witaj|yo|hello|hi|dzie[nń] dobry|dobry wiecz[oó]r|jak si[eę] masz|co s[lł]ycha[cć]|co tam|ok|okej|dzi[eę]ki|dzi[eę]kuj[eę])[\s!?.,]*$/i;
+    const users = history.filter(m => m.role === 'user' && m.text);
+    const first = users.find(m => !GREET.test(m.text.trim())) || users[0];
+    const title = first ? (first.text.replace(/\s+/g, ' ').slice(0, 48) || 'Czat') : (history.some(m => m.att) ? '📎 Załącznik' : 'Czat');
     const i = chats.findIndex(c => c.id === chatId);
     const c = { id: chatId, title, t: Date.now(), history };
     if (i >= 0) chats[i] = c; else chats.push(c);
@@ -470,13 +473,21 @@
   }
   function renderChats() {
     const list = $('#chatsList'); list.innerHTML = '';
-    const chats = store.get('chats', []);
-    if (!chats.length) { list.innerHTML = '<p class="muted">Jeszcze nie ma zapisanych czatów.</p>'; return; }
+    const all = store.get('chats', []);
+    if (!all.length) { list.innerHTML = '<p class="muted">Jeszcze nie ma zapisanych czatów.</p>'; return; }
+    // wyszukiwanie: tytuł i treść wiadomości (bez polskich znaków i wielkości liter)
+    const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
+    const q = fold(($('#chatsSearch') || {}).value || '').trim();
+    const chats = q ? all.filter(c => fold(c.title).includes(q) || c.history.some(m => fold(m.text).includes(q))) : all;
+    if (!chats.length) { list.innerHTML = '<p class="muted">Nic nie znaleziono 🔍</p>'; return; }
     for (const c of chats) {
       const row = document.createElement('div');
       row.className = 'chat-item' + (c.id === chatId ? ' current' : '');
       const when = new Date(c.t).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-      row.innerHTML = `<button class="btn open"><b>${esc(c.title)}</b><small>${when} · ${c.history.length} wiad.${c.id === chatId ? ' · teraz otwarty' : ''}</small></button><button class="btn del danger" aria-label="Usuń czat">🗑</button>`;
+      const hit = q && !fold(c.title).includes(q) ? c.history.find(m => fold(m.text).includes(q)) : null;
+      let snip = '';
+      if (hit) { const i = fold(hit.text).indexOf(q); snip = (i > 20 ? '…' : '') + hit.text.slice(Math.max(0, i - 20), i + q.length + 40).replace(/\s+/g, ' ') + '…'; }
+      row.innerHTML = `<button class="btn open"><b>${esc(c.title)}</b>${snip ? `<small class="snip">„${esc(snip)}”</small>` : ''}<small>${when} · ${c.history.length} wiad.${c.id === chatId ? ' · teraz otwarty' : ''}</small></button><button class="btn del danger" aria-label="Usuń czat">🗑</button>`;
       row.querySelector('.open').onclick = () => openChat(c.id);
       row.querySelector('.del').onclick = () => {
         if (!confirm(`Usunąć czat „${c.title}”?`)) return;
@@ -503,7 +514,8 @@
       });
     } catch (e) { console.warn(e); }
   })();
-  $('#btnChats').addEventListener('click', () => { saveChat(); renderChats(); $('#chatsDialog').hidden = false; });
+  $('#chatsSearch').addEventListener('input', () => renderChats());
+  $('#btnChats').addEventListener('click', () => { saveChat(); $('#chatsSearch').value = ''; renderChats(); $('#chatsDialog').hidden = false; });
   $('#btnChatsClose').addEventListener('click', () => { $('#chatsDialog').hidden = true; });
   $('#btnChatsNew').addEventListener('click', () => { clearChat(); $('#chatsDialog').hidden = true; showTab('chat'); });
   $('#chatsDialog').addEventListener('click', e => { if (e.target.id === 'chatsDialog') $('#chatsDialog').hidden = true; });

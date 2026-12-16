@@ -300,6 +300,8 @@ body.on-chat .top .model-pick { display: inline-block; }
 body.on-chat #brandTitle { display: none; }
 .model-tag { font: 600 13px var(--sans); color: var(--accent); background: var(--line); border-radius: 999px; padding: 3px 9px; vertical-align: middle; }
 .chats-card { max-height: 80vh; }
+.chats-search { width: 100%; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line, rgba(127,127,127,.25)); background: var(--glass-bg, rgba(255,255,255,.5)); color: inherit; font: inherit; font-size: 15px; margin-bottom: 8px; box-sizing: border-box; }
+.chat-item .open small.snip { color: inherit; opacity: .8; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chats-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: 55vh; }
 .chat-item { display: flex; align-items: center; gap: 6px; }
 .chat-item .open { flex: 1; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; min-width: 0; }
