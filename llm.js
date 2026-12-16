@@ -56,7 +56,7 @@ const english = t => !/[ąćęłńóśźż]/i.test(t) &&
   (t.match(/\b(the|and|is|are|you|your|what|it's|with|my|love|great|this|that|have|for)\b/gi) || []).length >= 3;
 // instrukcja + pamięć o użytkowniku
 const today = () => { try { return new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } };
-const system = () => { const s = SYSTEM + (today() ? ` Dziś jest ${today()}.` : ''); return VARIANTS[variant].nothink ? s + ' Odpowiadaj tylko po polsku. /no_think' : s; };
+const system = () => { const s = SYSTEM; return VARIANTS[variant].nothink ? s + ' Odpowiadaj tylko po polsku. /no_think' : s; };
 let memMode = 'message'; // 'message' = osobna wiadomość (szybciej) | 'inline' = w instrukcji
 const memoryMsg = () => { const m = window.DziobMemory && window.DziobMemory.prompt(); return m ? [{ role: 'system', content: m }] : []; };
 // zdania, które już padły w poprzednich odpowiedziach -> usuń (model lubi kopiować sam siebie)

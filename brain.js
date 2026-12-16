@@ -173,12 +173,19 @@
       const lw = w.toLowerCase();
       if (lw.length < 3) return w;
       const own = this.rank.get(lw) || 1e9;
-      if (own < 20000) return w; // popularne słowo – zostaw
-      const pick = (cands, max) => { let best = null, br = max; for (const c of cands) { const r = this.rank.get(c); if (r && r < br) { br = r; best = c; } } return best; };
-      const e1 = this.edits1(lw);
-      // podobne słowo dużo popularniejsze od napisanego (albo napisane nie istnieje w zwykłym słowniku)
-      let best = pick(e1, own === 1e9 ? 400000 : Math.min(own / 40, 400000));
-      if (!best && own === 1e9 && lw.length >= 5) { const e2 = new Set(); for (const a of e1) for (const x of this.edits1(a)) e2.add(x); best = pick(e2, 20000); }
+      if (own < 150000) return w; // znane słowo (także slang: „matmą”, „elo”, „spoko”) – zostaw
+      const big = this.big(), inBig = !!(big && big.has(lw));
+      // błędy ortograficzne (u/ó, h/ch, rz/ż, ą/om…) – poprawiamy zawsze, gdy wyjdzie znane słowo
+      const phon = x => x.replace(/ch/g, 'h').replace(/ó/g, 'u').replace(/rz/g, 'ż').replace(/om$/, 'ą').replace(/em$/, 'ę');
+      const pick = (cands, max, ok) => { let best = null, br = max; for (const c of cands) { const r = this.rank.get(c); if (r && r < br && (!ok || ok(c))) { br = r; best = c; } } return best; };
+      const e1 = this.edits1(lw), pw = phon(lw), samePhon = c => phon(c) === pw;
+      let best = pick(e1, 100000, samePhon);
+      if (!best) {
+        if (own !== 1e9) best = pick(e1, own / 200);                   // rzadkie słowo, a obok dużo popularniejsze („twuj” → „twój”)
+        else if (inBig) best = lw.length <= 4 ? null : pick(e1, 5000); // jest w wielkim słowniku: tylko oczywiste literówki
+        else best = pick(e1, lw.length <= 4 ? 20000 : 400000);         // nieznane słowo
+      }
+      if (!best && !inBig && lw.length >= 5) { const e2 = new Set(); for (const x of e1) for (const y of this.edits1(x)) e2.add(y); best = pick(e2, 100000, samePhon); }
       if (!best) return w;
       return w[0] !== lw[0] ? best[0].toUpperCase() + best.slice(1) : best;
     },
