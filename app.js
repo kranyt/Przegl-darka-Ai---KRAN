@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.19.6';
+  const APP_VERSION = '3.19.7';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -194,6 +194,9 @@
       // pytanie o to, co DziobSi wie o użytkowniku (imię, wiek, miasto…): odpowiedź prosto z pamięci – zawsze dokładna, bez kredytów
       if (rec) { lastSrc = 'mem'; return rec; }
       // pytania o uczucia DziobSi do użytkownika: model ma pewność, że go lubi
+      // nastrój i prośby o tekst – model sam ich często nie łapie („mam dość szkoły” → „to fajne!”)
+      if (!memHint && /(mam do[sś][cć]|nudzi mi si|nudz[eę] si|nienawidz[eę]|wkurza mnie|wkurzaj[aą] mnie|smutno|jestem smutn|źle mi|zle mi|jest mi źle|jest mi zle|boj[eę] si|stresuj|zm[eę]czon|nie chce mi si|beznadziej|do dupy|chujowo|płacz|placz)/.test(lower)) memHint = 'Użytkownik ma zły nastrój (jest zmęczony, znudzony, smutny albo zły). Okaż zrozumienie i zaproponuj coś miłego – nie pisz, że to fajne ani że się cieszysz.';
+      if (!memHint && /(napisz|wymy[sś]l|u[lł][oó][zż]|stw[oó]rz|zr[oó]b)\b.{0,25}(wiersz|wierszyk|rym|opowiadani|bajk|histori|piosenk|rap|list|limeryk|życzeni|zyczeni)/.test(lower)) memHint = 'Użytkownik prosi o tekst – napisz go od razu (krótki: 4–6 wersów albo zdań), bez dopytywania.';
       if (!memHint && /(lubisz|kochasz|nienawidzisz|wkurzam|denerwuj[eę]) (mnie|mni)|jeste[sś]my (przyjaci|kumpl|ziomk)|b[eę]dziesz moim (przyjaciel|kumpl|ziomk)/.test(lower)) memHint = 'DziobSi bardzo lubi użytkownika i chętnie się z nim przyjaźni.';
     }
     if (M) {

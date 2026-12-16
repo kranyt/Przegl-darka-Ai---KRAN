@@ -180,7 +180,7 @@ const emit = () => listeners.forEach(fn => { try { fn(api.info()); } catch (e) {
 
 let fakeCrash = false; // tylko do testów automatycznych
 async function generate(turns, onText, opts = {}) {
-  const maxTok = opts.short ? 40 : (safe ? 56 : 72) + (opts.long ? 24 : 0);
+  const maxTok = opts.short ? 40 : opts.creative ? 160 : (safe ? 56 : 72) + (opts.long ? 24 : 0);
   // bez modelu w telefonie zawsze pytamy serwer (przerwa po błędzie ma sens tylko, gdy jest zapas w telefonie)
   if (serverSet() && (useServer() || state !== 'ready')) {
     // na serwerze pamięć zawsze w instrukcji (jedna wiadomość systemowa pasuje do każdego szablonu rozmowy)
@@ -370,7 +370,7 @@ async function chatOnce(userText, onText, opts = {}) {
   {
     const ctx = opts.context;
     // przed odpowiedzią DziobSi doinformowuje się: fakty trafiają do wiadomości, a model odpowiada własnymi słowami
-    const ask = opts.hint ? `${userText}\n\n[Z pamięci wiesz na pewno: ${opts.hint.replace(/[\p{Extended_Pictographic}\u{FE0F}]/gu, '').trim()}]\n(Odpowiedz krótko i zgodnie z tym.)` : opts.attach ? `${userText}\n\n[Do wiadomości dołączyłem ${opts.attach}. Nie widzisz go – znasz tylko ten opis.]\n(Odpowiedz krótko, własnymi słowami, nie zmyślaj szczegółów, których nie ma w opisie.)` : ctx ? `${userText}\n\n[Informacje z internetu – hasło „${ctx.title}”: ${ctx.facts}]\n(Odpowiedz na moją wiadomość krótko, własnymi słowami, korzystając z tych informacji.)` : userText;
+    const ask = opts.hint ? `${userText}\n\n[Wskazówka dla Ciebie: ${opts.hint.replace(/[\p{Extended_Pictographic}\u{FE0F}]/gu, '').trim()}]\n(Odpowiedz zgodnie z tym, po polsku.)` : opts.attach ? `${userText}\n\n[Do wiadomości dołączyłem ${opts.attach}. Nie widzisz go – znasz tylko ten opis.]\n(Odpowiedz krótko, własnymi słowami, nie zmyślaj szczegółów, których nie ma w opisie.)` : ctx ? `${userText}\n\n[Informacje z internetu – hasło „${ctx.title}”: ${ctx.facts}]\n(Odpowiedz na moją wiadomość krótko, własnymi słowami, korzystając z tych informacji.)` : userText;
     // poprzednia rozmowa tylko, gdy wiadomość do niej nawiązuje („a dlaczego?”, „to ile ma lat?”, „jeszcze jeden”) –
     // inaczej model ciągnie stare tematy (np. dalej poleca filmy, gdy piszesz „mam dość szkoły”)
     const followUp = (() => {
@@ -382,7 +382,7 @@ async function chatOnce(userText, onText, opts = {}) {
     if (state !== 'ready' && !serverSet()) throw new Error('Mózg AI nie jest gotowy');
     // krótki kontekst: ostatnie 3 wymiany, najwyżej ~1200 znaków
     if (convo.length > (safe ? 4 : 10) || convo.reduce((n, m) => n + m.content.length, 0) > (safe ? 800 : 2200)) convo = convo.slice(-2);
-    let text = await generate([...conv(), { role: 'user', content: ask }], onText, { long: !!(ctx || opts.attach) });
+    let text = await generate([...conv(), { role: 'user', content: ask }], onText, { long: !!(ctx || opts.attach), creative: LONG_OK.test(userText) });
     if (ctx && text && copies(ctx.facts, text)) {
       const own = await generate([...conv(), { role: 'user', content: ask + '\n(Nie przepisuj – powiedz to prościej, swoimi słowami.)' }], onText, { long: true, temperature: 0.5 });
       if (own && !copies(ctx.facts, own)) text = own;
