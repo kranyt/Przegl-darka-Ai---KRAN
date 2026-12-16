@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.20.9';
+  const APP_VERSION = '3.21.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -257,6 +257,8 @@
       if (clean && /(dowcip|[zż]art|kawa[lł])/.test(lower) && !/\?["”]?\s*[-–—]?\s*["„]?\s*\p{L}[^?]{7,}/u.test(clean)) clean = Brain.joke();
       // pogoda: urwane / szablonowe odpowiedzi → jasna informacja
       if (clean && /(pogod|b[eę]dzie pada|czy pada|ile stopni)/.test(lower) && (/^(ale|jednak|lecz|wi[eę]c)\b/i.test(clean) || /\((darmow|aplikacj|nazwa|strona)/i.test(clean))) clean = 'Nie sprawdzę prognozy pogody – zajrzyj do aplikacji pogodowej w telefonie albo na stronę IMGW. ☔';
+      // przedstawienie się – DziobSi wita po imieniu
+      { const nm = /mam na imi[eę] (\p{L}{2,})/u.exec(text); if (clean && nm && !new RegExp(nm[1].slice(0, Math.max(3, nm[1].length - 2)), 'i').test(clean)) clean = `Cześć, ${nm[1][0].toUpperCase() + nm[1].slice(1)}! ` + clean.replace(/^(cze[sś][cć]|hej|witaj)[!,.]?\s*/i, ''); }
       // niedomknięty cudzysłów (dowcipy, cytaty)
       if (clean && ((clean.match(/"/g) || []).length % 2)) clean = clean.replace(/\s*$/, '"');
       if (clean && (clean.match(/„/g) || []).length > (clean.match(/”/g) || []).length) clean = clean.replace(/\s*$/, '”');
