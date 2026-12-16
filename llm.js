@@ -103,7 +103,7 @@ function tidy(text, sources, userText) {
   text = text.replace(/\s*\(nie musisz[^)]*\)/giu, '');
   // „stworzona przez firmę XYZ”, „zajmuję się tworzeniem treści” – zmyślone pochodzenie i zajęcia
   text = text.replace(/,?\s*(stworzon|zaprojektowan|wytrenowan|opracowan|zbudowan)\p{L}* przez [^.!?\n]*/giu, '').replace(/[^.!?\n]*(\bXYZ\b|obecnie zajmuj[eę] si[eę]|pracuj[eę] (nad|w|jako) )[^.!?\n]*[.!?]?/giu, '');
-  text = text.replace(/([.!?])\s+[A-ZĄĆĘŁŃÓŚŹŻ]{2,}(?:-[A-Z]+)?[.!?](?=\s|$)/g, '$1'); // osierocone „IMGW.”
+  text = text.replace(/([.!?])\s+["„”]?[A-ZĄĆĘŁŃÓŚŹŻ]{2,}(?:-[A-Z]+)?["”]?[.!?]?(?=\s|$)/g, '$1'); // osierocone „IMGW.”
   text = text.replace(/(IMGW(?:-PIB)?)\s*\([^)]{0,80}\)/g, '$1').replace(/,?\s*ale (to )?nie (jest|wiem)[^.!?\n]*(odpowied|pomo|przyda|pytani)[^.!?\n]*/giu, '');
   // zmyślone „ciekawostki” i wspomnienia (model nie ma dzieciństwa; „Polska zdobyła złoto na MŚ 2014”)
   if (sources.length < (userText || '').length + 400) { let cut = false; const kept = sentences(text).filter(x => { const bad = /^\s*czy wiesz,? [zż]e/i.test(x) || /(gra[lł]em|by[lł]em|je[zź]dzi[lł]em|chodzi[lł]em|mieszka[lł]em|uczy[lł]em si[eę])[^.!?\n]*(dzieci[nń]stw|m[lł]odo[sś]ci|kiedy[sś]|w szkole)/i.test(x); const dep = cut && /^\s*(to (by[lł]o )?(niesamowit|niezwyk|ciekaw|imponuj|wspania|naprawd)|niesamowite|wow)/i.test(x); cut = bad || dep; return !cut; }); if (kept.length) text = kept.join('').trim(); }
@@ -461,6 +461,7 @@ async function chatOnce(userText, onText, opts = {}) {
     if (!/\?|pom[oó][zż]|napisz|opowiedz|zr[oó]b|powiedz|daj|wymy[sś]l|mo[zż]esz|prosz[eę]|poka[zż]|wyt[lł]umacz|policz|podaj|polec/i.test(userText)) text = text.replace(/^(Oczywi[sś]cie|Jasne|Pewnie|Okej|Ok)[!,.]\s*(\p{L})/u, (m, a, c) => c.toUpperCase());
     // krótki limit długości: jeśli odpowiedź urwała się w połowie, zostaw pełne zdania
     if (!/[.!?…)"”]\s*$/.test(text)) { const cut = text.match(/^[\s\S]*[.!?…]/); if (cut && cut[0].length > 15) text = cut[0]; }
+    text = text.replace(/\s*(\n|\s)\d{1,2}[.)]\s*$/, '').replace(/[ \t]*\n?[^.!?\n]*:\s*$/, '').trim(); // urwana lista („… 3.”, „Krok 2:”)
     if (text) {
       convo.push({ role: 'user', content: userText }, { role: 'assistant', content: text });
       try { localStorage.setItem(CONVO_KEY, JSON.stringify(convo.slice(-10))); } catch (e) { /* brak */ }
