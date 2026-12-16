@@ -206,7 +206,7 @@ const emit = () => listeners.forEach(fn => { try { fn(api.info()); } catch (e) {
 
 let fakeCrash = false; // tylko do testów automatycznych
 async function generate(turns, onText, opts = {}) {
-  const maxTok = opts.short ? 40 : opts.creative ? 160 : (safe ? 56 : 72) + (opts.long ? 24 : 0);
+  const maxTok = opts.short ? 40 : opts.creative ? 200 : (safe ? 56 : 72) + (opts.long ? 24 : 0);
   // bez modelu w telefonie zawsze pytamy serwer (przerwa po błędzie ma sens tylko, gdy jest zapas w telefonie)
   if (serverSet() && (useServer() || state !== 'ready')) {
     // na serwerze pamięć zawsze w instrukcji (jedna wiadomość systemowa pasuje do każdego szablonu rozmowy)
@@ -441,6 +441,9 @@ async function chatOnce(userText, onText, opts = {}) {
     text = dropRepeatedQuestion(fresh || text, prev);
     text = text.replace(/\*\*/g, '').replace(/^\s*[#>-]+\s*/gm, '').trim(); // bez urwanych znaczników formatowania
     text = tidy(text, [userText, ctx && ctx.facts, opts.hint, window.DziobMemory && window.DziobMemory.prompt()].filter(Boolean).join(' '), userText);
+    text = text.replace(/\s*(\n|\s)\d{1,2}[.)]\s*$/, '').trim(); // urwana lista („… 5.”)
+    // „Oczywiście!” na początku pasuje tylko do próśb
+    if (!/\?|pom[oó][zż]|napisz|opowiedz|zr[oó]b|powiedz|daj|wymy[sś]l|mo[zż]esz|prosz[eę]|poka[zż]|wyt[lł]umacz|policz|podaj|polec/i.test(userText)) text = text.replace(/^(Oczywi[sś]cie|Jasne|Pewnie|Okej|Ok)[!,.]\s*(\p{L})/u, (m, a, c) => c.toUpperCase());
     // krótki limit długości: jeśli odpowiedź urwała się w połowie, zostaw pełne zdania
     if (!/[.!?…)"”]\s*$/.test(text)) { const cut = text.match(/^[\s\S]*[.!?…]/); if (cut && cut[0].length > 15) text = cut[0]; }
     if (text) {
