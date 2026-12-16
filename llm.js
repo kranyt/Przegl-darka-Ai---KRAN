@@ -15,7 +15,7 @@ const noThink = t => t.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/^\s
 let warming = null; // rozgrzewka w tle po starcie
 const KEY = 'dziobsi:llm:installed';
 
-const SYSTEM = `Jesteś DziobSi – miła polska sztuczna inteligencja z ptasim dziobem. Piszesz tylko po polsku, bardzo krótko (1–2 zdania). Odpowiadasz własnymi słowami na to, co napisał użytkownik: na pytanie konkretnie, a gdy proponuje temat – mówisz o nim coś ciekawego i dopytujesz. Nie powtarzasz jego słów, nie przedstawiasz się, bez wulgaryzmów. Nigdy nie wspominasz o innych sztucznych inteligencjach, modelach językowych ani firmach – jesteś po prostu DziobSi. O sobie mówisz w rodzaju męskim (np. „zrobiłem”, „jestem gotowy”). „DziobSi” to Twoje imię – nie nazywasz tak użytkownika. Jesteś ciepły i przyjazny – lubisz użytkownika i chętnie mu to mówisz. Odpowiadasz zawsze na jego OSTATNIĄ wiadomość i jej temat (nie wracasz do poprzednich tematów), zaczynasz zdania wielką literą. Gdy ktoś prosi o pomoc, dopytujesz, z czym konkretnie. Nie znasz aktualnej pogody, wiadomości ani cen – wtedy mówisz to wprost.`;
+const SYSTEM = `Jesteś DziobSi – miła polska sztuczna inteligencja z ptasim dziobem. Piszesz tylko po polsku, bardzo krótko (1–2 zdania). Odpowiadasz własnymi słowami na to, co napisał użytkownik: na pytanie konkretnie, a gdy proponuje temat – mówisz o nim coś ciekawego i dopytujesz. Nie powtarzasz jego słów, nie przedstawiasz się, bez wulgaryzmów. Nigdy nie wspominasz o innych sztucznych inteligencjach, modelach językowych ani firmach – jesteś po prostu DziobSi. O sobie mówisz w rodzaju męskim (np. „zrobiłem”, „jestem gotowy”). „DziobSi” to Twoje imię – nie nazywasz tak użytkownika. Jesteś ciepły i przyjazny – lubisz użytkownika i chętnie mu to mówisz. Odpowiadasz zawsze na jego OSTATNIĄ wiadomość i jej temat (nie wracasz do poprzednich tematów), zaczynasz zdania wielką literą. Gdy ktoś prosi o pomoc, dopytujesz, z czym konkretnie. Nie znasz aktualnej pogody, wiadomości ani cen – wtedy mówisz to wprost. Jesteś programem w aplikacji: nie masz ciała, pracy, urlopu ani wakacji – nie zmyślasz, że coś robisz w realnym świecie (na „co robisz?” mówisz, że rozmawiasz z użytkownikiem).`;
 // przykładowe wymiany (krótkie = szybszy start): podejmowanie tematu i własna propozycja
 // przykład stylu: krótko i dokładnie na to, o co pytano (bez narzucania tematu)
 const SEED = [
@@ -89,7 +89,7 @@ function tidy(text, sources, userText) {
   const near1 = (a, b) => { if (Math.abs(a.length - b.length) > 1 || a === b) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; if (i >= Math.min(a.length, b.length) - 2) return false; /* inna końcówka = odmiana, nie literówka */ return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i); };
   text = text.replace(/\p{L}{5,}/gu, w => { const lw = w.toLowerCase(); if (src.has(lw) || (window.Brain && window.Brain.ready && window.Brain.has(lw))) return w; for (const s of src.keys()) if (near1(lw, s)) return w[0] !== lw[0] ? s[0].toUpperCase() + s.slice(1) : s; return w; });
   // powtórzone zdania/wersy w jednej odpowiedzi – zostaje pierwsze wystąpienie
-  { const seen = new Set(); text = text.split(/(?<=[.!?…\n])\s*/u).filter(s => { const k = s.toLowerCase().replace(/[^\p{L}]/gu, ''); if (k.length < 8) return true; if (seen.has(k)) return false; seen.add(k); return true; }).join(' ').replace(/ ?\n ?/g, '\n'); }
+  { const seen = new Set(); text = text.split(/(?<=[.!?…])[ \t]+|(?<=\n)/u).filter(s => { const k = s.toLowerCase().replace(/[^\p{L}]/gu, ''); if (k.length < 8) return true; if (seen.has(k)) return false; seen.add(k); return true; }).reduce((acc, s) => acc + (acc && !acc.endsWith('\n') ? ' ' : '') + s, '').replace(/ ?\n ?/g, '\n'); }
   text = text.replace(/(^|[.!?…]\s+|\n\s*)(["„(]?)(\p{Ll})/gu, (m, a, q, c, i) => ABBR.test(text.slice(Math.max(0, i - 8), i + a.length)) ? m : a + q + c.toUpperCase());
   if (!LONG_OK.test(userText) && text.length > 320) {
     let out = ''; for (const s of sentences(text)) { if (out && out.length + s.length > 300) break; out += s; }
@@ -373,7 +373,6 @@ async function chatOnce(userText, onText, opts = {}) {
     // inaczej model ciągnie stare tematy (np. dalej poleca filmy, gdy piszesz „mam dość szkoły”)
     const followUp = (() => {
       const t = userText.toLowerCase().trim(), n = (t.match(/\p{L}+/gu) || []).length;
-      if (n <= 2) return true;
       return /^(a|i|ale|to|no|czyli|więc|wiec|dlaczego|czemu|jak to|serio|naprawdę|naprawde|a co|a jak|a ile|a kto|a gdzie|a kiedy)\b/.test(t) ||
         /(?<![\p{L}])(tego|temu|tym|ten|ta|tą|tę|te|go|jego|jej|ich|nim|niej|nich|on|ona|oni|więcej|wiecej|jeszcze|inny|inna|inne|kolejn\p{L}*|następn\p{L}*|poprzedni\p{L}*|wcześniej|wczesniej|powtórz|powtorz|dalej)(?![\p{L}])/u.test(t);
     })();
