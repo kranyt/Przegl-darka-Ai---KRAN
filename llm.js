@@ -75,6 +75,11 @@ function dropRepeats(text, prevReplies) {
 // porządki w odpowiedzi: zdania wielką literą, nazwy własne tak jak w źródłach, bez przydługich wywodów
 const LONG_OK = /wiersz|rym|przepis|jak (zrobić|ugotować|upiec|przygotować)|opowiadani|bajk|histori|list[aęy]|wymień|krok po kroku|wypracowani|plan\b|esej|piosenk/i;
 function tidy(text, sources, userText) {
+  // wstawki-szablony i meta-komentarze modelu: „[nazwa aplikacji]”, „(Zwrot do użytkownika)”
+  text = text.replace(/,?\s*(np\.|na przyk[lł]ad:?)\s*\[[^\]\n]{1,60}\]/giu, '').replace(/[^.!?\n]*\[[^\]\n]{1,60}\][^.!?\n]*[.!?]?/g, '').replace(/\s*\((zwrot|odpowied[zź]|uwaga|wskaz[oó]wka|notatka|komentarz|przyk[lł]ad odpowiedzi)[^)]{0,60}\)/giu, '');
+  // prognoz pogody model nie zna – zdania, które ją zmyślają, wylatują
+  if (/pogod|pada|deszcz|stopni/i.test(userText || '')) text = text.replace(/[^.!?\n]*(pogoda (b[eę]dzie|zapowiada)|zapowiada si[eę]|b[eę]dzie (pada|s[lł]onecznie|ciep|zimn|deszcz))[^.!?\n]*[.!?]?/giu, '');
+  text = text.replace(/[ \t]{2,}/g, ' ').trim();
   const names = new Map();
   for (const w of (sources.match(/(?<=[\p{L},;:–-]\s)\p{Lu}\p{Ll}{2,}/gu) || [])) names.set(w.toLowerCase(), w);
   for (const w of ['Polska', 'Polski', 'Polsce', 'Polskę', 'Polską', 'Warszawa', 'Warszawie', 'Warszawy', 'Kraków', 'Krakowie', 'Europa', 'Europie', 'Europy', 'Ziemia', 'Ziemi', 'Wisła', 'Wisły', 'Bałtyk', 'Bałtyku', 'Bóg', 'Boga', 'Wielkanoc', 'Boże Narodzenie']) if (!names.has(w.toLowerCase())) names.set(w.toLowerCase(), w);
