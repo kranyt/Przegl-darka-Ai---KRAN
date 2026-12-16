@@ -274,6 +274,29 @@
       return out;
     },
 
+    /* liczenie słowami: „ile to 15 razy 4”, „policz 120 podzielić przez 8”, „2 do potęgi 10”, „pierwiastek z 81”, „20% z 150” */
+    calc(text) {
+      let t = norm(text).replace(/[?!=]+$/g, '').trim();
+      const m = t.match(/^(?:a\s+)?(?:ile\s+(?:to\s+|jest\s+|wynosi\s+|b[eę]dzie\s+)?|policz\s+(?:mi\s+)?|oblicz\s+(?:mi\s+)?|wylicz\s+|podaj wynik\s+)?(.+)$/);
+      if (!m) return null;
+      let e = ' ' + m[1] + ' ';
+      e = e.replace(/(\d+(?:[.,]\d+)?)\s*%\s*z\s*(\d+(?:[.,]\d+)?)/g, '($1/100*$2)')
+        .replace(/pierwiastek\s+(?:kwadratowy\s+)?z\s*(\d+(?:[.,]\d+)?)/g, 'Math.sqrt($1)')
+        .replace(/\s(?:razy|pomno[żz]one przez|pomno[żz]y[cć] przez|x|×)\s/g, ' * ')
+        .replace(/\s(?:plus|dodać|doda[cć]|i)\s/g, ' + ')
+        .replace(/\s(?:minus|odjąć|odj[aą][cć]|mniej)\s/g, ' - ')
+        .replace(/\s(?:podzieli[cć] przez|podzielone przez|dzielone przez|dzielone na|przez|:)\s/g, ' / ')
+        .replace(/\s(?:do pot[eę]gi|do)\s/g, ' ** ').replace(/\^/g, '**').replace(/(\d),(\d)/g, '$1.$2').replace(/\s+/g, ' ').trim();
+      if (!/\d/.test(e) || !/[-+*/]|Math/.test(e) || !/^(?:[\d\s+\-*/().]|Math\.sqrt)+$/.test(e)) return null;
+      try {
+        const v = Function('"use strict";return (' + e + ')')();
+        if (typeof v !== 'number' || !isFinite(v)) return null;
+        const r = Math.round(v * 1e10) / 1e10;
+        const shown = m[1].replace(/\s+/g, ' ').trim();
+        return `${shown} = **${r.toLocaleString('pl-PL', { maximumFractionDigits: 10 })}** 🧮`;
+      } catch (err) { return null; }
+    },
+
     /* ---------- odpowiedzi (krótkie) ---------- */
     reply(msg) {
       const raw = msg.trim();

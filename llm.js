@@ -21,8 +21,6 @@ const SYSTEM = `Jesteś DziobSi – miła polska sztuczna inteligencja z ptasim 
 const SEED = [
   { role: 'user', content: 'Jak się masz?' },
   { role: 'assistant', content: 'Świetnie, dzięki! A u Ciebie co słychać?' },
-  { role: 'user', content: 'Jaka jest stolica Polski?' },
-  { role: 'assistant', content: 'Stolicą Polski jest Warszawa.' },
 ];
 // temat zaproponowany przez użytkownika: „pogadamy o basenie” → „basen”
 function topicOf(user) {
@@ -84,6 +82,7 @@ function tidy(text, sources, userText) {
     if (/^polsk/.test(w) && !/(?:^|\s)(w|we|do|z|ze|dla|o|po|przez|nad|przed)\s$/i.test(text.slice(Math.max(0, i - 4), i))) return w;
     return N;
   });
+  text = text.replace(/(\p{L}+)(y|i)\/a(?![\p{L}])/gu, '$1$2').replace(/(\p{L}+[łl])(em)?\/(?:a|am|łam)(?![\p{L}])/gu, '$1$2'); // „zadowolony/a”, „zrobiłem/am” → rodzaj męski
   const ABBR = /(?:^|[\s(])(?:np|m\.in|tzw|ok|itp|itd|tj|ur|zm|wg|dr|prof|godz|min|r|w|ul|nr|ang|łac|ds|pt|zob|pkt|tys|mln|mld|im|św)\.\s+$/i;
   // słowa z pytania / źródeł przekręcone przez model („Fotosnteza” → „Fotosynteza”)
   const src = new Map(); for (const w of (sources.match(/\p{L}{5,}/gu) || [])) src.set(w.toLowerCase(), w.toLowerCase());
