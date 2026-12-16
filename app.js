@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.18.2';
+  const APP_VERSION = '3.18.3';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -191,8 +191,8 @@
       }
       // z Mózgiem AI pamięć trafia do modelu (odpowiada sam); bez niego – odpowiedź z pamięci
       const rec = M.recall(text);
-      if (rec && !(llm && llm.ready && aiOn())) { lastSrc = 'mem'; return rec; }
-      memHint = rec; // z Mózgiem AI: odpowiedź z pamięci trafia do modelu jako pewna informacja
+      // pytanie o to, co DziobSi wie o użytkowniku (imię, wiek, miasto…): odpowiedź prosto z pamięci – zawsze dokładna, bez kredytów
+      if (rec) { lastSrc = 'mem'; return rec; }
       // pytania o uczucia DziobSi do użytkownika: model ma pewność, że go lubi
       if (!memHint && /(lubisz|kochasz|nienawidzisz|wkurzam|denerwuj[eę]) (mnie|mni)|jeste[sś]my (przyjaci|kumpl|ziomk)|b[eę]dziesz moim (przyjaciel|kumpl|ziomk)/.test(lower)) memHint = 'DziobSi bardzo lubi użytkownika i chętnie się z nim przyjaźni.';
     }
