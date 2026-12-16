@@ -486,6 +486,21 @@
     }
   }
   $('#btnNew').addEventListener('click', clearChat);
+  /* Android: przycisk „wstecz” zamyka okno / wraca do czatu, a dopiero na czacie chowa aplikację */
+  (function backButton() {
+    const C = window.Capacitor;
+    if (!C || !C.isNativePlatform || !C.isNativePlatform() || !C.registerPlugin) return;
+    try {
+      const App = C.registerPlugin('App');
+      App.addListener('backButton', () => {
+        if (live) { endLive(); return; }
+        for (const id of ['#sizeDialog', '#chatsDialog']) { const d = $(id); if (d && !d.hidden) { d.hidden = true; return; } }
+        const cur = document.querySelector('.tabbar button.active');
+        if (cur && cur.dataset.tab !== 'chat') { showTab('chat'); return; }
+        App.minimizeApp();
+      });
+    } catch (e) { console.warn(e); }
+  })();
   $('#btnChats').addEventListener('click', () => { saveChat(); renderChats(); $('#chatsDialog').hidden = false; });
   $('#btnChatsClose').addEventListener('click', () => { $('#chatsDialog').hidden = true; });
   $('#btnChatsNew').addEventListener('click', () => { clearChat(); $('#chatsDialog').hidden = true; showTab('chat'); });
