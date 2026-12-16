@@ -106,6 +106,7 @@ function tidy(text, sources, userText) {
   text = text.replace(/([.!?])\s+["„”]?[A-ZĄĆĘŁŃÓŚŹŻ]{2,}(?:-[A-Z]+)?["”]?[.!?]?(?=\s|$)/g, '$1'); // osierocone „IMGW.”
   text = text.replace(/,\s*ale ja (lubi[eę]|wol[eę]) (m[oó]wi[cć]|nazywa[cć])[^.!?\n]*/giu, '').replace(/^\s*(troch[eę] )?trudno powiedzie[cć][.…!]*\s*(ale\s+)?(jak [^?\n]*\?\s*)?/iu, '');
   if (/^(dzi[eę]ki|dzi[eę]kuj[eę])?[ ,!.]*(pa+|papa|nara|do (zobaczenia|jutra|widzenia)|dobranoc|na razie|bye)\b/i.test((userText || '').trim())) text = text.replace(/^\s*(dobry wiecz[oó]r|dzie[nń] dobry|witaj|cze[sś][cć])[!.,]\s*/iu, '');
+  text = text.replace(/^(\s*Mo[zż]esz) (te[zż]|r[oó]wnie[zż]) /u, '$1 ');
   text = text.replace(/(IMGW(?:-PIB)?)\s*\([^)]{0,80}\)/g, '$1').replace(/,?\s*ale (to )?nie (jest|wiem)[^.!?\n]*(odpowied|pomo|przyda|pytani)[^.!?\n]*/giu, '');
   // zmyślone „ciekawostki” i wspomnienia (model nie ma dzieciństwa; „Polska zdobyła złoto na MŚ 2014”)
   if (sources.length < (userText || '').length + 400) { let cut = false; const kept = sentences(text).filter(x => { const bad = /^\s*czy wiesz,? [zż]e/i.test(x) || /(gra[lł]em|by[lł]em|je[zź]dzi[lł]em|chodzi[lł]em|mieszka[lł]em|uczy[lł]em si[eę])[^.!?\n]*(dzieci[nń]stw|m[lł]odo[sś]ci|kiedy[sś]|w szkole)/i.test(x) || /(?<![\p{L}])(ja )?(te[zż] )?mam (psa|kota|koty|chomik|rybk|brata|siostr|dziewczyn|ch[lł]opak|rodzin|dom\b|samoch|auto)|(?<![\p{L}])(gram|trenuj[eę]|mieszkam|chodz[eę] do|ucz[eę] si[eę] w|pracuj[eę])(?![\p{L}])[^.!?\n]*(klub|od \d+ lat|szko[lł]|dru[zż]yn|firm)/iu.test(x); const dep = cut && /^\s*(to (by[lł]o )?(niesamowit|niezwyk|ciekaw|imponuj|wspania|naprawd)|niesamowite|wow)/i.test(x); cut = bad || dep; return !cut; }); if (kept.length) text = kept.join('').trim(); }
@@ -461,7 +462,7 @@ async function chatOnce(userText, onText, opts = {}) {
     text = tidy(text, [userText, ctx && ctx.facts, opts.hint, window.DziobMemory && window.DziobMemory.prompt()].filter(Boolean).join(' '), userText);
     text = text.replace(/\s*(\n|\s)\d{1,2}[.)]\s*$/, '').trim(); // urwana lista („… 5.”)
     // „Oczywiście!” na początku pasuje tylko do próśb
-    if (!/\?|pom[oó][zż]|napisz|opowiedz|zr[oó]b|powiedz|daj|wymy[sś]l|mo[zż]esz|prosz[eę]|poka[zż]|wyt[lł]umacz|policz|podaj|polec/i.test(userText)) text = text.replace(/^(Oczywi[sś]cie|Jasne|Pewnie|Okej|Ok)[!,.]\s*(\p{L})/u, (m, a, c) => c.toUpperCase());
+    if (!/^\s*czy |pom[oó][zż]|napisz|opowiedz|zr[oó]b|powiedz|daj|wymy[sś]l|mo[zż]esz|prosz[eę]|poka[zż]|wyt[lł]umacz|policz|podaj|polec/i.test(userText)) text = text.replace(/^(Oczywi[sś]cie|Jasne|Pewnie|Okej|Ok)[!,.]\s*(\p{L})/u, (m, a, c) => c.toUpperCase());
     // krótki limit długości: jeśli odpowiedź urwała się w połowie, zostaw pełne zdania
     if (!/[.!?…)"”]\s*$/.test(text)) { const cut = text.match(/^[\s\S]*[.!?…]/); if (cut && cut[0].length > 15) text = cut[0]; }
     text = text.replace(/\s*(\n|\s)\d{1,2}[.)]\s*$/, '').replace(/[ \t]*\n?[^.!?\n]*:\s*$/, '').trim(); // urwana lista („… 3.”, „Krok 2:”)
