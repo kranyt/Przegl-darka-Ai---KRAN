@@ -92,7 +92,7 @@ async function viaServer(messages, maxTokens, opts = {}, timeoutMs = 40000) {
     const res = await fetch(server.url.replace(/\/+$/, '') + '/v1/chat/completions', {
       method: 'POST', signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', 'X-DziobSi-Device': deviceId, ...(server.key ? { Authorization: 'Bearer ' + server.key } : {}) },
-      body: JSON.stringify({ messages, max_tokens: maxTokens, temperature: opts.temperature || 0.6, top_p: 0.9, top_k: 40, min_p: 0.05,
+      body: JSON.stringify({ messages, max_tokens: maxTokens, temperature: opts.temperature || 0.3, top_p: 0.85, top_k: 30, min_p: 0.05,
         // bez kar frequency/presence – na serwerze rozbijały słowa („Kot y”); łagodna kara za powtórzenia wystarcza
         repeat_penalty: 1.1, repeat_last_n: 64, cache_prompt: true, stream: false }),
     });
@@ -173,7 +173,7 @@ async function generate(turns, onText, opts = {}) {
     messages = [{ role: 'system', content: system() + (mm.length ? '\n' + mm[0].content : '') }, ...SEED, ...turns];
   }
   const req = () => wllama.createChatCompletion({
-    messages, max_tokens: maxTok, temperature: opts.temperature || 0.6, top_p: 0.9, top_k: 40, min_p: 0.05,
+    messages, max_tokens: maxTok, temperature: opts.temperature || 0.3, top_p: 0.85, top_k: 30, min_p: 0.05,
     penalty_repeat: 1.15, penalty_last_n: 128, frequency_penalty: 0.4, presence_penalty: 0.3,
     stream: true,
   });
@@ -346,14 +346,14 @@ async function chatOnce(userText, onText, opts = {}) {
     if (convo.length > (safe ? 4 : 10) || convo.reduce((n, m) => n + m.content.length, 0) > (safe ? 800 : 2200)) convo = convo.slice(-2);
     let text = await generate([...conv(), { role: 'user', content: ask }], onText, { long: !!(ctx || opts.attach) });
     if (ctx && text && copies(ctx.facts, text)) {
-      const own = await generate([...conv(), { role: 'user', content: ask + '\n(Nie przepisuj – powiedz to prościej, swoimi słowami.)' }], onText, { long: true, temperature: 0.8 });
+      const own = await generate([...conv(), { role: 'user', content: ask + '\n(Nie przepisuj – powiedz to prościej, swoimi słowami.)' }], onText, { long: true, temperature: 0.5 });
       if (own && !copies(ctx.facts, own)) text = own;
     }
     const longMsg = words(userText).length >= 3; // krótkie wiadomości („Eli”, „ale co”) nie są sprawdzane pod kątem powtarzania
     if (!text || (longMsg && echoes(userText, text))) {
       // model powtórzył wiadomość albo nic nie powiedział – spróbuj jeszcze raz
       onText && onText('');
-      const again = await generate([...conv(), { role: 'user', content: ask + '\n(Odpowiedz mi własnymi słowami.)' }], onText, { temperature: 0.9, long: !!ctx });
+      const again = await generate([...conv(), { role: 'user', content: ask + '\n(Odpowiedz mi własnymi słowami.)' }], onText, { temperature: 0.55, long: !!ctx });
       if (again && !(longMsg && echoes(userText, again))) text = again;
       else if (!text) text = again;
     }
@@ -371,7 +371,7 @@ async function chatOnce(userText, onText, opts = {}) {
     if (fresh.length < 12 && prevs.length) {
       // całe zdanie już padło wcześniej – jedna krótka, szybka nowa próba
       onText && onText('');
-      const again = await generate([...convo, { role: 'user', content: userText + '\n(Odpowiedz inaczej niż wcześniej.)' }], onText, { temperature: 0.9, short: true });
+      const again = await generate([...convo, { role: 'user', content: userText + '\n(Odpowiedz inaczej niż wcześniej.)' }], onText, { temperature: 0.55, short: true });
       fresh = dropRepeats(again, prevs) || again || text;
     }
     text = dropRepeatedQuestion(fresh || text, prev);

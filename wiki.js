@@ -28,7 +28,7 @@
       /^(?:a\s+)?(?:gdzie (?:leży|leżą|jest|są|znajduje się|znajdują się|mieszka))\s+(.{2,80})$/iu,
       /^(?:opowiedz(?: mi)?|powiedz(?: mi)?|co wiesz|napisz(?: mi)?|wyjaśnij(?: mi)?|wytłumacz(?: mi)?)\s+(?:coś\s+)?(?:o|czym jest|co to)\s+(.{2,80})$/iu,
       /^(?:kto (?:wynalazł|odkrył|napisał|namalował|zbudował|założył|wymyślił|stworzył|skomponował|zagrał))\s+(.{2,80})$/iu,
-      /^(?:kiedy|w którym roku|ile|jak (?:działa|działają|powstał[aoy]?|powstaje)|dlaczego|z czego|jaka jest stolica|jaka jest|jaki jest|jakie są|który|która)\s+(.{2,80})$/iu,
+      /^(?:kiedy (?:był[aoy]?|urodził[aoy]?|zmarł[aoy]?|powstał[aoy]?|wybuchł[aoy]?|odbył[aoy]? się)|w którym roku|jaka jest stolica|jak (?:daleko|wysok\p{L}+|duż\p{L}+) jest|ile (?:lat ma|ma lat|mieszkańców|wynosi|waży|kosztuje))\s+(.{2,80})$/iu,
     ];
     for (const re of pats) { const m = t.match(re); if (m) return { topic: m[1].trim(), full: t }; }
     return null;
@@ -36,19 +36,12 @@
 
   // Szersze: czy warto się doinformować? (każde pytanie o świat, także bez typowego początku)
   function wantsInfo(text) {
+    // tylko wyraźne pytania encyklopedyczne (co to jest…, kim był…, gdzie leży…, w którym roku…);
+    // resztę – rozmowę, opinie, proste pytania, liczenie – DziobSi ogarnia sam, bez Wikipedii
     const q = topicOf(text);
-    if (q) return q;
-    const t = strip(text.trim().replace(/[?!.…]+$/, '').trim()), low = t.toLowerCase();
-    if (/(^|\s)(ty|ciebie|cię|cie|tobie|tobą|twoj\p{L}*|twój|dziobsi|mnie|mi|ja|mój|moja|moje|moim|mam|jestem|lubisz|kochasz)(\s|$)/u.test(low)) return null;
-    const words = low.match(/\p{L}{2,}/gu) || [];
-    if (words.length < 2 || words.length > 14) return null;
-    if (chatty(low)) return null;
-    // tylko pytania o fakty: konkretne słowo pytające albo nazwa własna w pytaniu
-    const factual = /^(kto|kim|kiedy|gdzie|ile|dlaczego|czemu|skąd|jaki|jaka|jakie|jakiego|który|która|które|czym|z czego|w którym|od kiedy|do kiedy)\s/.test(low);
-    const proper = /\s[A-ZĄĆĘŁŃÓŚŹŻ]\p{L}{2,}/u.test(' ' + t.slice(1)); // nazwa własna w środku zdania
-    const question = /\?\s*$/.test(text) || /^(czy|co|jak)\s/.test(low);
-    if (!factual && !(proper && question)) return null;
-    return { topic: t, full: t, loose: true };
+    if (!q) return null;
+    if ((q.topic.match(/\p{L}{2,}/gu) || []).length > 6) return null; // długie zdanie to nie hasło z encyklopedii
+    return { ...q, loose: true };
   }
 
   async function get(url, signal) {

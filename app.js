@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.15.2';
+  const APP_VERSION = '3.16.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -147,7 +147,7 @@
       lastSrc = 'basic';
       if (llm && llm.ready && aiOn()) {
         try {
-          const out = await llm.chat(Brain.fixText(text || (att.kind === 'video' ? 'Co sądzisz o tym filmie?' : 'Co sądzisz o tym zdjęciu?')), () => {}, { attach: att.desc });
+          const out = await llm.chat(Brain.fixInput(text || (att.kind === 'video' ? 'Co sądzisz o tym filmie?' : 'Co sądzisz o tym zdjęciu?')), () => {}, { attach: att.desc });
           const sv = llm.lastServed(); lastCredit = sv && sv.cost ? sv.cost : 0;
           const c = spellfix(cleanup(out));
           if (c) { lastSrc = 'ai'; return c; }
@@ -205,11 +205,11 @@
       let ctx = null;
       if (chatMode() === 'essi' && window.DziobWiki && navigator.onLine !== false) { // tylko #EsSi+ ma dostęp do Wikipedii
         waitNote = '🌐 Sprawdzam w internecie…';
-        try { ctx = await DziobWiki.research(text); } catch (e) { ctx = null; }
+        try { ctx = await DziobWiki.research(Brain.fixInput(text)); } catch (e) { ctx = null; }
         waitNote = '';
       }
       // odpowiedź pokazujemy CAŁĄ naraz (z płynnym wejściem), a w trakcie – kropki z licznikiem czasu
-      const ask = () => llm.chat(Brain.fixText(text), () => {}, { context: memHint ? null : ctx, hint: memHint });
+      const ask = () => llm.chat(Brain.fixInput(text), () => {}, { context: memHint ? null : ctx, hint: memHint });
       let out = '', err = null;
       try { out = await ask(); } catch (e) {
         console.error(e); err = e;
@@ -219,8 +219,8 @@
       window.__aiError = err ? String((err && err.message) || err) : '';
       if (err && /Serwer DziobSi/.test(window.__aiError)) {
         lastSrc = 'basic';
-        if (/kredyt/.test(window.__aiError)) { const c = llm.info().credits; return `⚡ Skończyły się kredyty – odnowią się za ${fmtTime(c ? c.reset_in : 0)}. Do tego czasu odpowiadam prościej (bez serwera):\n\n` + Brain.reply(text); }
-        return Brain.reply(text);
+        if (/kredyt/.test(window.__aiError)) { const c = llm.info().credits; return `⚡ Skończyły się kredyty – odnowią się za ${fmtTime(c ? c.reset_in : 0)}. Do tego czasu odpowiadam prościej (bez serwera):\n\n` + Brain.reply(Brain.fixInput(text)); }
+        return Brain.reply(Brain.fixInput(text));
       }
       if (err) {
         lastSrc = 'err'; updateAI(llm.info());
@@ -246,7 +246,7 @@
       if (wa) { lastSrc = 'net'; return `${wa.text}\n\n📖 Źródło: [${wa.title}](${wa.url})\n\n🧠 Pobierz Mózg AI w Ustawieniach, a odpowiem własnymi słowami.`; }
     }
     await new Promise(r => setTimeout(r, 300));
-    return Brain.reply(text);
+    return Brain.reply(Brain.fixInput(text));
   }
 
   let pending = null; // załącznik czekający na wysłanie
@@ -287,7 +287,7 @@
       const res = await Promise.race([think(att ? clean : (clean || 'cześć'), typing, att), cancelled, timeout]);
       if (res === 'stop' || res === 'timeout') {
         lastSrc = 'basic';
-        reply = (res === 'timeout' ? 'Mózg AI myśli za długo, więc odpowiem szybciej: ' : '') + Brain.reply(text);
+        reply = (res === 'timeout' ? 'Mózg AI myśli za długo, więc odpowiem szybciej: ' : '') + Brain.reply(Brain.fixInput(text));
       } else reply = res;
     } catch (e) {
       reply = 'Ups: ' + e.message;

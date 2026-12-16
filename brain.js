@@ -168,6 +168,36 @@
       return w[0] === w[0].toUpperCase() && w[0] !== w[0].toLowerCase() ? best[0].toUpperCase() + best.slice(1) : best;
     },
     fixText(t) { return this.ready ? t.replace(/\p{L}+/gu, x => this.fixDiacritics(x)) : t; },
+    /* nieznane słowo → najpodobniejsze znane (literówki: „kotk” → „kotek”, „samohód” → „samochód”) */
+    nearest(w) {
+      const lw = w.toLowerCase();
+      if (lw.length < 3) return w;
+      const own = this.rank.get(lw) || 1e9;
+      if (own < 20000) return w; // popularne słowo – zostaw
+      const pick = (cands, max) => { let best = null, br = max; for (const c of cands) { const r = this.rank.get(c); if (r && r < br) { br = r; best = c; } } return best; };
+      const e1 = this.edits1(lw);
+      // podobne słowo dużo popularniejsze od napisanego (albo napisane nie istnieje w zwykłym słowniku)
+      let best = pick(e1, own === 1e9 ? 400000 : Math.min(own / 40, 400000));
+      if (!best && own === 1e9 && lw.length >= 5) { const e2 = new Set(); for (const a of e1) for (const x of this.edits1(a)) e2.add(x); best = pick(e2, 20000); }
+      if (!best) return w;
+      return w[0] !== lw[0] ? best[0].toUpperCase() + best.slice(1) : best;
+    },
+    edits1(w) {
+      const out = new Set();
+      for (let i = 0; i <= w.length; i++) {
+        const a = w.slice(0, i), b = w.slice(i);
+        if (b) out.add(a + b.slice(1));
+        if (b.length > 1) out.add(a + b[1] + b[0] + b.slice(2));
+        for (const c of ALPHABET) { if (b) out.add(a + c + b.slice(1)); out.add(a + c + b); }
+      }
+      out.delete(w); return out;
+    },
+    /* wiadomość użytkownika: polskie znaki + nieznane słowa zamienione na najpodobniejsze */
+    fixInput(t) {
+      if (!this.ready) return t;
+      t = this.fixText(t);
+      return t.replace(/(?<![\p{L}@#])\p{L}{3,}(?![\p{L}])/gu, x => /^\p{Lu}/u.test(x) && x !== x.toUpperCase() && t.indexOf(x) > 0 ? x : this.nearest(x));
+    },
 
     suggest(w, limit = 5) {
       w = norm(w);
