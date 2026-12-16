@@ -87,7 +87,12 @@ function tidy(text, sources, userText) {
     .replace(/[^.!?\n]*\[[^\]\n]*$/, '').replace(/\s*\((zwrot|odpowied[zź]|uwaga|wskaz[oó]wka|notatka|komentarz|przyk[lł]ad odpowiedzi)[^)]{0,60}\)/giu, '');
   // prognoz pogody model nie zna – zdania, które ją zmyślają, wylatują
   if (/pogod|pada|deszcz|stopni/i.test(userText || '')) text = text.replace(/[^.!?\n]*(pogoda (b[eę]dzie|zapowiada)|zapowiada si[eę]|b[eę]dzie (pada|s[lł]onecznie|ciep|zimn|deszcz))[^.!?\n]*[.!?]?/giu, '');
+  // znany błąd wiedzy małego modelu: „X jest największym miastem w Polsce” (to Warszawa)
+  if (!/warszaw/i.test(userText || '')) text = text.replace(/(,| i| oraz| a)[^.!?\n]*najwi[eę]ksz\p{L}* miast\p{L}* (w Polsce|Polski)[^.!?\n]*/giu, '').replace(/[^.!?\n]*najwi[eę]ksz\p{L}* miast\p{L}* (w Polsce|Polski)[^.!?\n]*[.!?]?/giu, m => /warszaw/i.test(m) ? m : '');
+  text = text.replace(/\s*\((Internetowa|Instytut)[^)]{0,40}\)/g, '').replace(/(?<!\.)\.\.(?!\.)/g, '.');
+  if ((text.match(/"/g) || []).length % 2) text = /"\s*$/.test(text) ? text.replace(/"\s*$/, '') : text.replace(/([.!?…])?\s*$/, '$1"');
   text = text.replace(/[ \t]{2,}/g, ' ').trim();
+  if (/pogod|pada|deszcz|stopni/i.test(userText || '') && text.replace(/[^\p{L}]/gu, '').length < 25) text = 'Nie sprawdzę prognozy pogody – zajrzyj do aplikacji pogodowej w telefonie albo na stronę IMGW. ☔';
   const names = new Map();
   for (const w of (sources.match(/(?<=[\p{L},;:–-]\s)\p{Lu}\p{Ll}{2,}/gu) || [])) names.set(w.toLowerCase(), w);
   for (const w of ['Polska', 'Polski', 'Polsce', 'Polskę', 'Polską', 'Warszawa', 'Warszawie', 'Warszawy', 'Kraków', 'Krakowie', 'Europa', 'Europie', 'Europy', 'Ziemia', 'Ziemi', 'Wisła', 'Wisły', 'Bałtyk', 'Bałtyku', 'Bóg', 'Boga', 'Wielkanoc', 'Boże Narodzenie']) if (!names.has(w.toLowerCase())) names.set(w.toLowerCase(), w);
