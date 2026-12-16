@@ -86,7 +86,7 @@ function tidy(text, sources, userText) {
     .replace(/(^|[.!?\n])[^.!?\n\[]*\][^.!?\n]*[.!?]?/g, '$1')                   // urwany szablon („…IMGW].”)
     .replace(/[^.!?\n]*\[[^\]\n]*$/, '').replace(/\s*\((zwrot|odpowied[zź]|uwaga|wskaz[oó]wka|notatka|komentarz|przyk[lł]ad odpowiedzi|to (jest )?[zż]art|[sś]miech|haha)[^)]{0,60}\)/giu, '');
   // prognoz pogody model nie zna – zdania, które ją zmyślają, wylatują
-  if (/pogod|pada|deszcz|stopni/i.test(userText || '')) text = text.replace(/[^.!?\n]*(pogoda (b[eę]dzie|zapowiada)|zapowiada si[eę]|b[eę]dzie (pada|s[lł]onecznie|ciep|zimn|deszcz))[^.!?\n]*[.!?]?/giu, '');
+  if (/pogod|pada|deszcz|stopni/i.test(userText || '')) text = text.replace(/[^.!?\n]*(pogoda (b[eę]dzie|zapowiada)|zapowiada si[eę]|prognoza jest|sytuacj\p{L}* meteorolog|b[eę]dzie (pada|s[lł]onecznie|ciep|zimn|deszcz))[^.!?\n]*[.!?]?/giu, '');
   // znany błąd wiedzy małego modelu: „X jest największym miastem w Polsce” (to Warszawa)
   if (!/warszaw/i.test(userText || '')) text = text.replace(/(,| i| oraz| a)[^.!?\n]*najwi[eę]ksz\p{L}* miast\p{L}* (w Polsce|Polski)[^.!?\n]*/giu, '').replace(/[^.!?\n]*najwi[eę]ksz\p{L}* miast\p{L}* (w Polsce|Polski)[^.!?\n]*[.!?]?/giu, m => /warszaw/i.test(m) ? m : '');
   if (!/warszaw/i.test(userText || '')) text = text.replace(/(,| oraz| a)[^.!?\n]*(najwi[eę]ksz\p{L}*[^.!?\n]{0,30}(polskich miast|w Polsce|Polski)|(polskich miast|w Polsce)[^.!?\n]{0,30}najwi[eę]ksz\p{L}*)[^.!?\n]*/giu, '');
@@ -115,7 +115,7 @@ function tidy(text, sources, userText) {
     if (/^polsk/.test(w) && !/(?:^|\s)(w|we|do|z|ze|dla|o|po|przez|nad|przed)\s$/i.test(text.slice(Math.max(0, i - 4), i))) return w;
     return N;
   });
-  text = text.replace(/(\p{L}+[łl])\/\p{L}+[łl]a(?![\p{L}])/gu, '$1').replace(/(\p{L}+e[sś])\/\p{L}+a[sś](?![\p{L}])/gu, '$1').replace(/\p{L}+a(by[sś]|[sś])\/(\p{L}+)(?![\p{L}])/gu, '$2').replace(/(?<![\p{L}])(\p{L}+[aiy])łam(?![\p{L}])/gu, '$1łem').replace(/(?<![\p{L}])(\p{L}+[aiy])łabym(?![\p{L}])/gu, '$1łbym').replace(/(\p{L}+)(y|i)\/a(?![\p{L}])/gu, '$1$2').replace(/(\p{L}+[łl])(em)?\/(?:a|am|łam)(?![\p{L}])/gu, '$1$2'); // „zadowolony/a”, „zrobiłem/am” → rodzaj męski
+  text = text.replace(/(?<![\p{L}])(jestem|by[lł]em|b[eę]d[eę]|czuj[eę] si[eę]) ((?:bardzo|taka|taki|trochę|zawsze|te[zż]|ju[zż]|naprawd[eę]) )?(\p{Ll}+?(?:ow|n|t|ł|w|k|d|l|s|z|r|c))a(?![\p{L}])/giu, '$1 $2$3y').replace(/(\p{L}+[łl])\/\p{L}+[łl]a(?![\p{L}])/gu, '$1').replace(/(\p{L}+e[sś])\/\p{L}+a[sś](?![\p{L}])/gu, '$1').replace(/\p{L}+a(by[sś]|[sś])\/(\p{L}+)(?![\p{L}])/gu, '$2').replace(/(?<![\p{L}])(\p{L}+[aiy])łam(?![\p{L}])/gu, '$1łem').replace(/(?<![\p{L}])(\p{L}+[aiy])łabym(?![\p{L}])/gu, '$1łbym').replace(/(\p{L}+)(y|i)\/a(?![\p{L}])/gu, '$1$2').replace(/(\p{L}+[łl])(em)?\/(?:a|am|łam)(?![\p{L}])/gu, '$1$2'); // „zadowolony/a”, „zrobiłem/am” → rodzaj męski
   const ABBR = /(?:^|[\s(])(?:np|m\.in|tzw|ok|itp|itd|tj|ur|zm|wg|dr|prof|godz|min|r|w|ul|nr|ang|łac|ds|pt|zob|pkt|tys|mln|mld|im|św)\.\s+$/i;
   // słowa z pytania / źródeł przekręcone przez model („Fotosnteza” → „Fotosynteza”)
   const src = new Map(); for (const w of (sources.match(/\p{L}{5,}/gu) || [])) src.set(w.toLowerCase(), w.toLowerCase());
@@ -417,6 +417,11 @@ async function chatOnce(userText, onText, opts = {}) {
     if (ctx && text && copies(ctx.facts, text)) {
       const own = await generate([...conv(), { role: 'user', content: ask + '\n(Nie przepisuj – powiedz to prościej, swoimi słowami.)' }], onText, { long: true, temperature: 0.5 });
       if (own && !copies(ctx.facts, own)) text = own;
+    }
+    if (text && /^(jak|co|kto|gdzie|kiedy|dlaczego|czemu|ile|napisz|opowiedz|podaj|wyja[sś]nij)/i.test(userText.trim()) && /nie jestem (pew|w stanie)|nie wiem,? jak|nie potrafi[eę]|nie umiem/i.test(text)) {
+      onText && onText('');
+      const sure = await generate([...conv(), { role: 'user', content: ask + '\n(Odpowiedz konkretnie – znasz odpowiedź.)' }], onText, { temperature: 0.5, long: true, creative: LONG_OK.test(userText) });
+      if (sure && !/nie jestem (pew|w stanie)|nie wiem,? jak|nie potrafi[eę]|nie umiem/i.test(sure)) text = sure;
     }
     const longMsg = words(userText).length >= 3; // krótkie wiadomości („Eli”, „ale co”) nie są sprawdzane pod kątem powtarzania
     if (!text || (longMsg && echoes(userText, text))) {
