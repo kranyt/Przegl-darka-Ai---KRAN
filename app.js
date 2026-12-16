@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.17.0';
+  const APP_VERSION = '3.18.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -137,7 +137,7 @@
       return s && Math.abs(s.length - w.length) <= 1 ? s : w;
     });
   }
-  const cleanup = t => t.replace(/(?<!\p{L})(Bielik\p{L}*|SpeakLeash|ChatGPT|GPT-?\d*\w*|OpenAI|Claude|Anthropic|Gemini|Bard|Copilot|LLaMA|Llama|Mistral|Meta AI|Qwen|DeepSeek)(?!\p{L})/gu, 'DziobSi').replace(/^\s*\**dziob\s?si\**\s*:\s*/i, '').replace(/\s*(je[sś]li|gdyby[sś]?)\s+(masz|b[eę]dziesz mia[lł]).{0,40}pyta\S*.*$/is, '').trim();
+  const cleanup = t => t.replace(/(?<!\p{L})(Bielik\p{L}*|SpeakLeash|ChatGPT|GPT-?\d*\w*|OpenAI|Claude|Anthropic|Gemini|Bard|Copilot|LLaMA|Llama|Mistral|Meta AI|Qwen|DeepSeek)(?!\p{L})/gu, 'DziobSi').replace(/^\s*\**dziob\s?si\**\s*:\s*/i, '').replace(/,\s*DziobSi\s*(?=[!.?,])/g, '').replace(/(^|[.!?]\s+)DziobSi,\s*(\p{L})/gu, (m, p, c) => p + c.toUpperCase()).replace(/\s*(je[sś]li|gdyby[sś]?)\s+(masz|b[eę]dziesz mia[lł]).{0,40}pyta\S*.*$/is, '').trim();
 
   let memHint = null;
   async function think(text, typing, att) {

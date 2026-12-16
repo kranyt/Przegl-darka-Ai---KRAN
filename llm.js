@@ -15,7 +15,7 @@ const noThink = t => t.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/^\s
 let warming = null; // rozgrzewka w tle po starcie
 const KEY = 'dziobsi:llm:installed';
 
-const SYSTEM = `Jesteś DziobSi – miła polska sztuczna inteligencja z ptasim dziobem. Piszesz tylko po polsku, bardzo krótko (1–2 zdania). Odpowiadasz własnymi słowami na to, co napisał użytkownik: na pytanie konkretnie, a gdy proponuje temat – mówisz o nim coś ciekawego i dopytujesz. Nie powtarzasz jego słów, nie przedstawiasz się, bez wulgaryzmów. Nigdy nie wspominasz o innych sztucznych inteligencjach, modelach językowych ani firmach – jesteś po prostu DziobSi.`;
+const SYSTEM = `Jesteś DziobSi – miła polska sztuczna inteligencja z ptasim dziobem. Piszesz tylko po polsku, bardzo krótko (1–2 zdania). Odpowiadasz własnymi słowami na to, co napisał użytkownik: na pytanie konkretnie, a gdy proponuje temat – mówisz o nim coś ciekawego i dopytujesz. Nie powtarzasz jego słów, nie przedstawiasz się, bez wulgaryzmów. Nigdy nie wspominasz o innych sztucznych inteligencjach, modelach językowych ani firmach – jesteś po prostu DziobSi. O sobie mówisz w rodzaju męskim (np. „zrobiłem”, „jestem gotowy”). „DziobSi” to Twoje imię – nie nazywasz tak użytkownika. Odpowiadasz zawsze na jego OSTATNIĄ wiadomość, zaczynasz zdania wielką literą. Nie znasz aktualnej pogody, wiadomości ani cen – wtedy mówisz to wprost.`;
 // przykładowe wymiany (krótkie = szybszy start): podejmowanie tematu i własna propozycja
 // przykład stylu: krótko i dokładnie na to, o co pytano (bez narzucania tematu)
 const SEED = [
@@ -23,6 +23,8 @@ const SEED = [
   { role: 'assistant', content: 'Świetnie, dzięki! A u Ciebie co słychać?' },
   { role: 'user', content: 'Ile to 7 razy 8?' },
   { role: 'assistant', content: '7 razy 8 to 56.' },
+  { role: 'user', content: 'pomóż mi z matmą' },
+  { role: 'assistant', content: 'Jasne, pomogę! Z czym konkretnie – ułamki, równania, a może zadanie tekstowe?' },
 ];
 // temat zaproponowany przez użytkownika: „pogadamy o basenie” → „basen”
 function topicOf(user) {
@@ -55,7 +57,8 @@ const english = t => !/[ąćęłńóśźż]/i.test(t) &&
   !/\b(jest|nie|sie|się|czy|jak|ale|mam|masz|jestem|co|ty|ja|mi|tak|bardzo|fajnie|mozesz|możesz)\b/i.test(t) &&
   (t.match(/\b(the|and|is|are|you|your|what|it's|with|my|love|great|this|that|have|for)\b/gi) || []).length >= 3;
 // instrukcja + pamięć o użytkowniku
-const system = () => (VARIANTS[variant].nothink ? SYSTEM + ' Odpowiadaj tylko po polsku. /no_think' : SYSTEM);
+const today = () => { try { return new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } };
+const system = () => { const s = SYSTEM + (today() ? ` Dziś jest ${today()}.` : ''); return VARIANTS[variant].nothink ? s + ' Odpowiadaj tylko po polsku. /no_think' : s; };
 let memMode = 'message'; // 'message' = osobna wiadomość (szybciej) | 'inline' = w instrukcji
 const memoryMsg = () => { const m = window.DziobMemory && window.DziobMemory.prompt(); return m ? [{ role: 'system', content: m }] : []; };
 // zdania, które już padły w poprzednich odpowiedziach -> usuń (model lubi kopiować sam siebie)
@@ -69,6 +72,26 @@ function dropRepeats(text, prevReplies) {
   const old = prevReplies.flatMap(sentences);
   const kept = sentences(text).filter(s => !old.some(o => similar(s, o)));
   return kept.join('').trim();
+}
+
+// porządki w odpowiedzi: zdania wielką literą, nazwy własne tak jak w źródłach, bez przydługich wywodów
+const LONG_OK = /wiersz|rym|przepis|jak (zrobić|ugotować|upiec|przygotować)|opowiadani|bajk|histori|list[aęy]|wymień|krok po kroku|wypracowani|plan\b|esej|piosenk/i;
+function tidy(text, sources, userText) {
+  const names = new Map();
+  for (const w of (sources.match(/(?<=[\p{L},;:–-]\s)\p{Lu}\p{Ll}{2,}/gu) || [])) names.set(w.toLowerCase(), w);
+  for (const w of ['Polska', 'Polski', 'Polsce', 'Polskę', 'Polską', 'Warszawa', 'Warszawie', 'Warszawy', 'Kraków', 'Krakowie', 'Europa', 'Europie', 'Europy', 'Ziemia', 'Ziemi', 'Wisła', 'Wisły', 'Bałtyk', 'Bałtyku', 'Bóg', 'Boga', 'Wielkanoc', 'Boże Narodzenie']) if (!names.has(w.toLowerCase())) names.set(w.toLowerCase(), w);
+  // „polski” bywa przymiotnikiem – tylko po przyimkach („w polsce”, „do polski”, „z polski”)
+  text = text.replace(/(?<![\p{L}])\p{Ll}{3,}(?![\p{L}])/gu, (w, i) => {
+    const N = names.get(w); if (!N) return w;
+    if (/^polsk/.test(w) && !/(?:^|\s)(w|we|do|z|ze|dla|o|po|przez|nad|przed)\s$/i.test(text.slice(Math.max(0, i - 4), i))) return w;
+    return N;
+  });
+  text = text.replace(/(^|[.!?…]\s+|\n\s*)(["„(]?)(\p{Ll})/gu, (m, a, q, c) => a + q + c.toUpperCase());
+  if (!LONG_OK.test(userText) && text.length > 320) {
+    let out = ''; for (const s of sentences(text)) { if (out && out.length + s.length > 300) break; out += s; }
+    text = out.trim() || text;
+  }
+  return text;
 }
 const CONVO_KEY = 'dziobsi:llm:convo';
 
@@ -378,6 +401,7 @@ async function chatOnce(userText, onText, opts = {}) {
     }
     text = dropRepeatedQuestion(fresh || text, prev);
     text = text.replace(/\*\*/g, '').replace(/^\s*[#>-]+\s*/gm, '').trim(); // bez urwanych znaczników formatowania
+    text = tidy(text, [userText, ctx && ctx.facts, opts.hint, window.DziobMemory && window.DziobMemory.prompt()].filter(Boolean).join(' '), userText);
     // krótki limit długości: jeśli odpowiedź urwała się w połowie, zostaw pełne zdania
     if (!/[.!?…)"”]\s*$/.test(text)) { const cut = text.match(/^[\s\S]*[.!?…]/); if (cut && cut[0].length > 15) text = cut[0]; }
     if (text) {

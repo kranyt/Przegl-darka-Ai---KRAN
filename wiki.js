@@ -28,7 +28,7 @@
       /^(?:a\s+)?(?:gdzie (?:leży|leżą|jest|są|znajduje się|znajdują się|mieszka))\s+(.{2,80})$/iu,
       /^(?:opowiedz(?: mi)?|powiedz(?: mi)?|co wiesz|napisz(?: mi)?|wyjaśnij(?: mi)?|wytłumacz(?: mi)?)\s+(?:coś\s+)?(?:o|czym jest|co to)\s+(.{2,80})$/iu,
       /^(?:kto (?:wynalazł|odkrył|napisał|namalował|zbudował|założył|wymyślił|stworzył|skomponował|zagrał))\s+(.{2,80})$/iu,
-      /^(?:kiedy (?:był[aoy]?|urodził[aoy]?|zmarł[aoy]?|powstał[aoy]?|wybuchł[aoy]?|odbył[aoy]? się)|w którym roku|jaka jest stolica|jak (?:daleko|wysok\p{L}+|duż\p{L}+) jest|ile (?:lat ma|ma lat|mieszkańców|wynosi|waży|kosztuje))\s+(.{2,80})$/iu,
+      /^(?:kiedy (?:był[aoy]?|urodził[aoy]?|zmarł[aoy]?|powstał[aoy]?|wybuchł[aoy]?|odbył[aoy]? się)|w którym roku|jak (?:daleko|wysok\p{L}+|duż\p{L}+) jest|ile (?:lat ma|ma lat|mieszkańców|wynosi|waży|kosztuje))\s+(.{2,80})$/iu,
     ];
     for (const re of pats) { const m = t.match(re); if (m) return { topic: m[1].trim(), full: t }; }
     return null;
