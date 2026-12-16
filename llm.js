@@ -99,6 +99,8 @@ function tidy(text, sources, userText) {
   if (/stolic/i.test(userText || '')) text = text.replace(/[^.!?\n]*(kilka|wiele|par[eę]|dwie|r[oó][zż]ne)[^.!?\n]*stolic[^.!?\n]*?(?:jest|to)\s+(\p{Lu}[\p{L}-]+)[^.!?\n]*[.!?]?/u, (m, a, x) => `Stolicą jest ${x}.`);
   // stolice: model dopisuje zmyślone rankingi wielkości („Paryż to drugie pod względem wielkości miasto…”)
   if (/stolic/i.test(userText || '')) text = text.replace(/[^.!?\n]*(drugi|trzeci|czwart|pi[aą]t)\p{L}* (pod wzgl[eę]dem|co do) (wielko[sś]ci|liczby)[^.!?\n]*[.!?]?/giu, '');
+  if (!/warszaw/i.test(userText || '')) text = text.replace(/(,| oraz| a| i)[^.!?\n]*wi[eę]ksz\p{L}*[^.!?\n]{0,20} (ni[zż]|od) Warszaw\p{L}*[^.!?\n]*/giu, '');
+  text = text.replace(/\s*\(nie musisz[^)]*\)/giu, '');
   text = text.replace(/(IMGW(?:-PIB)?)\s*\([^)]{0,80}\)/g, '$1').replace(/,?\s*ale (to )?nie (jest|wiem)[^.!?\n]*(odpowied|pomo|przyda|pytani)[^.!?\n]*/giu, '');
   // zmyślone „ciekawostki” i wspomnienia (model nie ma dzieciństwa; „Polska zdobyła złoto na MŚ 2014”)
   if (sources.length < (userText || '').length + 400) { let cut = false; const kept = sentences(text).filter(x => { const bad = /^\s*czy wiesz,? [zż]e/i.test(x) || /(gra[lł]em|by[lł]em|je[zź]dzi[lł]em|chodzi[lł]em|mieszka[lł]em|uczy[lł]em si[eę])[^.!?\n]*(dzieci[nń]stw|m[lł]odo[sś]ci|kiedy[sś]|w szkole)/i.test(x); const dep = cut && /^\s*(to (by[lł]o )?(niesamowit|niezwyk|ciekaw|imponuj|wspania|naprawd)|niesamowite|wow)/i.test(x); cut = bad || dep; return !cut; }); if (kept.length) text = kept.join('').trim(); }
@@ -115,7 +117,7 @@ function tidy(text, sources, userText) {
     if (/^polsk/.test(w) && !/(?:^|\s)(w|we|do|z|ze|dla|o|po|przez|nad|przed)\s$/i.test(text.slice(Math.max(0, i - 4), i))) return w;
     return N;
   });
-  text = text.replace(/(?<![\p{L}])(jestem|by[lł]em|b[eę]d[eę]|czuj[eę] si[eę]) ((?:bardzo|taka|taki|trochę|zawsze|te[zż]|ju[zż]|naprawd[eę]) )?(\p{Ll}+?(?:ow|n|t|ł|w|k|d|l|s|z|r|c))a(?![\p{L}])/giu, '$1 $2$3y').replace(/(\p{L}+[łl])\/\p{L}+[łl]a(?![\p{L}])/gu, '$1').replace(/(\p{L}+e[sś])\/\p{L}+a[sś](?![\p{L}])/gu, '$1').replace(/\p{L}+a(by[sś]|[sś])\/(\p{L}+)(?![\p{L}])/gu, '$2').replace(/(?<![\p{L}])(\p{L}+[aiy])łam(?![\p{L}])/gu, '$1łem').replace(/(?<![\p{L}])(\p{L}+[aiy])łabym(?![\p{L}])/gu, '$1łbym').replace(/(\p{L}+)(y|i)\/a(?![\p{L}])/gu, '$1$2').replace(/(\p{L}+[łl])(em)?\/(?:a|am|łam)(?![\p{L}])/gu, '$1$2'); // „zadowolony/a”, „zrobiłem/am” → rodzaj męski
+  text = text.replace(/(?<![\p{L}])(jestem|by[lł]em|b[eę]d[eę]|czuj[eę] si[eę]) ((?:bardzo|taka|taki|trochę|zawsze|te[zż]|ju[zż]|naprawd[eę]) )?(\p{Ll}+?(?:ow|n|t|ł|w|k|d|l|s|z|r|c))a(?![\p{L}])/giu, '$1 $2$3y').replace(/(\p{L}+[łl])\/\p{L}+[łl]a(?![\p{L}])/gu, '$1').replace(/(\p{L}+e[sś])\/\p{L}+a[sś](?![\p{L}])/gu, '$1').replace(/\p{L}+a(by[sś]|[sś])\/(\p{L}+)(?![\p{L}])/gu, '$2').replace(/(?<![\p{L}])(\p{L}+[aiy])łam(?![\p{L}])/gu, '$1łem').replace(/(?<![\p{L}])(\p{L}+[aiy])łabym(?![\p{L}])/gu, '$1łbym').replace(/(\p{L}+)(y|i)\/a(?![\p{L}])/gu, '$1$2').replace(/(\p{L}+[łl])(em)?\/(?:a|am|łam)(?![\p{L}])/gu, '$1$2').replace(/(?<![\p{L}\/])(\p{L}{3,})(?:\/\p{L}{3,})+(?![\p{L}\/])/gu, '$1'); // „zadowolony/a”, „zrobiłem/am” → rodzaj męski
   const ABBR = /(?:^|[\s(])(?:np|m\.in|tzw|ok|itp|itd|tj|ur|zm|wg|dr|prof|godz|min|r|w|ul|nr|ang|łac|ds|pt|zob|pkt|tys|mln|mld|im|św)\.\s+$/i;
   // słowa z pytania / źródeł przekręcone przez model („Fotosnteza” → „Fotosynteza”)
   const src = new Map(); for (const w of (sources.match(/\p{L}{5,}/gu) || [])) src.set(w.toLowerCase(), w.toLowerCase());
@@ -442,7 +444,7 @@ async function chatOnce(userText, onText, opts = {}) {
     const prevs = convo.filter(m => m.role === 'assistant').slice(-3).map(m => m.content);
     const prev = prevs[prevs.length - 1];
     let fresh = dropRepeats(text, prevs);
-    if (fresh.length < 12 && prevs.length) {
+    if (fresh.length < 25 && prevs.length) {
       // całe zdanie już padło wcześniej – jedna krótka, szybka nowa próba
       onText && onText('');
       const again = await generate([...convo, { role: 'user', content: userText + '\n(Odpowiedz inaczej niż wcześniej.)' }], onText, { temperature: 0.55, short: true });

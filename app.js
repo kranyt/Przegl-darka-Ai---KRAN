@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.20.8';
+  const APP_VERSION = '3.20.9';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -253,6 +253,10 @@
       if (clean && /^(jak (si[eę] )?(masz|czujesz|leci)|co (u ciebie|s[lł]ycha[cć]))/.test(lower) && !/(^|[.!?]\s*)(dobrze|[sś]wietnie|super|w porz[aą]dku|ok\b|okej|spoko|wspaniale|znakomicie|nie[zź]le|fajnie)|u mnie|czuj[eę] si[eę]|mam si[eę]|jestem (w )?(dobr|[sś]wietn|super|zadowol)/i.test(clean)) clean = 'U mnie świetnie, dzięki! 😊 ' + clean.replace(/^dzi[eę]kuj[eę] za pytanie[.!]?\s*/i, '');
       // „co robisz?” – model lubi zmyślać zajęcia; DziobSi właśnie rozmawia
       if (clean && /^(a )?co (teraz )?(robisz|porabiasz)/.test(lower) && !/rozmawiam|pomagam|czatuj|odpowiadam|gadam|piszemy|piszę z/i.test(clean)) clean = 'Rozmawiam z Tobą! 🐦 ' + clean.replace(/^(cze[sś][cć]|hej|siema)[!,.]?\s*/i, '').replace(/^ja te[zż] si[eę] dobrze bawi[eę]\.?\s*/i, '');
+      // dowcip: model często pisze pół żartu albo dziwny tekst – wtedy żart z zapasu DziobSi
+      if (clean && /(dowcip|[zż]art|kawa[lł])/.test(lower) && !/\?["”]?\s*[-–—]?\s*["„]?\s*\p{L}[^?]{7,}/u.test(clean)) clean = Brain.joke();
+      // pogoda: urwane / szablonowe odpowiedzi → jasna informacja
+      if (clean && /(pogod|b[eę]dzie pada|czy pada|ile stopni)/.test(lower) && (/^(ale|jednak|lecz|wi[eę]c)\b/i.test(clean) || /\((darmow|aplikacj|nazwa|strona)/i.test(clean))) clean = 'Nie sprawdzę prognozy pogody – zajrzyj do aplikacji pogodowej w telefonie albo na stronę IMGW. ☔';
       // niedomknięty cudzysłów (dowcipy, cytaty)
       if (clean && ((clean.match(/"/g) || []).length % 2)) clean = clean.replace(/\s*$/, '"');
       if (clean && (clean.match(/„/g) || []).length > (clean.match(/”/g) || []).length) clean = clean.replace(/\s*$/, '”');

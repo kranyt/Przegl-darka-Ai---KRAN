@@ -414,5 +414,6 @@
     [/prac[aęy]|szef|biur/, ['Praca bywa męcząca – pamiętaj o przerwach ☕', 'Jak Ci dziś minęła praca?']],
   ];
 
+  Brain.joke = joke;
   window.Brain = Brain;
 })();
