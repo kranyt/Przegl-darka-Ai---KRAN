@@ -7,7 +7,7 @@
 
   /* ---------- słowa -> wygląd (emotki) ---------- */
   const EMOJI = [
-    [/^dziobsi/, '🐦'], [/^kotwic/, '⚓'], [/^kot(?!ł)|^kotk|^kotek|^kocur|^kici/, '🐱'], [/^pies$|^psa$|^psy$|^psów$|^psow$|^psami$|^psem$|^psu$|^piesek|^piesk|^szczeni/, '🐶'],
+    [/^dziobsi/, '🐦'], [/^kotwic/, '⚓'], [/^kot(?!ł)|^kotk|^kotek|^kocur|^kici|^kocie$|^kocia$|^kocię/, '🐱'], [/^pies$|^psa$|^psy$|^psów$|^psow$|^psami$|^psem$|^psu$|^piesek|^piesk|^szczeni/, '🐶'],
     [/^ptak|^ptaszek|^ptaszk|^wróbl|^wróbel|^wrobel/, '🐦'], [/^ryb/, '🐟'], [/^mysz/, '🐭'], [/^ser$|^sera$|^sery$|^serek|^serk|^serem$/, '🧀'],
     [/^jabł|^jabl/, '🍎'], [/^banan/, '🍌'], [/^truskaw/, '🍓'], [/^arbuz/, '🍉'], [/^winogr/, '🍇'], [/^gruszk/, '🍐'], [/^cytryn/, '🍋'], [/^wiśni|^wisni|^czereśn/, '🍒'],
     [/^gwiazd/, '⭐'], [/^monet|^pieniądz|^pieniadz|^pieniędz|^kas[aęy]$|^złot[aeoy]$|^zlot[aeoy]$|^złota$|^złoto$/, '🪙'], [/^diament|^klejnot|^kryszta|^rubin|^szmaragd/, '💎'],
@@ -137,7 +137,10 @@
     if (!playerWord) {
       for (const c of clauses) {
         const ws = c.match(/\p{L}+/gu) || [];
-        for (const w of ws) { if (relOf(w)) break; if (!isStop(w) && (emojiOf(w) || (w.length >= 3 && !/^(quiz|labiryn|labiryncie|stukaj|klikaj)/.test(w)))) { playerWord = w; break; } }
+        for (let wi = 0; wi < ws.length; wi++) { const w = ws[wi]; if (relOf(w)) break;
+          // przymiotnik przed rzeczownikiem („kosmicznym kocie”) – graczem jest rzeczownik
+          { const nx = ws[wi + 1]; if (!emojiOf(w) && nx && !isStop(nx) && !relOf(nx) && !moveOf(nx) && !/(ą|ją|ują|ają)$/.test(nx) && /(ym|im|ego|ej|ą|ki|gi|ny|wy|ły|ty|ry|ży|ci|ni|we|ne|ła|na|wa|ta|ka|ga|ra|ża)$/.test(w)) continue; }
+          if (!isStop(w) && (emojiOf(w) || (w.length >= 3 && !/^(quiz|labiryn|labiryncie|stukaj|klikaj)/.test(w)))) { playerWord = w; break; } }
         if (playerWord || ws.some(relOf)) break;
       }
     }
@@ -293,7 +296,9 @@
 
     // tytuł: z cudzysłowu albo autorski
     const qm = raw.match(/[„"«](.+?)[”"»]/) || raw.match(/(?:nazwa|tytuł|tytul|nazywa się|nazywa sie)[:\s]+([^,.;\n]+)/i);
-    const pw = playerWord ? pretty(playerWord) : '';
+    // nazwa postaci w mianowniku (jeśli to znane zwierzę/rzecz): „kocie” → „Kot”
+    const NAME = { '🐱': 'Kot', '🐶': 'Pies', '🐦': 'Ptak', '🐟': 'Ryba', '🐭': 'Mysz', '🐉': 'Smok', '🤖': 'Robot', '🚗': 'Auto', '👻': 'Duch', '🧟': 'Zombie', '🧛': 'Wampir', '🚀': 'Rakieta', '🦖': 'Dinozaur', '🐸': 'Żaba', '🐰': 'Królik', '🦊': 'Lis', '🐻': 'Miś', '🐼': 'Panda', '🐧': 'Pingwin', '🦄': 'Jednorożec', '🐝': 'Pszczoła', '🦋': 'Motyl', '🐴': 'Koń', '🐷': 'Świnka', '🐵': 'Małpa', '🦁': 'Lew', '🐯': 'Tygrys', '🐍': 'Wąż' };
+    const pw = playerWord ? (NAME[emojiOf(playerWord)] || pretty(playerWord)) : '';
     const ADJ = ['Wielk', 'Szalon', 'Dzik', 'Nocn', 'Kosmiczn', 'Zwariowan', 'Tajemnicz', 'Niesamowit', 'Ekstremaln'];
     const [NOUN, END] = view === 'maze' ? ['Labirynt', 'y'] : shoot ? ['Bitwa', 'a'] : view === 'side' ? ['Wyprawa', 'a'] : view === 'tap' ? ['Polowanie', 'e'] : has('bad') ? ['Ucieczka', 'a'] : ['Przygoda', 'a'];
     const seed = [...raw].reduce((a, c) => a + c.charCodeAt(0), 0);

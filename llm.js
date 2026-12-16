@@ -152,7 +152,8 @@ const emit = () => listeners.forEach(fn => { try { fn(api.info()); } catch (e) {
 let fakeCrash = false; // tylko do testów automatycznych
 async function generate(turns, onText, opts = {}) {
   const maxTok = opts.short ? 40 : (safe ? 56 : 72) + (opts.long ? 24 : 0);
-  if (useServer()) {
+  // bez modelu w telefonie zawsze pytamy serwer (przerwa po błędzie ma sens tylko, gdy jest zapas w telefonie)
+  if (serverSet() && (useServer() || state !== 'ready')) {
     // na serwerze pamięć zawsze w instrukcji (jedna wiadomość systemowa pasuje do każdego szablonu rozmowy)
     const mm = memoryMsg();
     const msgs = [{ role: 'system', content: system() + (mm.length ? '\n' + mm[0].content : '') }, ...SEED, ...turns];
@@ -165,6 +166,7 @@ async function generate(turns, onText, opts = {}) {
     }
   }
   if (warming) await warming;
+  if (state !== 'ready' || !wllama) throw new Error('Serwer DziobSi nie odpowiada (' + (lastServerError || 'brak połączenia') + ')');
   if (fakeCrash) { fakeCrash = false; throw new Error('wllama has crashed, please reload the module'); }
   const last = turns[turns.length - 1];
   let messages = [{ role: 'system', content: system() }, ...SEED, ...turns.slice(0, -1), ...memoryMsg(), last];

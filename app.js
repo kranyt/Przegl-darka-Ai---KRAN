@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.16.2';
+  const APP_VERSION = '3.17.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -98,7 +98,7 @@
       d.innerHTML = attHtml(att) + esc(text).replace(/\n/g, '<br>') + (blocked ? '<span class="note">🚫 Niecenzuralne – brak odpowiedzi</span>' : '');
     } else {
       d.className = 'msg bot' + (text ? ' appear' : '');
-      d.innerHTML = `<img class="av" src="icons/icon.svg" alt=""><div class="body">${md(text)}${text ? `<p class="footer">${FOOTER}</p>` : ''}${src ? `<span class="note src">${esc(label || SRC[src] || '')}${text && window.DziobMedia ? '<button class="speak" data-speak aria-label="Przeczytaj na głos">🔊</button>' : ''}</span>` : ''}</div>`;
+      d.innerHTML = `<img class="av" src="icons/icon.svg" alt=""><div class="body">${md(text)}${text ? `<p class="footer">${FOOTER}</p>` : ''}${src ? `<span class="note src">${esc(label || SRC[src] || '')}${text && window.DziobMedia ? '<button class="speak" data-speak aria-label="Przeczytaj na głos">🔊</button>' : ''}${text ? '<button class="speak" data-copytext aria-label="Kopiuj odpowiedź">📋</button><button class="speak" data-share aria-label="Udostępnij">📤</button><button class="speak retry" data-retry aria-label="Inna odpowiedź">🔄</button>' : ''}</span>` : ''}</div>`;
       if (text) d._text = text;
     }
     box.appendChild(d);
@@ -220,7 +220,7 @@
       if (err && /Serwer DziobSi/.test(window.__aiError)) {
         lastSrc = 'basic';
         if (/kredyt/.test(window.__aiError)) { const c = llm.info().credits; return `⚡ Skończyły się kredyty – odnowią się za ${fmtTime(c ? c.reset_in : 0)}. Do tego czasu odpowiadam prościej (bez serwera):\n\n` + Brain.reply(Brain.fixInput(text)); }
-        return Brain.reply(Brain.fixInput(text));
+        return (navigator.onLine === false ? '📴 Brak internetu – odpowiadam prościej, bez serwera:\n\n' : '') + Brain.reply(Brain.fixInput(text));
       }
       if (err) {
         lastSrc = 'err'; updateAI(llm.info());
@@ -318,6 +318,22 @@
   box.addEventListener('click', e => {
     const sp = e.target.closest('[data-speak]');
     if (sp) { const m = sp.closest('.msg'); DziobMedia.stopSpeaking().then(() => DziobMedia.speak(m._text || m.innerText, voiceId())); return; }
+    const ct = e.target.closest('[data-copytext]');
+    if (ct) { const m = ct.closest('.msg'); copyText(m._text || '', null); ct.textContent = '✓'; setTimeout(() => { ct.textContent = '📋'; }, 1200); return; }
+    const sh = e.target.closest('[data-share]');
+    if (sh) {
+      const t = (sh.closest('.msg')._text || '') + '\n\n— DziobSi 🐦';
+      if (navigator.share) navigator.share({ text: t }).catch(() => {}); else { copyText(t, null); sh.textContent = '✓'; setTimeout(() => { sh.textContent = '📤'; }, 1200); }
+      return;
+    }
+    if (e.target.closest('[data-retry]')) { // ostatnia odpowiedź jeszcze raz, inaczej
+      if (busy) return;
+      let i = history.length - 1; while (i >= 0 && history[i].role !== 'user') i--;
+      if (i < 0) return;
+      const u = history[i]; history = history.slice(0, i); store.set('history', history); render();
+      send(u.text, u.att && u.att.desc ? null : undefined);
+      return;
+    }
     const c = e.target.closest('[data-copy]'), o = e.target.closest('[data-open]');
     if (c) copyText(codeStore[c.dataset.copy], c);
     if (o) { setEditor(codeStore[o.dataset.open], 'index.html'); showTab('code'); setView('run'); }

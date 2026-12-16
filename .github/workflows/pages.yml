@@ -1,8 +1,6 @@
 name: Publikacja DziobSi (GitHub Pages)
 on:
-  push:
-    branches: [main, ccr-b750805c-pi5q7j]
-  workflow_dispatch:
+  workflow_dispatch: # tylko ręcznie (GitHub Pages nie jest włączone w repo)
 permissions:
   contents: read
   pages: write

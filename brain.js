@@ -284,7 +284,7 @@
       if (/co robisz/.test(t)) return 'Czekam na Twoje pytanie 🐦';
       if (/(dzi[eę]kuj[eę]|dzi[eę]ki|thx)/.test(t)) return 'Proszę! 🐦';
       if (/^(ok|okej|spoko|dobrze|super|fajnie|git|xd|haha)\b/.test(t)) return pick(['👍', 'Spoko! 🐦', 'Super!']);
-      if (/(opowiedz )?(dowcip|żart|zart|kawa[lł])/.test(t)) return pick(JOKES);
+      if (/(opowiedz )?(dowcip|żart|zart|kawa[lł])/.test(t)) return joke();
 
       if (/(kt[oó]ra (jest )?godzina|jaka godzina)/.test(t))
         return `${new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })} 🕐`;
@@ -318,7 +318,13 @@
           ? 'Na takie pytania odpowiada pełny Mózg AI 🧠 Pobierz go raz w Ustawieniach (~1 GB) – potem zrozumiem każde pytanie, także bez internetu.'
           : pick(['Hmm, nie jestem tego pewien 🤔 Możesz zapytać inaczej?', 'Dobre pytanie! Opowiedz mi więcej, to spróbuję pomóc 🐦']);
       }
-      return pick(['Opowiedz mi więcej! 🐦', 'Ciekawe! I co było dalej?', 'Rozumiem. A jak się z tym czujesz?', 'Brzmi ciekawie! Mów dalej 🐦']);
+      // jedno słowo: reakcja na to słowo (a nie ogólnik)
+      const one = t.match(/^\p{L}{3,}$/u);
+      if (one) {
+        const w = t;
+        return pick([`„${w}” – co chcesz o tym wiedzieć? 🐦`, `${w.charAt(0).toUpperCase() + w.slice(1)}? Opowiedz, o co chodzi 🐦`]);
+      }
+      return pick(['Opowiedz mi więcej! 🐦', 'Ciekawe! I co było dalej?', 'Brzmi ciekawie! Mów dalej 🐦', 'Rozumiem! A co dalej? 🐦']);
     },
   };
 
@@ -333,11 +339,25 @@
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
   const JOKES = [
-    'Dlaczego DziobSi nigdy się nie gubi? Bo zawsze ma dziób na właściwym kierunku! 🐦',
+    'Dlaczego DziobSi nigdy się nie gubi? Bo zawsze wskazuje dziobem właściwy kierunek! 🐦',
     'Co mówi ptak, który zna 5 000 000 słów? Nic – bo nie może się zdecydować, którego użyć! 😄',
     'Jaki jest ulubiony przedmiot DziobSi w szkole? Ćwir-matematyka! 🧮',
     'Dlaczego wróbel nie korzysta z internetu? Bo woli ćwierkać na żywo! 🐦',
+    'Przychodzi baba do lekarza, a lekarz też baba. 😄',
+    'Co robi informatyk na plaży? Surfuje. 🏄',
+    'Dlaczego komputer poszedł do lekarza? Bo złapał wirusa! 🤒',
+    'Jak nazywa się ryba, która gra na pianinie? Pianinka. 🐟',
+    'Co mówi zero do ósemki? Fajny pasek! 0️⃣',
+    'Dlaczego matematyk nie lubi lasu? Bo tam za dużo pierwiastków! 🌲',
+    'Jasiu, czemu się spóźniłeś? – Bo tabliczka mówiła: „Szkoła – zwolnij”! 🏫',
+    'Jak się nazywa ślimak bez skorupy? Bezdomny. 🐌',
+    'Co robi pszczoła w siłowni? Bzzzicepsy! 🐝',
+    'Dlaczego krowa nie gra w piłkę? Bo ciągle muczy, a nie strzela. 🐄',
+    'Jak smok gasi urodzinowe świeczki? Bardzo ostrożnie! 🐉',
   ];
+  let lastJoke = -1;
+  const joke = () => { let i; do { i = Math.floor(Math.random() * JOKES.length); } while (i === lastJoke && JOKES.length > 1); lastJoke = i; return JOKES[i]; };
+
 
   const HELP = `**W czym pomogę:**
 • po prostu ze mną pogadaj 🐦
@@ -350,7 +370,7 @@
   // tematy rozmowy dla trybu podstawowego
   const TOPICS = [
     [/szko[lł]|lekcj|nauczyciel|klas[aeięy]|sprawdzian|kartk[oó]wk/, ['Szkoła potrafi zmęczyć! 📚 Jaki przedmiot lubisz najbardziej?', 'Jak tam w szkole? Coś ciekawego się dziś wydarzyło?']],
-    [/\bgr[aęy]\b|gram |gra[lł]|minecraft|fortnite|roblox|konsol|playstation|xbox/, ['Lubisz grać? 🎮 W co grasz najczęściej?', 'Gry są super! U mnie w zakładce Code jest „Złap ptaka” 🐦']],
+    [/\bgr[aęy]\b|gram |gra[lł]|minecraft|fortnite|roblox|konsol|playstation|xbox/, ['Lubisz grać? 🎮 W co grasz najczęściej?', 'Gry są super! Napisz „zrób grę o …”, a zbuduję Ci własną 🎮']],
     [/\bpies|psa\b|psem|piesek|kot\b|kota\b|kotek|zwierz/, ['Uwielbiam zwierzaki! 🐾 Jak się nazywa?', 'Zwierzęta są najlepsze! Masz jakieś w domu?']],
     [/jedzeni|jem\b|zjad|obiad|[sś]niadani|kolacj|pizz|głodn|glodn/, ['Mniam! 😋 Co najbardziej lubisz jeść?', 'Smacznego! 🍽️ Sam gotowałeś?']],
     [/pogod|deszcz|śnieg|snieg|słońc|slonc|zimno|ciepło|cieplo/, ['Pogoda potrafi zaskoczyć! ☀️🌧️ Lubisz taką aurę?', 'Mam nadzieję, że jest przyjemnie! Wolisz słońce czy deszcz?']],
