@@ -25,7 +25,7 @@
   const aiOn = () => chatMode() !== 'kashi';
   const FOOTER = 'Jeśli masz jeszcze jakieś zapytanie, pytaj – jestem otwarty na wszystko! 🐦';
   // komendy słownikowe – zawsze obsługuje je dokładny mózg słownikowy
-  const TOOL = /^(rym\S* (do|na) |policz|oblicz|kt[oó]ra (jest )?godzina|jaka (jest )?data|ile (znasz|masz) s[lł][oó]w|pomoc$)/;
+  const TOOL = /^(rym\S* (do|na) |policz|oblicz|kt[oó]ra (jest )?godzina|jaka (jest )?data|jaki (jest |mamy )?(dzi[sś] |dzisiaj )?dzie[nń]( tygodnia)?\??$|kt[oó]rego (jest |mamy )?dzi[sś]|jaki (mamy|jest) (dzi[sś] )?miesi[aą]c|ile (znasz|masz) s[lł][oó]w|pomoc$)/;
   let lastSrc = '';
   let history = store.get('history', []);   // [{role:'user'|'model', text, blocked?}]
   let busy = false;
@@ -235,7 +235,7 @@
       lastCredit = sv && sv.cost ? sv.cost : 0;
       if (sv && sv.fallback === 'credits') { const c = llm.info().credits; out = `(⚡ Kredyty skończone – odnowią się za ${fmtTime(c ? c.reset_in : 0)}, odpowiada Mózg AI w telefonie.) ` + out; }
       const clean = spellfix(cleanup(out));
-      if (!clean) return 'Hmm, zamyśliłem się 🤔 Napiszesz to jeszcze raz, innymi słowami?';
+      if (!clean) { lastSrc = 'basic'; return Brain.reply(Brain.fixInput(text)); }
       return clean;
     }
     // bez pobranego Mózgu AI nie ma kto napisać odpowiedzi – wtedy pokazujemy chociaż to, co DziobSi znalazł w internecie

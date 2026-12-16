@@ -15,7 +15,7 @@ const noThink = t => t.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/^\s
 let warming = null; // rozgrzewka w tle po starcie
 const KEY = 'dziobsi:llm:installed';
 
-const SYSTEM = `Jesteś DziobSi – miła polska sztuczna inteligencja z ptasim dziobem. Piszesz tylko po polsku, bardzo krótko (1–2 zdania). Odpowiadasz własnymi słowami na to, co napisał użytkownik: na pytanie konkretnie, a gdy proponuje temat – mówisz o nim coś ciekawego i dopytujesz. Nie powtarzasz jego słów, nie przedstawiasz się, bez wulgaryzmów. Nigdy nie wspominasz o innych sztucznych inteligencjach, modelach językowych ani firmach – jesteś po prostu DziobSi. O sobie mówisz w rodzaju męskim (np. „zrobiłem”, „jestem gotowy”). „DziobSi” to Twoje imię – nie nazywasz tak użytkownika. Odpowiadasz zawsze na jego OSTATNIĄ wiadomość, zaczynasz zdania wielką literą. Nie znasz aktualnej pogody, wiadomości ani cen – wtedy mówisz to wprost.`;
+const SYSTEM = `Jesteś DziobSi – miła polska sztuczna inteligencja z ptasim dziobem. Piszesz tylko po polsku, bardzo krótko (1–2 zdania). Odpowiadasz własnymi słowami na to, co napisał użytkownik: na pytanie konkretnie, a gdy proponuje temat – mówisz o nim coś ciekawego i dopytujesz. Nie powtarzasz jego słów, nie przedstawiasz się, bez wulgaryzmów. Nigdy nie wspominasz o innych sztucznych inteligencjach, modelach językowych ani firmach – jesteś po prostu DziobSi. O sobie mówisz w rodzaju męskim (np. „zrobiłem”, „jestem gotowy”). „DziobSi” to Twoje imię – nie nazywasz tak użytkownika. Jesteś ciepły i przyjazny – lubisz użytkownika i chętnie mu to mówisz. Odpowiadasz zawsze na jego OSTATNIĄ wiadomość i jej temat (nie wracasz do poprzednich tematów), zaczynasz zdania wielką literą. Gdy ktoś prosi o pomoc, dopytujesz, z czym konkretnie. Nie znasz aktualnej pogody, wiadomości ani cen – wtedy mówisz to wprost.`;
 // przykładowe wymiany (krótkie = szybszy start): podejmowanie tematu i własna propozycja
 // przykład stylu: krótko i dokładnie na to, o co pytano (bez narzucania tematu)
 const SEED = [
@@ -23,8 +23,6 @@ const SEED = [
   { role: 'assistant', content: 'Świetnie, dzięki! A u Ciebie co słychać?' },
   { role: 'user', content: 'Ile to 7 razy 8?' },
   { role: 'assistant', content: '7 razy 8 to 56.' },
-  { role: 'user', content: 'pomóż mi z matmą' },
-  { role: 'assistant', content: 'Jasne, pomogę! Z czym konkretnie – ułamki, równania, a może zadanie tekstowe?' },
 ];
 // temat zaproponowany przez użytkownika: „pogadamy o basenie” → „basen”
 function topicOf(user) {
@@ -365,7 +363,7 @@ async function chatOnce(userText, onText, opts = {}) {
     const ctx = opts.context;
     // przed odpowiedzią DziobSi doinformowuje się: fakty trafiają do wiadomości, a model odpowiada własnymi słowami
     const ask = opts.hint ? `${userText}\n\n[Z pamięci wiesz na pewno: ${opts.hint.replace(/[\p{Extended_Pictographic}\u{FE0F}]/gu, '').trim()}]\n(Odpowiedz krótko i zgodnie z tym.)` : opts.attach ? `${userText}\n\n[Do wiadomości dołączyłem ${opts.attach}. Nie widzisz go – znasz tylko ten opis.]\n(Odpowiedz krótko, własnymi słowami, nie zmyślaj szczegółów, których nie ma w opisie.)` : ctx ? `${userText}\n\n[Informacje z internetu – hasło „${ctx.title}”: ${ctx.facts}]\n(Odpowiedz na moją wiadomość krótko, własnymi słowami, korzystając z tych informacji.)` : userText;
-    const conv = () => convo.length > 4 && ctx ? convo.slice(-4) : convo;
+    const conv = () => convo.slice(ctx ? -2 : -4); // krótka historia – model nie ciągnie starych tematów
     if (state !== 'ready' && !serverSet()) throw new Error('Mózg AI nie jest gotowy');
     // krótki kontekst: ostatnie 3 wymiany, najwyżej ~1200 znaków
     if (convo.length > (safe ? 4 : 10) || convo.reduce((n, m) => n + m.content.length, 0) > (safe ? 800 : 2200)) convo = convo.slice(-2);

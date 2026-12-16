@@ -288,7 +288,7 @@
 
       if (/(kt[oó]ra (jest )?godzina|jaka godzina)/.test(t))
         return `${new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })} 🕐`;
-      if (/(jaki (jest )?dzi[sś] dzie[nń]|jaka (jest )?data|kt[oó]rego (jest )?dzi[sś])/.test(t))
+      if (/(jaki (jest |mamy )?(dzi[sś] |dzisiaj )?dzie[nń]|jaka (jest )?data|kt[oó]rego (jest |mamy )?dzi[sś]|jaki (mamy|jest) (dzi[sś] )?miesi[aą]c)/.test(t))
         return new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' 📅';
 
       if (window.Talk) { const d = window.Talk.define(t); if (d) return d; }
