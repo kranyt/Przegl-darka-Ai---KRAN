@@ -76,7 +76,12 @@ function dropRepeats(text, prevReplies) {
 const LONG_OK = /wiersz|rym|przepis|jak (zrobić|ugotować|upiec|przygotować)|opowiadani|bajk|histori|list[aęy]|wymień|krok po kroku|wypracowani|plan\b|esej|piosenk/i;
 function tidy(text, sources, userText) {
   // wstawki-szablony i meta-komentarze modelu: „[nazwa aplikacji]”, „(Zwrot do użytkownika)”
-  text = text.replace(/,?\s*(np\.|na przyk[lł]ad:?)\s*\[[^\]\n]{1,60}\]/giu, '').replace(/[^.!?\n]*\[[^\]\n]{1,60}\][^.!?\n]*[.!?]?/g, '').replace(/\s*\((zwrot|odpowied[zź]|uwaga|wskaz[oó]wka|notatka|komentarz|przyk[lł]ad odpowiedzi)[^)]{0,60}\)/giu, '');
+  const PH = /nazw|polec|aplikacj|wstaw|zaproponuj|konkretn|link|adres|strona|imi[eę]|tutaj|xxx|\.\.\./i;
+  text = text.replace(/,?\s*(np\.|na przyk[lł]ad:?)\s*\[[^\]\n]*\]/giu, '')
+    .replace(/\[([^\]\n]{1,40})\]/g, (m, x) => PH.test(x) ? m : x)              // „[niebieski]” → „niebieski”
+    .replace(/[^.!?\n]*\[[^\]\n]*\][^.!?\n]*[.!?]?/g, '')                       // szablon – całe zdanie wylatuje
+    .replace(/(^|[.!?\n])[^.!?\n\[]*\][^.!?\n]*[.!?]?/g, '$1')                   // urwany szablon („…IMGW].”)
+    .replace(/[^.!?\n]*\[[^\]\n]*$/, '').replace(/\s*\((zwrot|odpowied[zź]|uwaga|wskaz[oó]wka|notatka|komentarz|przyk[lł]ad odpowiedzi)[^)]{0,60}\)/giu, '');
   // prognoz pogody model nie zna – zdania, które ją zmyślają, wylatują
   if (/pogod|pada|deszcz|stopni/i.test(userText || '')) text = text.replace(/[^.!?\n]*(pogoda (b[eę]dzie|zapowiada)|zapowiada si[eę]|b[eę]dzie (pada|s[lł]onecznie|ciep|zimn|deszcz))[^.!?\n]*[.!?]?/giu, '');
   text = text.replace(/[ \t]{2,}/g, ' ').trim();
@@ -89,12 +94,12 @@ function tidy(text, sources, userText) {
     if (/^polsk/.test(w) && !/(?:^|\s)(w|we|do|z|ze|dla|o|po|przez|nad|przed)\s$/i.test(text.slice(Math.max(0, i - 4), i))) return w;
     return N;
   });
-  text = text.replace(/\p{L}+a(by[sś]|[sś])\/(\p{L}+)(?![\p{L}])/gu, '$2').replace(/(\p{L}+)(y|i)\/a(?![\p{L}])/gu, '$1$2').replace(/(\p{L}+[łl])(em)?\/(?:a|am|łam)(?![\p{L}])/gu, '$1$2'); // „zadowolony/a”, „zrobiłem/am” → rodzaj męski
+  text = text.replace(/\p{L}+a(by[sś]|[sś])\/(\p{L}+)(?![\p{L}])/gu, '$2').replace(/(?<![\p{L}])(\p{L}+[aiy])łam(?![\p{L}])/gu, '$1łem').replace(/(?<![\p{L}])(\p{L}+[aiy])łabym(?![\p{L}])/gu, '$1łbym').replace(/(\p{L}+)(y|i)\/a(?![\p{L}])/gu, '$1$2').replace(/(\p{L}+[łl])(em)?\/(?:a|am|łam)(?![\p{L}])/gu, '$1$2'); // „zadowolony/a”, „zrobiłem/am” → rodzaj męski
   const ABBR = /(?:^|[\s(])(?:np|m\.in|tzw|ok|itp|itd|tj|ur|zm|wg|dr|prof|godz|min|r|w|ul|nr|ang|łac|ds|pt|zob|pkt|tys|mln|mld|im|św)\.\s+$/i;
   // słowa z pytania / źródeł przekręcone przez model („Fotosnteza” → „Fotosynteza”)
   const src = new Map(); for (const w of (sources.match(/\p{L}{5,}/gu) || [])) src.set(w.toLowerCase(), w.toLowerCase());
   const near1 = (a, b) => { if (Math.abs(a.length - b.length) > 1 || a === b) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; if (i >= Math.min(a.length, b.length) - 2) return false; /* inna końcówka = odmiana, nie literówka */ return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i); };
-  text = text.replace(/\p{L}{5,}/gu, w => { const lw = w.toLowerCase(); if (src.has(lw) || (window.Brain && window.Brain.ready && window.Brain.has(lw))) return w; for (const s of src.keys()) if (near1(lw, s)) return w[0] !== lw[0] ? s[0].toUpperCase() + s.slice(1) : s; return w; });
+  text = text.replace(/\p{L}{5,}/gu, w => { const lw = w.toLowerCase(); if (src.has(lw) || (window.Brain && window.Brain.ready && window.Brain.has(lw))) return w; for (const s of src.keys()) if (near1(lw, s)) return w[0] !== lw[0] ? s[0].toUpperCase() + s.slice(1) : s; if (lw.length >= 7 && window.Brain && window.Brain.ready && window.Brain.nearest && !(window.Brain.big && window.Brain.big() && window.Brain.big().has(lw))) return window.Brain.nearest(w); return w; });
   // powtórzone zdania/wersy w jednej odpowiedzi – zostaje pierwsze wystąpienie
   { const seen = new Set(); text = text.split(/(?<=[.!?…])[ \t]+|(?<=\n)/u).filter(s => { const k = s.toLowerCase().replace(/[^\p{L}]/gu, ''); if (k.length < 8) return true; if (seen.has(k)) return false; seen.add(k); return true; }).reduce((acc, s) => acc + (acc && !acc.endsWith('\n') ? ' ' : '') + s, '').replace(/ ?\n ?/g, '\n'); }
   text = text.replace(/(^|[.!?…]\s+|\n\s*)(["„(]?)(\p{Ll})/gu, (m, a, q, c, i) => ABBR.test(text.slice(Math.max(0, i - 8), i + a.length)) ? m : a + q + c.toUpperCase());
