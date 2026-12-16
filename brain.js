@@ -152,6 +152,7 @@
     fixDiacritics(w) {
       const lw = w.toLowerCase();
       if (/[ąćęłńóśźż]/.test(lw) || lw.length < 2 || lw.length > 20) return w;
+      if (/^(ze|za|zle|sa|co|czy|to|ta|te|ty|na|o|a|i|w|z|u|lez|moze|tez|juz)$/.test(lw) && !/^(zle|sa|lez|moze|tez|juz)$/.test(lw)) return w; // „ze” ≠ „że”, „to” ≠ „tó”
       const MAP = { a: 'aą', c: 'cć', e: 'eę', l: 'lł', n: 'nń', o: 'oó', s: 'sś', z: 'zźż' };
       let vars = [''];
       for (const ch of lw) {
@@ -183,7 +184,7 @@
       if (!best) {
         if (own !== 1e9) best = pick(e1, own / 200);                   // rzadkie słowo, a obok dużo popularniejsze („twuj” → „twój”)
         else if (inBig) best = lw.length <= 4                           // jest w wielkim słowniku: tylko oczywiste literówki
-          ? pick([...e1].filter(c => c.length === lw.length + 1), 5000)    // krótkie: tylko brakująca litera („kotk” → „kotku”)
+          ? (/[^aeiouyąęó]$/.test(lw) && pick([...e1].filter(c => c.length === lw.length && c.slice(0, -1) === lw.slice(0, -1)), 5000)) || pick([...e1].filter(c => c.length === lw.length + 1), 5000) // krótkie: końcówka („kotk” → „kota”) albo brakująca litera
           : pick(e1, 5000);
         else best = pick(e1, lw.length <= 4 ? 20000 : 400000);         // nieznane słowo
       }

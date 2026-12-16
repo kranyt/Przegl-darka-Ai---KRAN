@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.19.1';
+  const APP_VERSION = '3.19.2';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -236,7 +236,9 @@
       const sv = llm.lastServed();
       lastCredit = sv && sv.cost ? sv.cost : 0;
       if (sv && sv.fallback === 'credits') { const c = llm.info().credits; out = `(⚡ Kredyty skończone – odnowią się za ${fmtTime(c ? c.reset_in : 0)}, odpowiada Mózg AI w telefonie.) ` + out; }
-      const clean = spellfix(cleanup(out));
+      let clean = spellfix(cleanup(out));
+      // „lubisz mnie?” – zawsze jasna, ciepła odpowiedź (model czasem odpowiada obok pytania)
+      if (clean && /(lubisz|kochasz) (mnie|mni)/.test(lower) && !/lubi|uwielbiam|kocham|przyja/i.test(clean)) clean = 'Pewnie, że Cię lubię! 💛 ' + clean;
       if (!clean) { lastSrc = 'basic'; return Brain.reply(Brain.fixInput(text)); }
       return clean;
     }
