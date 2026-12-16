@@ -89,6 +89,12 @@ function tidy(text, sources, userText) {
   if (/pogod|pada|deszcz|stopni/i.test(userText || '')) text = text.replace(/[^.!?\n]*(pogoda (b[eę]dzie|zapowiada)|zapowiada si[eę]|b[eę]dzie (pada|s[lł]onecznie|ciep|zimn|deszcz))[^.!?\n]*[.!?]?/giu, '');
   // znany błąd wiedzy małego modelu: „X jest największym miastem w Polsce” (to Warszawa)
   if (!/warszaw/i.test(userText || '')) text = text.replace(/(,| i| oraz| a)[^.!?\n]*najwi[eę]ksz\p{L}* miast\p{L}* (w Polsce|Polski)[^.!?\n]*/giu, '').replace(/[^.!?\n]*najwi[eę]ksz\p{L}* miast\p{L}* (w Polsce|Polski)[^.!?\n]*[.!?]?/giu, m => /warszaw/i.test(m) ? m : '');
+  if (!/warszaw/i.test(userText || '')) text = text.replace(/(,| oraz| a)[^.!?\n]*(najwi[eę]ksz\p{L}*[^.!?\n]{0,30}(polskich miast|w Polsce|Polski)|(polskich miast|w Polsce)[^.!?\n]{0,30}najwi[eę]ksz\p{L}*)[^.!?\n]*/giu, '');
+  // samosabotaż i sprzeczności: „Paryż, ale nie wiem, czy to Ci pomoże”, „niebieski, ale nie mam ulubionego koloru”, „to znowu pytanie o…”
+  text = text.replace(/,?\s*ale nie wiem,? czy to (Ci |ci )?(pomo|przyda)\p{L}*[^.!?\n]*[.!?…]*(\s*Mo[zż]e co[sś] innego\?)?/giu, '.')
+    .replace(/,\s*ale (tak naprawd[eę] )?nie mam (ulubion|w[lł]asn)\p{L}*[^.!?\n]*/giu, '')
+    .replace(/(^|[.!?…]\s*)[^.!?\n]*(znowu|znów|ju[zż]) (to )?(pytanie|pyta[lł]e[sś])[^.!?\n]*[.!?…]*\s*/giu, '$1')
+    .replace(/\.\s*\./g, '.').replace(/^[\s.,]+/, '');
   text = text.replace(/\s*\((Internetowa|Instytut)[^)]{0,40}\)/g, '').replace(/(?<!\.)\.\.(?!\.)/g, '.');
   if ((text.match(/"/g) || []).length % 2) text = /"\s*$/.test(text) ? text.replace(/"\s*$/, '') : text.replace(/([.!?…])?\s*$/, '$1"');
   text = text.replace(/[ \t]{2,}/g, ' ').trim();
