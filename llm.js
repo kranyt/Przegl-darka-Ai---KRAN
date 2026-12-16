@@ -95,6 +95,8 @@ function tidy(text, sources, userText) {
     .replace(/,\s*ale (tak naprawd[eę] )?nie mam (ulubion|w[lł]asn)\p{L}*[^.!?\n]*/giu, '')
     .replace(/(^|[.!?…]\s*)[^.!?\n]*(znowu|znów|ju[zż]) (to )?(pytanie|pyta[lł]e[sś])[^.!?\n]*[.!?…]*\s*/giu, '$1')
     .replace(/(?<!\.)\.\s+\.(?!\.)/g, '.').replace(/^[\s.,]+/, '');
+  // „Francja ma kilka stolic, ale najbardziej znaną jest Paryż” → „Stolicą jest Paryż.”
+  if (/stolic/i.test(userText || '')) text = text.replace(/[^.!?\n]*(kilka|wiele|par[eę]|dwie|r[oó][zż]ne)[^.!?\n]*stolic[^.!?\n]*?(?:jest|to)\s+(\p{Lu}[\p{L}-]+)[^.!?\n]*[.!?]?/u, (m, a, x) => `Stolicą jest ${x}.`);
   // stolice: model dopisuje zmyślone rankingi wielkości („Paryż to drugie pod względem wielkości miasto…”)
   if (/stolic/i.test(userText || '')) text = text.replace(/[^.!?\n]*(drugi|trzeci|czwart|pi[aą]t)\p{L}* (pod wzgl[eę]dem|co do) (wielko[sś]ci|liczby)[^.!?\n]*[.!?]?/giu, '');
   text = text.replace(/\s*\((Internetowa|Instytut)[^)]{0,40}\)/g, '').replace(/(?<!\.)\.\.(?!\.)/g, '.');
