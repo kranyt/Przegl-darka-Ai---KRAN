@@ -94,7 +94,9 @@ function tidy(text, sources, userText) {
   text = text.replace(/,?\s*ale nie wiem,? czy to (Ci |ci )?(pomo|przyda)\p{L}*[^.!?\n]*[.!?…]*(\s*Mo[zż]e co[sś] innego\?)?/giu, '.')
     .replace(/,\s*ale (tak naprawd[eę] )?nie mam (ulubion|w[lł]asn)\p{L}*[^.!?\n]*/giu, '')
     .replace(/(^|[.!?…]\s*)[^.!?\n]*(znowu|znów|ju[zż]) (to )?(pytanie|pyta[lł]e[sś])[^.!?\n]*[.!?…]*\s*/giu, '$1')
-    .replace(/\.\s*\./g, '.').replace(/^[\s.,]+/, '');
+    .replace(/(?<!\.)\.\s+\.(?!\.)/g, '.').replace(/^[\s.,]+/, '');
+  // stolice: model dopisuje zmyślone rankingi wielkości („Paryż to drugie pod względem wielkości miasto…”)
+  if (/stolic/i.test(userText || '')) text = text.replace(/[^.!?\n]*(drugi|trzeci|czwart|pi[aą]t)\p{L}* (pod wzgl[eę]dem|co do) (wielko[sś]ci|liczby)[^.!?\n]*[.!?]?/giu, '');
   text = text.replace(/\s*\((Internetowa|Instytut)[^)]{0,40}\)/g, '').replace(/(?<!\.)\.\.(?!\.)/g, '.');
   if ((text.match(/"/g) || []).length % 2) text = /"\s*$/.test(text) ? text.replace(/"\s*$/, '') : text.replace(/([.!?…])?\s*$/, '$1"');
   text = text.replace(/[ \t]{2,}/g, ' ').trim();

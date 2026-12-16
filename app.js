@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.20.3';
+  const APP_VERSION = '3.20.4';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -248,8 +248,13 @@
       let clean = spellfix(cleanup(out));
       // „lubisz mnie?” – zawsze jasna, ciepła odpowiedź (model czasem odpowiada obok pytania)
       if (clean && /(lubisz|kochasz) (mnie|mni)/.test(lower) && !/lubi|uwielbiam|kocham|przyja/i.test(clean)) clean = 'Pewnie, że Cię lubię! 💛 ' + clean;
+      // „jak się masz?” – model często dziękuje, ale nie mówi, jak się czuje
+      if (clean && /^(jak (si[eę] )?(masz|czujesz|leci)|co (u ciebie|s[lł]ycha[cć]))/.test(lower) && !/(dobrze|[sś]wietnie|super|w porz[aą]dku|ok\b|okej|spoko|wspaniale|znakomicie|nie[zź]le|fajnie)/i.test(clean)) clean = 'U mnie świetnie, dzięki! 😊 ' + clean.replace(/^dzi[eę]kuj[eę] za pytanie[.!]?\s*/i, '');
+      // niedomknięty cudzysłów (dowcipy, cytaty)
+      if (clean && ((clean.match(/"/g) || []).length % 2)) clean = clean.replace(/\s*$/, '"');
+      if (clean && (clean.match(/„/g) || []).length > (clean.match(/”/g) || []).length) clean = clean.replace(/\s*$/, '”');
       if (!clean) { lastSrc = 'basic'; return Brain.reply(Brain.fixInput(text)); }
-      return clean;
+      return clean.trim();
     }
     // bez pobranego Mózgu AI nie ma kto napisać odpowiedzi – wtedy pokazujemy chociaż to, co DziobSi znalazł w internecie
     if (chatMode() === 'essi' && window.DziobWiki && navigator.onLine !== false) {
