@@ -1,0 +1,22 @@
+name: Jakość odpowiedzi (aplikacja + serwer produkcyjny)
+on:
+  workflow_dispatch:
+    inputs:
+      qs:
+        description: 'Pytania (oddzielone \n), puste = domyślne'
+        required: false
+  push:
+    branches: [ccr-b750805c-pi5q7j]
+    paths: ['tests/prod-app-test.js', '.github/workflows/prod-app.yml', 'llm.js', 'app.js', 'wiki.js', 'brain.js']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci && npm i --no-save playwright && npx playwright install --with-deps chromium && npm run build
+      - run: (cd www && python3 -m http.server 8099 >/dev/null 2>&1 &) && sleep 2 && node tests/prod-app-test.js
+        env:
+          QS: ${{ github.event.inputs.qs }}
