@@ -103,6 +103,7 @@ function tidy(text, sources, userText) {
   text = text.replace(/\s*\(nie musisz[^)]*\)/giu, '');
   // „stworzona przez firmę XYZ”, „zajmuję się tworzeniem treści” – zmyślone pochodzenie i zajęcia
   text = text.replace(/,?\s*(stworzon|zaprojektowan|wytrenowan|opracowan|zbudowan)\p{L}* przez [^.!?\n]*/giu, '').replace(/[^.!?\n]*(\bXYZ\b|obecnie zajmuj[eę] si[eę]|pracuj[eę] (nad|w|jako) )[^.!?\n]*[.!?]?/giu, '');
+  text = text.replace(/([.!?])\s+[A-ZĄĆĘŁŃÓŚŹŻ]{2,}(?:-[A-Z]+)?[.!?](?=\s|$)/g, '$1'); // osierocone „IMGW.”
   text = text.replace(/(IMGW(?:-PIB)?)\s*\([^)]{0,80}\)/g, '$1').replace(/,?\s*ale (to )?nie (jest|wiem)[^.!?\n]*(odpowied|pomo|przyda|pytani)[^.!?\n]*/giu, '');
   // zmyślone „ciekawostki” i wspomnienia (model nie ma dzieciństwa; „Polska zdobyła złoto na MŚ 2014”)
   if (sources.length < (userText || '').length + 400) { let cut = false; const kept = sentences(text).filter(x => { const bad = /^\s*czy wiesz,? [zż]e/i.test(x) || /(gra[lł]em|by[lł]em|je[zź]dzi[lł]em|chodzi[lł]em|mieszka[lł]em|uczy[lł]em si[eę])[^.!?\n]*(dzieci[nń]stw|m[lł]odo[sś]ci|kiedy[sś]|w szkole)/i.test(x); const dep = cut && /^\s*(to (by[lł]o )?(niesamowit|niezwyk|ciekaw|imponuj|wspania|naprawd)|niesamowite|wow)/i.test(x); cut = bad || dep; return !cut; }); if (kept.length) text = kept.join('').trim(); }
