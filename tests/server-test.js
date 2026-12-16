@@ -10,7 +10,8 @@ const { chromium } = require('playwright');
   await p.goto(process.env.APP_URL || 'http://localhost:8099/');
   await p.waitForFunction(() => window.Brain && Brain.ready && window.DziobLLM && DziobLLM.ready, null, { timeout: 60000 });
   // przycisk „Zapisz i sprawdź” w Ustawieniach
-  const t = await p.evaluate(() => DziobLLM.serverTest());
+  // pierwsze zapytanie do świeżo zainstalowanego serwera bywa bardzo wolne (wczytywanie modelu) – jedna ponowna próba
+  const t = await p.evaluate(() => DziobLLM.serverTest()).catch(async e => { console.log('pierwsza próba: ' + e.message + ' – ponawiam'); return p.evaluate(() => DziobLLM.serverTest()); });
   console.log(`SPRAWDZENIE SERWERA: ${(t.ms / 1000).toFixed(1)} s · ${Math.round(t.tps || 0)} tok/s · „${t.text}”`);
   const times = [];
   const qs = ['cześć!', 'Może pogadamy o kotach?', 'lubisz mnie?', 'Ja mam na imie karol', 'jak mam na imię?', 'co to jest fotosynteza?', 'kim był Mikołaj Kopernik?', 'opowiedz mi coś ciekawego', 'kurwa ile ma lat ziemia?', 'Zaproponuj coś'];
