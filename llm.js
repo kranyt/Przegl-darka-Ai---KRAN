@@ -51,7 +51,9 @@ function echoes(user, out) {
 // odpowiedź po angielsku? tylko typowo angielskie słowa (bez „to”, „i”, które są też polskie)
 const english = t => !/[ąćęłńóśźż]/i.test(t) &&
   !/\b(jest|nie|sie|się|czy|jak|ale|mam|masz|jestem|co|ty|ja|mi|tak|bardzo|fajnie|mozesz|możesz)\b/i.test(t) &&
-  (t.match(/\b(the|and|is|are|you|your|what|it's|with|my|love|great|this|that|have|for)\b/gi) || []).length >= 3;
+  ((t.match(/\b(the|and|is|are|you|your|what|it's|with|my|love|great|this|that|have|for)\b/gi) || []).length >= 3 ||
+   // inne języki: francuski, niemiecki, hiszpański, włoski
+   (t.match(/\b(je|suis|est|les|une|et|pour|vous|avec|merci|bonjour|c'est|und|ist|ich|der|die|das|nicht|mit|ein|eine|el|es|que|los|las|por|para|usted|hola|il|che|sono|della|grazie|ciao)\b/gi) || []).length >= 3);
 // instrukcja + pamięć o użytkowniku
 const today = () => { try { return new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } };
 const system = () => { const s = SYSTEM; return VARIANTS[variant].nothink ? s + ' Odpowiadaj tylko po polsku. /no_think' : s; };
@@ -399,7 +401,7 @@ async function chatOnce(userText, onText, opts = {}) {
       // model odpłynął na angielski – zapytaj jeszcze raz, prosząc o polski
       onText && onText('');
       const pl = await generate([...conv(), { role: 'user', content: ask + '\n(Odpowiedz po polsku.)' }], onText, { long: !!ctx });
-      if (pl && !english(pl)) text = pl;
+      if (pl && !english(pl)) text = pl; else text = ''; // dalej obcy język – aplikacja odpowie sama (po polsku)
     }
     const prevs = convo.filter(m => m.role === 'assistant').slice(-3).map(m => m.content);
     const prev = prevs[prevs.length - 1];
