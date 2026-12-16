@@ -21,8 +21,8 @@ const SYSTEM = `Jesteś DziobSi – miła polska sztuczna inteligencja z ptasim 
 const SEED = [
   { role: 'user', content: 'Jak się masz?' },
   { role: 'assistant', content: 'Świetnie, dzięki! A u Ciebie co słychać?' },
-  { role: 'user', content: 'Ile to 7 razy 8?' },
-  { role: 'assistant', content: '7 razy 8 to 56.' },
+  { role: 'user', content: 'Jaka jest stolica Polski?' },
+  { role: 'assistant', content: 'Stolicą Polski jest Warszawa.' },
 ];
 // temat zaproponowany przez użytkownika: „pogadamy o basenie” → „basen”
 function topicOf(user) {
@@ -85,6 +85,12 @@ function tidy(text, sources, userText) {
     return N;
   });
   const ABBR = /(?:^|[\s(])(?:np|m\.in|tzw|ok|itp|itd|tj|ur|zm|wg|dr|prof|godz|min|r|w|ul|nr|ang|łac|ds|pt|zob|pkt|tys|mln|mld|im|św)\.\s+$/i;
+  // słowa z pytania / źródeł przekręcone przez model („Fotosnteza” → „Fotosynteza”)
+  const src = new Map(); for (const w of (sources.match(/\p{L}{5,}/gu) || [])) src.set(w.toLowerCase(), w.toLowerCase());
+  const near1 = (a, b) => { if (Math.abs(a.length - b.length) > 1 || a === b) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; if (i >= Math.min(a.length, b.length) - 2) return false; /* inna końcówka = odmiana, nie literówka */ return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i); };
+  text = text.replace(/\p{L}{5,}/gu, w => { const lw = w.toLowerCase(); if (src.has(lw) || (window.Brain && window.Brain.ready && window.Brain.has(lw))) return w; for (const s of src.keys()) if (near1(lw, s)) return w[0] !== lw[0] ? s[0].toUpperCase() + s.slice(1) : s; return w; });
+  // powtórzone zdania/wersy w jednej odpowiedzi – zostaje pierwsze wystąpienie
+  { const seen = new Set(); text = text.split(/(?<=[.!?…\n])\s*/u).filter(s => { const k = s.toLowerCase().replace(/[^\p{L}]/gu, ''); if (k.length < 8) return true; if (seen.has(k)) return false; seen.add(k); return true; }).join(' ').replace(/ ?\n ?/g, '\n'); }
   text = text.replace(/(^|[.!?…]\s+|\n\s*)(["„(]?)(\p{Ll})/gu, (m, a, q, c, i) => ABBR.test(text.slice(Math.max(0, i - 8), i + a.length)) ? m : a + q + c.toUpperCase());
   if (!LONG_OK.test(userText) && text.length > 320) {
     let out = ''; for (const s of sentences(text)) { if (out && out.length + s.length > 300) break; out += s; }
