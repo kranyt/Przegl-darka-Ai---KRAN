@@ -182,7 +182,9 @@
       let best = pick(e1, 100000, samePhon);
       if (!best) {
         if (own !== 1e9) best = pick(e1, own / 200);                   // rzadkie słowo, a obok dużo popularniejsze („twuj” → „twój”)
-        else if (inBig) best = lw.length <= 4 ? null : pick(e1, 5000); // jest w wielkim słowniku: tylko oczywiste literówki
+        else if (inBig) best = lw.length <= 4                           // jest w wielkim słowniku: tylko oczywiste literówki
+          ? pick([...e1].filter(c => c.length === lw.length + 1), 5000)    // krótkie: tylko brakująca litera („kotk” → „kotku”)
+          : pick(e1, 5000);
         else best = pick(e1, lw.length <= 4 ? 20000 : 400000);         // nieznane słowo
       }
       if (!best && !inBig && lw.length >= 5) { const e2 = new Set(); for (const x of e1) for (const y of this.edits1(x)) e2.add(y); best = pick(e2, 100000, samePhon); }

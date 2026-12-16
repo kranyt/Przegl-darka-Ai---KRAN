@@ -364,7 +364,15 @@ async function chatOnce(userText, onText, opts = {}) {
     const ctx = opts.context;
     // przed odpowiedzią DziobSi doinformowuje się: fakty trafiają do wiadomości, a model odpowiada własnymi słowami
     const ask = opts.hint ? `${userText}\n\n[Z pamięci wiesz na pewno: ${opts.hint.replace(/[\p{Extended_Pictographic}\u{FE0F}]/gu, '').trim()}]\n(Odpowiedz krótko i zgodnie z tym.)` : opts.attach ? `${userText}\n\n[Do wiadomości dołączyłem ${opts.attach}. Nie widzisz go – znasz tylko ten opis.]\n(Odpowiedz krótko, własnymi słowami, nie zmyślaj szczegółów, których nie ma w opisie.)` : ctx ? `${userText}\n\n[Informacje z internetu – hasło „${ctx.title}”: ${ctx.facts}]\n(Odpowiedz na moją wiadomość krótko, własnymi słowami, korzystając z tych informacji.)` : userText;
-    const conv = () => convo.slice(ctx ? -2 : -4); // krótka historia – model nie ciągnie starych tematów
+    // poprzednia rozmowa tylko, gdy wiadomość do niej nawiązuje („a dlaczego?”, „to ile ma lat?”, „jeszcze jeden”) –
+    // inaczej model ciągnie stare tematy (np. dalej poleca filmy, gdy piszesz „mam dość szkoły”)
+    const followUp = (() => {
+      const t = userText.toLowerCase().trim(), n = (t.match(/\p{L}+/gu) || []).length;
+      if (n <= 2) return true;
+      return /^(a|i|ale|to|no|czyli|więc|wiec|dlaczego|czemu|jak to|serio|naprawdę|naprawde|a co|a jak|a ile|a kto|a gdzie|a kiedy)\b/.test(t) ||
+        /(?<![\p{L}])(tego|temu|tym|ten|ta|tą|tę|te|go|jego|jej|ich|nim|niej|nich|on|ona|oni|więcej|wiecej|jeszcze|inny|inna|inne|kolejn\p{L}*|następn\p{L}*|poprzedni\p{L}*|wcześniej|wczesniej|powtórz|powtorz|dalej)(?![\p{L}])/u.test(t);
+    })();
+    const conv = () => (followUp ? convo.slice(ctx ? -2 : -4) : []);
     if (state !== 'ready' && !serverSet()) throw new Error('Mózg AI nie jest gotowy');
     // krótki kontekst: ostatnie 3 wymiany, najwyżej ~1200 znaków
     if (convo.length > (safe ? 4 : 10) || convo.reduce((n, m) => n + m.content.length, 0) > (safe ? 800 : 2200)) convo = convo.slice(-2);
