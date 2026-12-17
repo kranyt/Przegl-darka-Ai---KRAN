@@ -145,7 +145,7 @@
     [/(ile masz lat|jak stary jeste[sś]|ile ty masz lat)/, () => 'Wyklułem się w 2026 roku – jestem jeszcze pisklakiem 🐣'],
     [/(kiedy masz urodziny)/, () => 'W listopadzie 2026 – wtedy się wyklułem 🎂'],
     [/(gdzie mieszkasz|sk[aą]d jeste[sś])/, () => 'Mieszkam w Twoim telefonie 📱 Pochodzę z Polski 🇵🇱'],
-    [/(kto ci[eę] (stworzy[lł]|zrobi[lł]|zaprogramowa[lł]|wymy[sś]li[lł])|kto jest twoim tw[oó]rc[aą])/, () => 'Wykluł mnie projekt KRAN 🐦'],
+    [/(kto ci[eę] (stworzy[lł]|zrobi[lł]|zaprogramowa[lł]|wymy[sś]li[lł]|za[lł]o[zż]y[lł]|napisa[lł]|zbudowa[lł])|kto (jest )?twoim (tw[oó]rc[aą]|za[lł]o[zż]ycielem|autorem|w[lł]a[sś]cicielem)|kto ci[eę] (ma|posiada)|czyj (jeste[sś])?|kto za tob[aą] stoi|kto (jest )?(tw[oó]rc[aą]|autorem|za[lł]o[zż]ycielem) dziobsi|kto (stworzy[lł]|za[lł]o[zż]y[lł]|zrobi[lł]) dziobsi)/, () => 'Założył mnie Karol, znany jako KRAN 🐦 To on mnie stworzył!'],
     [/(jeste[sś] (cz[lł]owiekiem|osob[aą]|prawdziwy|prawdziw[aą]))/, () => 'Nie, jestem ptasią sztuczną inteligencją 🐦'],
     [/(jeste[sś] (robotem|botem|ai|sztuczn))/, () => 'Tak, jestem AI – Dziob Inteligence 🐦'],
     [/(jeste[sś] (ch[lł]opakiem|dziewczyn[aą]|dziewczynk[aą]|ch[lł]opcem|kobiet[aą]|m[eę][zż]czyzn[aą]))/, () => 'Jestem ptaszkiem 🐦'],

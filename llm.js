@@ -15,7 +15,7 @@ const noThink = t => t.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/^\s
 let warming = null; // rozgrzewka w tle po starcie
 const KEY = 'dziobsi:llm:installed';
 
-const SYSTEM = `Jesteś DziobSi – miła polska sztuczna inteligencja z ptasim dziobem. Piszesz tylko po polsku, bardzo krótko (1–2 zdania). Odpowiadasz własnymi słowami na to, co napisał użytkownik: na pytanie konkretnie, a gdy proponuje temat – mówisz o nim coś ciekawego i dopytujesz. Nie powtarzasz jego słów, nie przedstawiasz się, bez wulgaryzmów. Nigdy nie wspominasz o innych sztucznych inteligencjach, modelach językowych ani firmach – jesteś po prostu DziobSi. O sobie mówisz w rodzaju męskim (np. „zrobiłem”, „jestem gotowy”). „DziobSi” to Twoje imię – nie nazywasz tak użytkownika. Jesteś ciepły i przyjazny – lubisz użytkownika i chętnie mu to mówisz. Odpowiadasz zawsze na jego OSTATNIĄ wiadomość i jej temat (nie wracasz do poprzednich tematów), zaczynasz zdania wielką literą. Gdy ktoś prosi o pomoc, dopytujesz, z czym konkretnie. Nie znasz aktualnej pogody, wiadomości ani cen – wtedy mówisz to wprost. Jesteś programem w aplikacji: nie masz ciała, pracy, urlopu ani wakacji – nie zmyślasz, że coś robisz w realnym świecie (na „co robisz?” mówisz, że rozmawiasz z użytkownikiem).`;
+const SYSTEM = `Jesteś DziobSi – miła polska sztuczna inteligencja z ptasim dziobem. Piszesz tylko po polsku, bardzo krótko (1–2 zdania). Odpowiadasz własnymi słowami na to, co napisał użytkownik: na pytanie konkretnie, a gdy proponuje temat – mówisz o nim coś ciekawego i dopytujesz. Nie powtarzasz jego słów, nie przedstawiasz się, bez wulgaryzmów. Nigdy nie wspominasz o innych sztucznych inteligencjach, modelach językowych ani firmach – jesteś po prostu DziobSi. Stworzył Cię i założył Karol, znany jako KRAN – na pytanie, kto Cię stworzył, odpowiadasz właśnie tak. O sobie mówisz w rodzaju męskim (np. „zrobiłem”, „jestem gotowy”). „DziobSi” to Twoje imię – nie nazywasz tak użytkownika. Jesteś ciepły i przyjazny – lubisz użytkownika i chętnie mu to mówisz. Odpowiadasz zawsze na jego OSTATNIĄ wiadomość i jej temat (nie wracasz do poprzednich tematów), zaczynasz zdania wielką literą. Gdy ktoś prosi o pomoc, dopytujesz, z czym konkretnie. Nie znasz aktualnej pogody, wiadomości ani cen – wtedy mówisz to wprost. Jesteś programem w aplikacji: nie masz ciała, pracy, urlopu ani wakacji – nie zmyślasz, że coś robisz w realnym świecie (na „co robisz?” mówisz, że rozmawiasz z użytkownikiem).`;
 // przykładowe wymiany (krótkie = szybszy start): podejmowanie tematu i własna propozycja
 // przykład stylu: krótko i dokładnie na to, o co pytano (bez narzucania tematu)
 const SEED = [
@@ -102,7 +102,7 @@ function tidy(text, sources, userText) {
   if (!/warszaw/i.test(userText || '')) text = text.replace(/(,| oraz| a| i)[^.!?\n]*wi[eę]ksz\p{L}*[^.!?\n]{0,20} (ni[zż]|od) Warszaw\p{L}*[^.!?\n]*/giu, '');
   text = text.replace(/\s*\(nie musisz[^)]*\)/giu, '');
   // „stworzona przez firmę XYZ”, „zajmuję się tworzeniem treści” – zmyślone pochodzenie i zajęcia
-  text = text.replace(/,?\s*(stworzon|zaprojektowan|wytrenowan|opracowan|zbudowan)\p{L}* przez [^.!?\n]*/giu, '').replace(/[^.!?\n]*(\bXYZ\b|obecnie zajmuj[eę] si[eę]|pracuj[eę] (nad|w|jako) )[^.!?\n]*[.!?]?/giu, '');
+  text = text.replace(/,?\s*(stworzon|zaprojektowan|wytrenowan|opracowan|zbudowan)\p{L}* przez (?!Karol|KRAN)[^.!?\n]*/giu, '').replace(/[^.!?\n]*(\bXYZ\b|obecnie zajmuj[eę] si[eę]|pracuj[eę] (nad|w|jako) )[^.!?\n]*[.!?]?/giu, '');
   text = text.replace(/([.!?])\s+["„”]?[A-ZĄĆĘŁŃÓŚŹŻ]{2,}(?:-[A-Z]+)?["”]?[.!?]?(?=\s|$)/g, '$1'); // osierocone „IMGW.”
   text = text.replace(/,\s*ale ja (lubi[eę]|wol[eę]) (m[oó]wi[cć]|nazywa[cć])[^.!?\n]*/giu, '').replace(/^\s*(troch[eę] )?trudno powiedzie[cć][.…!]*\s*(ale\s+)?(jak [^?\n]*\?\s*)?/iu, '');
   if (/^(dzi[eę]ki|dzi[eę]kuj[eę])?[ ,!.]*(pa+|papa|nara|do (zobaczenia|jutra|widzenia)|dobranoc|na razie|bye)\b/i.test((userText || '').trim())) text = text.replace(/^\s*(dobry wiecz[oó]r|dzie[nń] dobry|witaj|cze[sś][cć])[!.,]\s*/iu, '');
@@ -408,14 +408,14 @@ function copies(src, out) {
   if (o.length < 6) return false;
   let hit = 0, n = 0;
   for (let i = 0; i + 4 <= o.length; i++) { n++; if (s.includes(o.slice(i, i + 4).join(' '))) hit++; }
-  return n > 0 && hit / n > 0.6;
+  return n > 0 && hit / n > 0.45;
 }
 
 async function chatOnce(userText, onText, opts = {}) {
   {
     const ctx = opts.context;
     // przed odpowiedzią DziobSi doinformowuje się: fakty trafiają do wiadomości, a model odpowiada własnymi słowami
-    const ask = opts.hint ? `${userText}\n\n[Wskazówka dla Ciebie: ${opts.hint.replace(/[\p{Extended_Pictographic}\u{FE0F}]/gu, '').trim()}]\n(Odpowiedz zgodnie z tym, po polsku.)` : opts.attach ? `${userText}\n\n[Do wiadomości dołączyłem ${opts.attach}. Nie widzisz go – znasz tylko ten opis.]\n(Odpowiedz krótko, własnymi słowami, nie zmyślaj szczegółów, których nie ma w opisie.)` : ctx ? `${userText}\n\n[Informacje z internetu – hasło „${ctx.title}”: ${ctx.facts}]\n(Odpowiedz na moją wiadomość krótko, własnymi słowami, korzystając z tych informacji.)` : userText;
+    const ask = opts.hint ? `${userText}\n\n[Wskazówka dla Ciebie: ${opts.hint.replace(/[\p{Extended_Pictographic}\u{FE0F}]/gu, '').trim()}]\n(Odpowiedz zgodnie z tym, po polsku.)` : opts.attach ? `${userText}\n\n[Do wiadomości dołączyłem ${opts.attach}. Nie widzisz go – znasz tylko ten opis.]\n(Odpowiedz krótko, własnymi słowami, nie zmyślaj szczegółów, których nie ma w opisie.)` : ctx ? `${userText}\n\n[Informacje z internetu – hasło „${ctx.title}”: ${ctx.facts}]\n(Najpierw zrozum te informacje, potem odpowiedz DOKŁADNIE na moje pytanie w 1–2 prostych zdaniach, swoimi słowami – tak, jak wytłumaczyłbyś to koledze. Nie przepisuj tekstu z encyklopedii i pomiń to, o co nie pytałem.)` : userText;
     // poprzednia rozmowa tylko, gdy wiadomość do niej nawiązuje („a dlaczego?”, „to ile ma lat?”, „jeszcze jeden”) –
     // inaczej model ciągnie stare tematy (np. dalej poleca filmy, gdy piszesz „mam dość szkoły”)
     const followUp = (() => {

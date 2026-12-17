@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
     'ile to 15 razy 4?', 'co to jest fotosynteza?', 'kim był Józef Piłsudski?', 'gdzie leży Gdańsk?', 'dlaczego niebo jest niebieskie?',
     'mam kotk w domu', 'kupiłem nowy samohud', 'jaki film polecisz?', 'nudzi mi się', 'kurwa mam dość szkoły', 'pomóż mi z matmą',
     'napisz krótki wiersz o jesieni', 'opowiedz dowcip', 'jaka jest stolica Francji?', 'jaki jest twój ulubiony kolor?',
-    'co sądzisz o piłce nożnej?', 'czy jutro będzie padać?', 'jak zrobić naleśniki?', 'co słychać?', 'jaka będzie pogoda w weekend?', 'dzięki, pa!'].join('\n')).split('\n');
+    'co sądzisz o piłce nożnej?', 'czy jutro będzie padać?', 'jak zrobić naleśniki?', 'co słychać?', 'jaka będzie pogoda w weekend?', 'kto cię stworzył?', 'ten film był zajebisty', 'kiedy urodził się Mikołaj Kopernik?', 'mam na imię six seven', 'dzięki, pa!'].join('\n')).split('\n');
   for (const q of qs) {
     const n = await p.$$eval('.msg.bot', l => l.length);
     const s = Date.now();

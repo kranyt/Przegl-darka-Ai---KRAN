@@ -35,6 +35,49 @@
     return false;
   }
 
+  /* ---------- przekleństwa i mocny slang: DziobSi je zna i rozumie (nie poprawia „kurwa” na „kurna”) ----------
+     słowo -> znaczenie ('' = wtrącenie bez treści, np. „kurwa”, „ja pierdolę”) */
+  const SWEAR = {
+    kurwa: '', kurwy: '', kurde: '', kurna: '', cholera: '', cholerka: '', japierdole: '', japierdolę: '', kurwamać: '', jprdl: '', kurła: '',
+    pierdolę: '', pierdole: '', jebać: 'olać', jebac: 'olać', jebie: 'obchodzi', huj: '', chuj: '', chuja: 'nic', chujem: '', chuju: '',
+    zajebisty: 'świetny', zajebista: 'świetna', zajebiste: 'świetne', zajebistego: 'świetnego', zajebistej: 'świetnej', zajebistą: 'świetną', zajebistych: 'świetnych', zajebistym: 'świetnym', zajebiście: 'świetnie', zajebiscie: 'świetnie', zajebioza: 'super sprawa',
+    chujowy: 'beznadziejny', chujowa: 'beznadziejna', chujowe: 'beznadziejne', chujowo: 'beznadziejnie', chujowego: 'beznadziejnego', chujowej: 'beznadziejnej', chujnia: 'beznadzieja', chujni: 'beznadziei',
+    gówno: 'bzdura', gówna: 'bzdury', gówniany: 'kiepski', gówniana: 'kiepska', gówniane: 'kiepskie', gowno: 'bzdura',
+    wkurwia: 'denerwuje', wkurwiają: 'denerwują', wkurwiać: 'denerwować', wkurwiam: 'denerwuję', wkurwiasz: 'denerwujesz', wkurwiony: 'wściekły', wkurwiona: 'wściekła', wkurwieni: 'wściekli', wkurwiające: 'denerwujące', wkurwiający: 'denerwujący', wkurwiła: 'zdenerwowała', wkurwił: 'zdenerwował', wkurw: 'złość',
+    pojebany: 'szalony', pojebana: 'szalona', pojebane: 'szalone', pojebało: 'odbiło', pojeb: 'wariat', popierdolony: 'szalony', popierdolona: 'szalona', popierdolone: 'szalone',
+    zjebany: 'zepsuty', zjebana: 'zepsuta', zjebane: 'zepsute', zjebałem: 'zepsułem', zjebał: 'zepsuł', zjebała: 'zepsuła', zjeb: 'głupek',
+    spierdolić: 'zepsuć', spierdoliłem: 'zepsułem', spierdolił: 'zepsuł', spierdoliła: 'zepsuła', spierdolone: 'zepsute', spierdolony: 'zepsuty', spierdalaj: 'odczep się', wypierdalaj: 'odczep się', spadaj: 'odczep się', odpierdol: 'odczep', odpierdalać: 'wygłupiać się', odpierdala: 'wygłupia się',
+    rozpierdolić: 'rozwalić', rozpierdolił: 'rozwalił', rozpierdol: 'bałagan', napierdala: 'mocno wali', napierdalać: 'walić', przypierdolić: 'walnąć', pierdolnął: 'walnął', pierdolnięty: 'stuknięty', pierdolić: 'gadać bzdury', pierdolisz: 'gadasz bzdury', pierdoli: 'gada bzdury', pierdolenie: 'gadanie',
+    jebnąć: 'walnąć', jebnął: 'walnął', jebło: 'walnęło', jebany: 'cholerny', jebana: 'cholerna', jebane: 'cholerne', przejebane: 'kiepsko', przejebałem: 'przegrałem', zajebać: 'ukraść', zajebał: 'ukradł',
+    dupa: 'tyłek', dupy: 'tyłka', dupie: 'tyłku', dupę: 'tyłek', dupek: 'głupek', dupku: 'głupku', skurwysyn: 'drań', skurwiel: 'drań', skurwysynu: 'draniu', sukinsyn: 'drań',
+    pizda: 'beksa', pizdo: 'beksa', cipa: 'mięczak', ciota: 'mięczak', cwel: 'frajer', frajer: 'frajer', kutas: '', fiut: '', dziwka: '', szmata: 'szmata', suka: 'jędza', debil: 'głupek', idiota: 'głupek', kretyn: 'głupek', głupek: 'głupek', zjebie: 'głupku',
+    sraka: 'kłopot', srać: 'olać', sram: 'olewam', wysrać: 'olać', zesrać: 'przestraszyć', ruchać: '', bzykać: '',
+  };
+  // wyrażenia z przekleństwami (najpierw całe zwroty)
+  const SWEAR_PHRASES = [
+    [/(?<![\p{L}])w chuj(?![\p{L}])/giu, 'bardzo'], [/(?<![\p{L}])od chuja(?![\p{L}])/giu, 'bardzo dużo'], [/(?<![\p{L}])chuj wie(?![\p{L}])/giu, 'nie wiadomo'], [/(?<![\p{L}])chuj z tym(?![\p{L}])/giu, 'nieważne'], [/(?<![\p{L}])mam to w dupie(?![\p{L}])/giu, 'nie obchodzi mnie to'],
+    [/(?<![\p{L}])ja pierdol[eę](?![\p{L}])/giu, ''], [/(?<![\p{L}])kurwa ma[cć](?![\p{L}])/giu, ''], [/(?<![\p{L}])o kurwa(?![\p{L}])/giu, 'o rany'], [/(?<![\p{L}])ni chuja(?![\p{L}])/giu, 'wcale'], [/(?<![\p{L}])jeba[cć] to(?![\p{L}])/giu, 'olać to'], [/(?<![\p{L}])mam przejebane(?![\p{L}])/giu, 'mam kłopoty'],
+    [/(?<![\p{L}])odpierdol si[eę](?![\p{L}])/giu, 'odczep się'], [/(?<![\p{L}])spierdalaj(?![\p{L}])/giu, 'odczep się'], [/(?<![\p{L}])do dupy(?![\p{L}])/giu, 'kiepsko'], [/(?<![\p{L}])po chuj(?![\p{L}])/giu, 'po co'], [/(?<![\p{L}])na chuj(?![\p{L}])/giu, 'po co'], [/(?<![\p{L}])co do chuja(?![\p{L}])/giu, 'co do licha'],
+  ];
+  // wiadomość z przekleństwami -> ta sama treść normalnymi słowami (żeby DziobSi zrozumiał, o co chodzi)
+  function softenVulgar(text) {
+    let t = String(text);
+    for (const [re, rep] of SWEAR_PHRASES) t = t.replace(re, rep);
+    t = t.replace(/[\p{L}]+/gu, w => {
+      const low = w.toLowerCase().replace(/(.)\1{2,}/g, '$1');
+      if (!Object.prototype.hasOwnProperty.call(SWEAR, low)) return isVulgar(low) ? '' : w;
+      const r = SWEAR[low];
+      return r && /^\p{Lu}/u.test(w) ? r[0].toUpperCase() + r.slice(1) : r;
+    });
+    return t.replace(/\s*,\s*,/g, ',').replace(/^[\s,!.]+/, '').replace(/\s+([,.!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+  }
+  // słowniczek: co znaczą przekleństwa z wiadomości (podpowiedź dla Mózgu AI)
+  function swearGloss(text) {
+    const out = new Set();
+    for (const w of String(text).toLowerCase().match(/\p{L}+/gu) || []) if (Object.prototype.hasOwnProperty.call(SWEAR, w) && SWEAR[w]) out.add(`„${w}” = ${SWEAR[w]}`);
+    return [...out].slice(0, 4).join(', ');
+  }
+
   /* ---------- analiza słowa ---------- */
   const PREFIXES = ['współ', 'przeciw', 'anty', 'super', 'mega', 'ultra', 'przed', 'prze', 'przy', 'naj', 'nad', 'pod', 'roz', 'bez', 'nie',
     'wy', 'za', 'na', 'po', 'od', 'do', 'ob', 'pra', 'wz', 'ws', 'u', 's', 'z', 'w', 'o'];
@@ -58,6 +101,9 @@
     ready: false,
     isVulgar,
     stripVulgar,
+    softenVulgar,
+    swearGloss,
+    swearWords: Object.keys(SWEAR),
 
     async load(onProgress) {
       const res = await fetch('data/slowa.txt');
@@ -73,6 +119,8 @@
           await new Promise(r => setTimeout(r, 0)); // nie blokuj UI
         }
       }
+      // przekleństwa i slang też są w słowniku (żeby ich nie „poprawiać” na inne słowa)
+      let extra = 20000; for (const w of Object.keys(SWEAR)) if (!rank.has(w)) { words.push(w); rank.set(w, extra++); }
       this.words = words;
       this.rank = rank;
       this.ready = true;
@@ -95,6 +143,10 @@
     /* wyniki z 5 mln: najpierw popularne (wg rankingu), potem rzadkie alfabetycznie */
     search(q, mode, limit = 100) {
       const r = this._search(q, mode, this.big() ? 5000 : limit);
+      // przekleństwa i slang (nie ma ich w wielkim słowniku) – też się wyszukują
+      { const nq = norm(q); if (nq) { const re = /[*?]/.test(nq) ? new RegExp('^' + nq.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$') : null;
+        const ok = w => re ? re.test(w) : mode === 'suffix' ? w.endsWith(nq) : mode === 'contains' ? w.includes(nq) : w.startsWith(nq);
+        const add = Object.keys(SWEAR).filter(w => ok(w) && !r.items.includes(w)); if (add.length) { r.items = [...add, ...r.items]; r.total += add.length; } } }
       if (!this.big()) return r;
       const R = w => this.rank.get(w) || 1e9;
       r.items = r.items.map((w, i) => [w, R(w), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).slice(0, limit).map(x => x[0]);

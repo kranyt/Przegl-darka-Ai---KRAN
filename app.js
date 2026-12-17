@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.23.0';
+  const APP_VERSION = '3.24.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -23,6 +23,8 @@
   if (store.get('chatModel', null) === null) store.set('chatModel', store.get('useAI', true) ? 'essi' : 'kashi');
   const chatMode = () => (MODELS[store.get('chatModel', 'essi')] ? store.get('chatModel', 'essi') : 'essi');
   const aiOn = () => chatMode() !== 'kashi';
+  // pytanie o twórcę DziobSi
+  const CREATOR = /(kto ci[eę] (stworzy[lł]|zrobi[lł]|zaprogramowa[lł]|wymy[sś]li[lł]|za[lł]o[zż]y[lł]|napisa[lł]|zbudowa[lł])|kto (jest )?(twoim|tw[oó]j) (tw[oó]rc|za[lł]o[zż]yciel|autor|w[lł]a[sś]ciciel)|kto za tob[aą] stoi|kto (stworzy[lł]|za[lł]o[zż]y[lł]|zrobi[lł]|wymy[sś]li[lł]) (dziobsi|t[eę] (aplikacj|apk))|tw[oó]rc[aą] dziobsi|za[lł]o[zż]yciel\p{L}* dziobsi|kto ci[eę] (ma|posiada))/u;
   const FOOTER = 'Jeśli masz jeszcze jakieś zapytanie, pytaj – jestem otwarty na wszystko! 🐦';
   // komendy słownikowe – zawsze obsługuje je dokładny mózg słownikowy
   const TOOL = /^(rym\S* (do|na) |policz|oblicz|kt[oó]ra (jest )?godzina|jaka (jest )?data|jaki (jest |mamy )?(dzi[sś] |dzisiaj )?dzie[nń]( tygodnia)?\??$|kt[oó]rego (jest |mamy )?dzi[sś]|jaki (mamy|jest) (dzi[sś] )?miesi[aą]c|ile (znasz|masz) s[lł][oó]w|pomoc$)/;
@@ -198,7 +200,7 @@
       if (!memHint && M.isMeme(lower) && !/mam na imi/.test(lower)) memHint = 'Użytkownik używa memu albo slangu z TikToka (np. „six seven”/67, skibidi, sigma, rizz) – to żart, nie imię ani prawdziwa informacja. Odpowiedz na luzie, z humorem, krótko.';
       // pytania o uczucia DziobSi do użytkownika: model ma pewność, że go lubi
       // nastrój i prośby o tekst – model sam ich często nie łapie („mam dość szkoły” → „to fajne!”)
-      if (!memHint && /(mam do[sś][cć]|nudzi mi si|nudz[eę] si|nienawidz[eę]|wkurza mnie|wkurzaj[aą] mnie|smutno|jestem smutn|źle mi|zle mi|jest mi źle|jest mi zle|boj[eę] si|stresuj|zm[eę]czon|nie chce mi si|beznadziej|do dupy|chujowo|płacz|placz)/.test(lower)) memHint = 'Użytkownik ma zły nastrój (jest zmęczony, znudzony, smutny albo zły). Okaż zrozumienie i zaproponuj coś miłego – nie pisz, że to fajne ani że się cieszysz.';
+      if (!memHint && /(mam do[sś][cć]|nudzi mi si|nudz[eę] si|nienawidz[eę]|wkurza mnie|denerwuje mnie|wściekł|wsciekl|wkurzaj[aą] mnie|smutno|jestem smutn|źle mi|zle mi|jest mi źle|jest mi zle|boj[eę] si|stresuj|zm[eę]czon|nie chce mi si|beznadziej|do dupy|chujowo|płacz|placz)/.test(lower)) memHint = 'Użytkownik ma zły nastrój (jest zmęczony, znudzony, smutny albo zły). Okaż zrozumienie i zaproponuj coś miłego – nie pisz, że to fajne ani że się cieszysz.';
       if (!memHint && /(napisz|wymy[sś]l|u[lł][oó][zż]|stw[oó]rz|zr[oó]b)\b.{0,25}(wiersz|wierszyk|rym|opowiadani|bajk|histori|piosenk|rap|list|limeryk|życzeni|zyczeni)/.test(lower)) memHint = 'Użytkownik prosi o tekst – napisz go od razu (krótki: 4–6 wersów albo zdań), bez dopytywania.';
       if (!memHint && /^(dzi[eę]ki|dzi[eę]kuj[eę]|thx)?[ ,!.]*(pa+|papa|nara|narka|do (zobaczenia|jutra|widzenia|usłyszenia)|dobranoc|na razie|bye|cze[sś][cć] na razie)[ !.🐦👋]*$/.test(lower)) memHint = 'Użytkownik się żegna – pożegnaj się krótko i ciepło (1 zdanie), bez pytań.';
       if (!memHint && /(pogod|b[eę]dzie pada|czy pada|b[eę]dzie (deszcz|[sś]nieg|ciep|zimn|s[lł]o[nń])|ile stopni|temperatur[ay]? (jutro|dzi|teraz))/.test(lower)) memHint = 'Nie znasz pogody ani prognozy i nie wolno Ci jej zgadywać. Powiedz krótko, że jej nie sprawdzisz, i poleć aplikację pogodową w telefonie albo stronę IMGW – nie zmieniaj tematu.';
@@ -206,6 +208,7 @@
       if (!memHint && /^(jak (si[eę] )?(masz|czujesz|leci|tam)|co (u ciebie|s[lł]ycha[cć])|wszystko (ok|dobrze))/.test(lower)) memHint = 'Użytkownik pyta, jak się masz. Odpowiedz, że świetnie, i krótko zapytaj, co u niego.';
       { const nm = /mam na imi[eę] (\p{L}{2,})/u.exec(text); if (!memHint && nm && M.isMeme(text)) memHint = 'Użytkownik żartuje i podaje mem z TikToka (np. „six seven”) zamiast imienia – to NIE jest imię. Zareaguj z humorem i zapytaj o prawdziwe imię.'; if (!memHint && nm) memHint = `Użytkownik się przedstawił: ma na imię ${nm[1][0].toUpperCase() + nm[1].slice(1)}. Przywitaj go po imieniu, napisz, że miło go poznać, i zapytaj, co lubi robić – nie wymyślaj nic o jego szkole ani rodzinie.`; }
       if (!memHint && /(kupi[lł]e[mś]|dosta[lł]e[mś]|mam now|wygra[lł]e[mś]|zda[lł]e[mś]|uda[lł]o mi si)/.test(lower)) memHint = 'Użytkownik dzieli się dobrą nowiną. Ciesz się razem z nim (np. „Gratulacje!”) i zapytaj o szczegóły.';
+      if (!memHint && CREATOR.test(lower)) memHint = 'Stworzył Cię i założył Karol, znany jako KRAN. Powiedz to.';
       if (!memHint && /(lubisz|kochasz|nienawidzisz|wkurzam|denerwuj[eę]) (mnie|mni)|jeste[sś]my (przyjaci|kumpl|ziomk)|b[eę]dziesz moim (przyjaciel|kumpl|ziomk)/.test(lower)) memHint = 'DziobSi bardzo lubi użytkownika i chętnie się z nim przyjaźni.';
     }
     if (M) {
@@ -264,12 +267,13 @@
       // przedstawienie się – DziobSi wita po imieniu
       { const nm = /mam na imi[eę] (\p{L}{2,})/u.exec(text); if (clean && nm && !(window.DziobMemory && DziobMemory.isMeme(text)) && !new RegExp(nm[1].slice(0, Math.max(3, nm[1].length - 2)), 'i').test(clean)) clean = `Cześć, ${nm[1][0].toUpperCase() + nm[1].slice(1)}! ` + clean.replace(/^(cze[sś][cć]|hej|witaj)[!,.]?\s*/i, ''); }
       // zły nastrój, a model się cieszy („No co ty! To znaczy, że masz…”) – zaczynamy od zrozumienia
-      if (clean && /(mam do[sś][cć]|nudzi mi si|smutno|jestem smutn|[zź]le mi|wkurza mnie|nienawidz[eę]|zm[eę]czon|beznadziej)/.test(lower) && /^(no co ty|to (dobrze|[sś]wietnie|super|fajnie)|super|[sś]wietnie|ciesz[eę] si[eę]|hura|wow)/i.test(clean)) {
+      if (clean && /(mam do[sś][cć]|nudzi mi si|smutno|jestem smutn|[zź]le mi|wkurza mnie|denerwuje mnie|wściekł|wsciekl|nienawidz[eę]|zm[eę]czon|beznadziej)/.test(lower) && /^(no co ty|to (dobrze|[sś]wietnie|super|fajnie)|super|[sś]wietnie|ciesz[eę] si[eę]|hura|wow)/i.test(clean)) {
         const ss = clean.match(/[^.!?…]+[.!?…]*\s*/g) || [clean]; let i = 1; while (i < ss.length && /^\s*(to znaczy|czyli|wi[eę]c)/i.test(ss[i])) i++;
         clean = 'Przykro mi, rozumiem 💛 ' + ss.slice(i).join('').trim();
       }
-      if (clean && /(mam do[sś][cć]|nudzi mi si|smutno|jestem smutn|[zź]le mi|wkurza mnie|nienawidz[eę]|zm[eę]czon|beznadziej)/.test(lower) && !/przykro|rozumiem|wsp[oó][lł]czuj|szkoda|bywa|ci[eę][zż]k|trudn|ojej|oj,|kiepsk/i.test(clean)) clean = 'Przykro mi, rozumiem 💛 ' + clean.replace(/[^.!?…]*„?"[^"”]{20,}["”][^.!?…]*[.!?…]?\s*/g, '').replace(/^mo[zż]e chcesz mi[lł]ego dnia\?\s*/i, '');
+      if (clean && /(mam do[sś][cć]|nudzi mi si|smutno|jestem smutn|[zź]le mi|wkurza mnie|denerwuje mnie|wściekł|wsciekl|nienawidz[eę]|zm[eę]czon|beznadziej)/.test(lower) && !/przykro|rozumiem|wsp[oó][lł]czuj|szkoda|bywa|ci[eę][zż]k|trudn|ojej|oj,|kiepsk/i.test(clean)) clean = 'Przykro mi, rozumiem 💛 ' + clean.replace(/[^.!?…]*„?"[^"”]{20,}["”][^.!?…]*[.!?…]?\s*/g, '').replace(/^mo[zż]e chcesz mi[lł]ego dnia\?\s*/i, '');
       if (clean && /(pogod|b[eę]dzie pada|czy pada|ile stopni)/.test(lower) && !/IMGW|aplikacj/i.test(clean)) clean = 'Nie sprawdzę prognozy pogody – zajrzyj do aplikacji pogodowej w telefonie albo na stronę IMGW. ☔';
+      if (clean && CREATOR.test(lower) && !/karol|kran/i.test(clean)) clean = 'Założył mnie Karol, znany jako KRAN 🐦 To on mnie stworzył!';
       // niedomknięty cudzysłów (dowcipy, cytaty)
       if (clean && ((clean.match(/"/g) || []).length % 2)) clean = clean.replace(/\s*$/, '"');
       if (clean && (clean.match(/„/g) || []).length > (clean.match(/”/g) || []).length) clean = clean.replace(/\s*$/, '”');
@@ -297,7 +301,7 @@
     const hello = box.querySelector('.hello'); if (hello) hello.remove();
 
     // Przekleństwa: DziobSi odpowiada normalnie, jakby nic się nie stało (wulgarne słowa po cichu pomija)
-    const clean = Brain.stripVulgar(text);
+    const clean = Brain.softenVulgar ? Brain.softenVulgar(text) : Brain.stripVulgar(text);
 
     const attRec = att ? { id: att.id, kind: att.kind, thumb: att.thumb, duration: att.duration, desc: att.desc } : null;
     history.push(attRec ? { role: 'user', text, att: attRec } : { role: 'user', text });

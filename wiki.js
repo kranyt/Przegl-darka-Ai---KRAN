@@ -80,7 +80,16 @@
       const sentences = []; let cur = '';
       for (const part of ext.split(/(?<=[.!?])\s+/)) { cur += (cur ? ' ' : '') + part; if (!ABBR.test(cur)) { sentences.push(cur); cur = ''; } }
       if (cur) sentences.push(cur);
-      ext = sentences.slice(0, nSent).join(' ').trim();
+      // zdania, które naprawdę odpowiadają na pytanie (a nie losowy kawałek hasła):
+      // pierwsze (definicja) + te z najwięcej słów z pytania i pasujące do jego rodzaju (kiedy → rok, gdzie → położenie, ile → liczba)
+      const qw = (q.full.toLowerCase().match(/\p{L}{4,}/gu) || []).map(stem).filter(w => !/^(jaki|jaka|jakie|kiedy|gdzie|który|któr|dlacz|czemu|ile|jest|był|była|było|znaczy|oznacz)/.test(w));
+      const low = q.full.toLowerCase();
+      const kind = /^(kiedy|w którym roku)/.test(low) ? /\b(1\d{3}|20\d{2})\b|wiek/ : /^gdzie/.test(low) ? /(położon|leży|znajduj|w województwie|nad |przy |w pobliżu|na terenie|stolic)/ : /^(ile|jak (daleko|wysok|duż))/.test(low) ? /\d/ : /^(dlaczego|czemu|po co|jak działa)/.test(low) ? /(ponieważ|dlatego|dzięki|powod|wynik|sprawia|przez to)/ : null;
+      const score = x => { const xl = x.toLowerCase(); return qw.filter(w => xl.includes(w)).length + (kind && kind.test(xl) ? 2 : 0) - (x.length > 260 ? 1 : 0); };
+      const pick = new Set([0]);
+      sentences.map((x, i) => ({ i, sc: i ? score(x) : -1 })).filter(o => o.i && o.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, nSent - 1).forEach(o => pick.add(o.i));
+      if (pick.size < Math.min(2, nSent) && sentences.length > 1) pick.add(1);
+      ext = [...pick].sort((a, b) => a - b).map(i => sentences[i]).join(' ').trim();
       return { text: ext, title: page.title, url: 'https://pl.wikipedia.org/wiki/' + encodeURIComponent(page.title.replace(/ /g, '_')).replace(/\(/g, '%28').replace(/\)/g, '%29') };
     } catch (e) {
       return null;
@@ -92,7 +101,7 @@
     const q = wantsInfo(text);
     if (!q) return null;
     const r = await answer(q, timeoutMs, 3);
-    return r ? { facts: r.text.slice(0, 600), title: r.title, url: r.url } : null;
+    return r ? { facts: r.text.slice(0, 450), title: r.title, url: r.url } : null;
   }
 
   window.DziobWiki = { answer, research, topicOf, wantsInfo };
