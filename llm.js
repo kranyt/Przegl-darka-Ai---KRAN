@@ -107,6 +107,9 @@ function tidy(text, sources, userText) {
   text = text.replace(/,\s*ale ja (lubi[eę]|wol[eę]) (m[oó]wi[cć]|nazywa[cć])[^.!?\n]*/giu, '').replace(/^\s*(troch[eę] )?trudno powiedzie[cć][.…!]*\s*(ale\s+)?(jak [^?\n]*\?\s*)?/iu, '');
   if (/^(dzi[eę]ki|dzi[eę]kuj[eę])?[ ,!.]*(pa+|papa|nara|do (zobaczenia|jutra|widzenia)|dobranoc|na razie|bye)\b/i.test((userText || '').trim())) text = text.replace(/^\s*(dobry wiecz[oó]r|dzie[nń] dobry|witaj|cze[sś][cć])[!.,]\s*/iu, '');
   text = text.replace(/^(\s*Mo[zż]esz) (te[zż]|r[oó]wnie[zż]) /u, '$1 ');
+  text = text.replace(/^\s*["„]?[A-ZĄĆĘŁŃÓŚŹŻ]{2,}(?:-[A-Z]+)?["”]?[.!?]\s+/u, '');
+  if (!/(masz|czujesz|s[lł]ycha[cć]|leci)/i.test(userText || '')) text = text.replace(/(^|[.!?…]\s*)[^.!?\n]*ja te[zż] (si[eę] )?(dobrze|[sś]wietnie|super)( si[eę])? (czuj[eę]|mam)[^.!?\n]*[.!?]?\s*/giu, '$1');
+  if (!/warszaw/i.test(userText || '')) text = text.replace(/(,| oraz| a)[^.!?\n]*najwi[eę]ksz\p{L}* miast\p{L}* (jest|to)\b[^.!?\n]*/giu, '');
   text = text.replace(/(IMGW(?:-PIB)?)\s*\([^)]{0,80}\)/g, '$1').replace(/,?\s*ale (to )?nie (jest|wiem)[^.!?\n]*(odpowied|pomo|przyda|pytani)[^.!?\n]*/giu, '');
   // zmyślone „ciekawostki” i wspomnienia (model nie ma dzieciństwa; „Polska zdobyła złoto na MŚ 2014”)
   if (sources.length < (userText || '').length + 400) { let cut = false; const kept = sentences(text).filter(x => { const bad = /^\s*czy wiesz,? [zż]e/i.test(x) || /(gra[lł]em|by[lł]em|je[zź]dzi[lł]em|chodzi[lł]em|mieszka[lł]em|uczy[lł]em si[eę])[^.!?\n]*(dzieci[nń]stw|m[lł]odo[sś]ci|kiedy[sś]|w szkole)/i.test(x) || /(?<![\p{L}])(ja )?(te[zż] )?mam (psa|kota|koty|chomik|rybk|brata|siostr|dziewczyn|ch[lł]opak|rodzin|dom\b|samoch|auto)|(?<![\p{L}])(gram|trenuj[eę]|mieszkam|chodz[eę] do|ucz[eę] si[eę] w|pracuj[eę])(?![\p{L}])[^.!?\n]*(klub|od \d+ lat|szko[lł]|dru[zż]yn|firm)/iu.test(x); const dep = cut && /^\s*(to (by[lł]o )?(niesamowit|niezwyk|ciekaw|imponuj|wspania|naprawd)|niesamowite|wow|na przyk[lł]ad|np\.|ponadto|dodatkowo|co wi[eę]cej|r[oó]wnie[zż])/i.test(x); cut = bad || dep; return !cut; }); if (kept.length) text = kept.join('').trim(); }
@@ -432,6 +435,7 @@ async function chatOnce(userText, onText, opts = {}) {
       const sure = await generate([...conv(), { role: 'user', content: ask + '\n(Odpowiedz konkretnie – znasz odpowiedź.)' }], onText, { temperature: 0.5, long: true, creative: LONG_OK.test(userText) });
       if (sure && !/nie jestem (pew|w stanie)|nie wiem,? jak|nie potrafi[eę]|nie umiem/i.test(sure)) text = sure;
     }
+    { const cap = /stolic\p{L}* (\p{L}+)/iu.exec(userText); if (text && cap && !/stolic/i.test(text)) { onText && onText(''); const t2 = await generate([{ role: 'user', content: ask + '\n(Odpowiedz jednym zdaniem, zaczynając od: „Stolicą ' + cap[1] + ' jest”.)' }], onText, { temperature: 0.3, short: true }); if (t2 && /stolic/i.test(t2)) text = t2; } }
     const longMsg = words(userText).length >= 3; // krótkie wiadomości („Eli”, „ale co”) nie są sprawdzane pod kątem powtarzania
     if (!text || (longMsg && echoes(userText, text))) {
       // model powtórzył wiadomość albo nic nie powiedział – spróbuj jeszcze raz
