@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.21.9';
+  const APP_VERSION = '3.22.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -251,7 +251,7 @@
       // „lubisz mnie?” – zawsze jasna, ciepła odpowiedź (model czasem odpowiada obok pytania)
       if (clean && /(lubisz|kochasz) (mnie|mni)/.test(lower) && !/lubi|uwielbiam|kocham|przyja/i.test(clean)) clean = 'Pewnie, że Cię lubię! 💛 ' + clean;
       // „jak się masz?” – model często dziękuje, ale nie mówi, jak się czuje
-      if (clean && /^(jak (si[eę] )?(masz|czujesz|leci)|co (u ciebie|s[lł]ycha[cć]))/.test(lower) && !/(^|[.!?]\s*)(dobrze|[sś]wietnie|super|w porz[aą]dku|ok\b|okej|spoko|wspaniale|znakomicie|nie[zź]le|fajnie)|u mnie|czuj[eę] si[eę]|mam si[eę]|jestem (w )?(dobr|[sś]wietn|super|zadowol)/i.test(clean)) clean = 'U mnie świetnie, dzięki! 😊 ' + clean.replace(/^dzi[eę]kuj[eę] za pytanie[.!]?\s*/i, '').replace(/^(no )?(to )?(([sś]wietnie|super|dobrze|fajnie)[!.]|dzi[eę]kuj[eę][!.])\s*/i, '');
+      if (clean && /^(jak (si[eę] )?(masz|czujesz|leci)|co (u ciebie|s[lł]ycha[cć]))/.test(lower) && !/(^|[.!?]\s*)(dobrze|[sś]wietnie|super|w porz[aą]dku|ok\b|okej|spoko|wspaniale|znakomicie|nie[zź]le|fajnie)|u mnie|wszystko (jest )?(dobrze|ok|w porz[aą]dku|super)|czuj[eę] si[eę]|mam si[eę]|jestem (w )?(dobr|[sś]wietn|super|zadowol)/i.test(clean)) clean = 'U mnie świetnie, dzięki! 😊 ' + clean.replace(/^dzi[eę]kuj[eę] za pytanie[.!]?\s*/i, '').replace(/^(no )?(to )?(([sś]wietnie|super|dobrze|fajnie)[!.]|dzi[eę]kuj[eę][!.])\s*/i, '');
       // „co robisz?” – model lubi zmyślać zajęcia; DziobSi właśnie rozmawia
       if (clean && /^(a )?co (teraz )?(robisz|porabiasz)/.test(lower) && !/rozmawiam|pomagam|czatuj|odpowiadam|gadam|piszemy|piszę z/i.test(clean)) clean = 'Rozmawiam z Tobą! 🐦 ' + clean.replace(/^(dzi[eę]kuj[eę][^.!?]*[.!?]\s*)?(ja te[zż][^.!?]*[.!?]\s*)?/i, '').replace(/^(cze[sś][cć]|hej|siema)[!,.]?\s*/i, '').replace(/^ja te[zż] si[eę] dobrze bawi[eę]\.?\s*/i, '');
       // dowcip: model często pisze pół żartu albo dziwny tekst – wtedy żart z zapasu DziobSi
