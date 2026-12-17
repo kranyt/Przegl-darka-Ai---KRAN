@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.25.1';
+  const APP_VERSION = '3.26.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -298,6 +298,7 @@
     if ((!text && !att) || busy) return;
     if (att === pending) clearPending();
     busy = true; setSendMode(true);
+    if (window.DziobAds) window.DziobAds.onSend();
     const hello = box.querySelector('.hello'); if (hello) hello.remove();
 
     // Przekleństwa: DziobSi odpowiada normalnie, jakby nic się nie stało (wulgarne słowa po cichu pomija)

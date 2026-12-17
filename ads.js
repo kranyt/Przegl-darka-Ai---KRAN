@@ -30,41 +30,79 @@
     document.head.appendChild(s);
   }
 
+  // ---------- Adsterra ----------
+  const code = (C.adsterraCode || '').trim();
+  const AW = +(code.match(/'width'\s*:\s*(\d+)/) || [])[1] || 320;
+  const AH = +(code.match(/'height'\s*:\s*(\d+)/) || [])[1] || 50;
+  // ramka z reklamą; scale > 1 = powiększona
+  function frame(scale) {
+    const box = document.createElement('div'); box.className = 'ad-box';
+    box.style.width = Math.round(AW * scale) + 'px'; box.style.height = Math.round(AH * scale) + 'px';
+    const f = document.createElement('iframe');
+    f.setAttribute('scrolling', 'no'); f.title = 'Reklama';
+    f.style.cssText = `border:0;width:${AW}px;height:${AH}px;display:block;transform:scale(${scale});transform-origin:0 0`;
+    f.srcdoc = '<!doctype html><html><body style="margin:0;overflow:hidden">' + code + '</body></html>';
+    box.appendChild(f);
+    return box;
+  }
+
   function adsterra() {
-    const code = (C.adsterraCode || '').trim();
     if (!code) return false;
-    const w = +(code.match(/'width'\s*:\s*(\d+)/) || [])[1] || 320;
-    const h = +(code.match(/'height'\s*:\s*(\d+)/) || [])[1] || 50;
-    const frame = () => {
-      const f = document.createElement('iframe');
-      f.setAttribute('scrolling', 'no'); f.title = 'Reklama';
-      f.style.cssText = `border:0;width:${w}px;height:${h}px;display:block;margin:0 auto`;
-      f.srcdoc = '<!doctype html><html><body style="margin:0;overflow:hidden">' + code + '</body></html>';
-      return f;
-    };
-    if (h <= 100) { // niski pasek – na dole ekranu
-      const bar = document.createElement('div'); bar.id = 'adBar'; bar.style.height = (h + 10) + 'px'; bar.style.paddingTop = '5px';
-      bar.appendChild(frame()); document.body.appendChild(bar); setH(h + 10);
+    if (AH <= 100) { // niski pasek – na dole ekranu
+      const bar = document.createElement('div'); bar.id = 'adBar'; bar.style.height = (AH + 10) + 'px'; bar.style.paddingTop = '5px';
+      bar.appendChild(frame(1)); document.body.appendChild(bar); setH(AH + 10);
       return true;
     }
-    // wysoki baner – z boku na dużym ekranie, a na telefonie w oknie „Czaty” (nie zasłania rozmowy)
-    const side = document.createElement('div'); side.id = 'adSide'; side.style.width = w + 'px';
-    const close = document.createElement('button'); close.className = 'ad-x'; close.textContent = '×'; close.title = 'Zamknij reklamę';
-    let closed = false;
-    close.onclick = () => { closed = true; side.remove(); };
-    side.append(close, frame());
-    let inChats = null;
+    // komputer: dwie duże reklamy po bokach czatu; telefon: jedna w oknie „Czaty” (nie zasłania rozmowy)
+    let sides = [], inChats = null, lastScale = 0;
     const place = () => {
-      if (closed) return;
-      if (innerWidth >= 900) { if (side.parentNode !== document.body) document.body.appendChild(side); }
-      else {
+      const space = (innerWidth - 760) / 2 - 24;
+      if (!native && space >= AW) {
+        const scale = Math.max(1, Math.min(2.2, space / AW, (innerHeight - 140) / AH));
+        if (Math.abs(scale - lastScale) > 0.05 || !sides.length) {
+          sides.forEach(x => x.remove()); lastScale = scale;
+          sides = ['left', 'right'].map(side => { const d = document.createElement('div'); d.className = 'ad-side ad-' + side; d.appendChild(frame(scale)); document.body.appendChild(d); return d; });
+        }
+        if (inChats) { inChats.remove(); inChats = null; }
+      } else {
+        sides.forEach(x => x.remove()); sides = []; lastScale = 0;
         const list = document.getElementById('chatsList');
-        if (list && side.parentNode !== list.parentNode) { inChats = inChats || document.createElement('div'); inChats.className = 'ad-chats'; inChats.appendChild(side); list.after(inChats); }
+        if (list && !inChats) { inChats = document.createElement('div'); inChats.className = 'ad-chats'; inChats.appendChild(frame(1)); list.after(inChats); }
       }
     };
-    place(); addEventListener('resize', place);
+    place();
+    let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(place, 300); });
     return true;
   }
+
+  // ---------- reklama pełnoekranowa co 10 wiadomości: 5 s + 3 s ----------
+  const KEY = 'dziobsi-ad-count';
+  let showing = false;
+  function fullscreen() {
+    if (!code || showing) return;
+    showing = true;
+    const ov = document.createElement('div'); ov.className = 'ad-full';
+    const top = document.createElement('div'); top.className = 'ad-full-top';
+    const slot = document.createElement('div'); slot.className = 'ad-full-slot';
+    ov.append(top, slot); document.body.appendChild(ov);
+    const scale = () => Math.max(1, Math.min((innerWidth - 32) / AW, (innerHeight - 120) / AH, 3));
+    const show = (n, secs, next) => {
+      slot.replaceChildren(frame(scale()));
+      let left = secs;
+      const upd = () => { top.textContent = `Reklama ${n}/2 · ${left} s`; };
+      upd();
+      const iv = setInterval(() => { left--; if (left > 0) upd(); else { clearInterval(iv); next(); } }, 1000);
+    };
+    show(1, 5, () => show(2, 3, () => { ov.remove(); showing = false; }));
+  }
+  window.DziobAds = {
+    onSend() {
+      if (!code) return;
+      const n = (+localStorage.getItem(KEY) || 0) + 1;
+      if (n >= 10) { localStorage.setItem(KEY, '0'); setTimeout(fullscreen, 400); }
+      else localStorage.setItem(KEY, String(n));
+    },
+  };
 
   if (native) { if (C.admobBanner) admob(); else adsterra(); }
   else if (!adsterra()) adsense();

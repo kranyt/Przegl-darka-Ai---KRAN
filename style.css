@@ -360,7 +360,9 @@ body.on-chat .top .credit-chip:not([hidden]) { display: inline-block; }
 
 /* ---------- pasek reklamy (strona internetowa) ---------- */
 #adBar { position: fixed; z-index: 19; left: 0; right: 0; bottom: env(safe-area-inset-bottom); height: 60px; overflow: hidden; background: var(--bg, #f5f4ed); }
-#adSide { position: relative; }
-body > #adSide { position: fixed; z-index: 19; right: 12px; top: 50%; transform: translateY(-50%); }
+.ad-box { overflow: hidden; background: rgba(127,127,127,.08); border-radius: 12px; margin: 0 auto; }
+.ad-side { position: fixed; z-index: 13; top: 50%; transform: translateY(-50%); }
+.ad-left { left: 12px; } .ad-right { right: 12px; }
 .ad-chats { display: flex; justify-content: center; padding: 12px 0 4px; }
-.ad-x { position: absolute; top: -10px; right: -10px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 14px; line-height: 22px; cursor: pointer; z-index: 1; }
+.ad-full { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom); }
+.ad-full-top { color: #fff; font: 600 14px var(--sans, system-ui); background: rgba(255,255,255,.12); padding: 6px 14px; border-radius: 999px; }
