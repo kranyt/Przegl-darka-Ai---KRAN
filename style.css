@@ -20,7 +20,7 @@
   --mono: ui-monospace, "SF Mono", Menlo, "Roboto Mono", monospace;
   --top-h: calc(56px + env(safe-area-inset-top));
   --tab-h: 64px;
-  --tab-gap: calc(10px + env(safe-area-inset-bottom));
+  --tab-gap: calc(10px + env(safe-area-inset-bottom) + var(--ad-h, 0px));
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -357,3 +357,6 @@ body.on-chat .top .credit-chip:not([hidden]) { display: inline-block; }
 .live.with-avatar .live-orb { display: none; }
 .live-btns { display: flex; gap: 10px; }
 .live-toggle { border: 1px solid var(--glass-edge); background: var(--glass); color: var(--text); font: inherit; padding: 12px 18px; border-radius: 26px; }
+
+/* ---------- pasek reklamy (strona internetowa) ---------- */
+#adBar { position: fixed; z-index: 19; left: 0; right: 0; bottom: env(safe-area-inset-bottom); height: 60px; overflow: hidden; background: var(--bg, #f5f4ed); }
