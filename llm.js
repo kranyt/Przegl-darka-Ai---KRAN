@@ -152,6 +152,10 @@ function tidy(text, sources, userText) {
       /i dodaj co[sś] ciekawego|dodaj co[sś] ciekawego:/i,
       /^\s*(a(le)? )?jak si[eę] (masz|czujesz)( og[oó]lnie)?[ ,]*\p{L}*\?\s*$/iu,
       /^\s*ostatnio (odkry[lł]em|czyta[lł]em)/i,
+      /^\s*\p{L}+ (zosta[lł]a|zosta[lł]|zosta[lł]o|by[lł]a|by[lł])\.\s*$/iu,
+      /w nowym (miejscu|roku|mieszkaniu|domu|mie[sś]cie)/i,
+      /^\s*i tak dalej\.*\s*$/i,
+      /zwykle jest (do[sś][cć] )?(ciep|zimn|[sś]nie[zż]n|wi[eę]cej [sś]niegu)/i,
       /jestem bardzo zadowolony z [zż]ycia/i,
       /^\s*\((dowcip|[zż]art|kawa[lł])[^)]*\)\s*$/i,
     ];
@@ -165,6 +169,9 @@ function tidy(text, sources, userText) {
     if (kept.length && kept.join(' ').replace(/[^\p{L}]/gu, '').length >= 6) text = kept.join(' ');
     if (!/dzi[eę]k/.test(u)) text = text.replace(/^dzi[eę]kuj[eę] bardzo!\s*/i, '');
     if (!/\?/.test(u)) text = text.replace(/^dzi[eę]kuj[eę] za pytanie[.!]?\s*/i, '');
+    if (!/\?/.test(u)) text = text.replace(/^dobrze, [zż]e pytasz[.!]?\s*/i, '');
+    text = text.replace(/^mam to[.!]\s*/i, '');
+    text = text.replace(/\s*\bi tak dalej\.*\s*$/i, '');
     text = text.replace(/^(dobrze ci idzie|[sś]wietnie ci idzie|brawo)!\s*/i, '');
     text = text.replace(/\s*\((dowcip|[zż]art|kawa[lł])[^)]{0,40}\)/gi, '');
     text = text.replace(/^niestety,?\s+nie pami[eę]tam dok[lł]adnie,?\s+ale\s+(mog[eę] ci powiedzie[cć],?\s+(?:[zż]e\s+)?)?/i, '');

@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.32.0';
+  const APP_VERSION = '3.33.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -211,6 +211,16 @@
     [/co to (jest )?css|czym jest css/, 'CSS to język do ustalania wyglądu stron: kolorów, czcionek, odstępów i układu. Działa razem z HTML. 🎨'],
     [/co to (jest )?javascript|czym jest javascript/, 'JavaScript to język programowania, który „ożywia” strony: reaguje na kliknięcia, liczy, robi gry i animacje w przeglądarce. 💻'],
     [/co to (jest )?python|czym jest python/, 'Python to prosty i bardzo popularny język programowania – dobry na start. Pisze się w nim gry, programy, sztuczną inteligencję. Przykład: print("Cześć!") 🐍'],
+    [/co to (jest )?u[lł]amek|czym jest u[lł]amek/u, 'ułamek to zapis części całości, np. 3/4: liczba na górze (licznik) mówi, ile części bierzemy, a na dole (mianownik) – na ile równych części podzielono całość. 1/2 to połowa, 1/4 to ćwiartka.'],
+    [/z czego (sk[lł]ada si[eę]|jest zbudowana) woda|wz[oó]r (chemiczny )?wody/u, 'woda to H₂O – każda cząsteczka składa się z 2 atomów wodoru i 1 atomu tlenu.'],
+    [/co to (jest )?pr[aą]d( elektryczny)?\b|czym jest pr[aą]d/u, 'prąd elektryczny to uporządkowany ruch ładunków elektrycznych (zwykle elektronów) w przewodniku, np. w drucie. Dzięki niemu działają lampy, telefony i komputery. ⚡'],
+    [/co to (jest )?tlen\b|czym jest tlen/u, 'tlen (O) to pierwiastek – gaz bez koloru i zapachu, ok. 21% powietrza. Potrzebujemy go do oddychania, a rośliny wytwarzają go w fotosyntezie.'],
+    [/(co to (jest )?|jak (obliczy[cć]|policzy[cć]) |wz[oó]r na )pole kwadratu/u, 'pole kwadratu = a · a (bok razy bok). Np. kwadrat o boku 5 cm ma pole 25 cm².'],
+    [/(co to (jest )?|jak (obliczy[cć]|policzy[cć]) |wz[oó]r na )pole prostok[aą]ta/u, 'pole prostokąta = a · b (długość razy szerokość). Np. 4 cm × 3 cm = 12 cm².'],
+    [/(co to (jest )?|jak (obliczy[cć]|policzy[cć]) |wz[oó]r na )pole tr[oó]jk[aą]ta/u, 'pole trójkąta = (a · h) / 2 – podstawa razy wysokość, podzielone przez 2.'],
+    [/(co to (jest )?|jak (obliczy[cć]|policzy[cć]) |wz[oó]r na )pole ko[lł]a/u, 'pole koła = π · r² (pi razy promień do kwadratu), gdzie π ≈ 3,14.'],
+    [/(jak (obliczy[cć]|policzy[cć]) |wz[oó]r na )obw[oó]d ko[lł]a/u, 'obwód koła = 2 · π · r (albo π · d, gdzie d to średnica), π ≈ 3,14. Np. dla r = 5 cm: ok. 31,4 cm.'],
+    [/(jak (obliczy[cć]|policzy[cć]) |wz[oó]r na )obw[oó]d (kwadratu|prostok[aą]ta)/u, 'obwód kwadratu = 4 · a, a prostokąta = 2 · a + 2 · b (suma wszystkich boków).'],
   ];
 
   /* ---------- proste przepisy (model często myli składniki) ---------- */
@@ -593,6 +603,7 @@
       if (clean && /(wiersz|rym|rap|piosenk|limeryk)/.test(lower) && /tekst/.test(memHint || '') && !/\n/.test(clean)) {
         try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(text), () => {}, { hint: 'Napisz 4–6 krótkich rymowanych wersów, KAŻDY w nowej linii. Bez wstępu i bez komentarza.' }))); if (again && /\n/.test(again)) clean = again; } catch (e) { /* zostaw */ }
       }
+      if (clean && /(wiersz|rym|rap|piosenk|limeryk)/.test(lower) && /tekst/.test(memHint || '') && !/\n/.test(clean)) clean = clean.replace(/([,.!?…])\s+(?=\p{Lu})/gu, '$1\n');
       // model nazywa użytkownika memem z wcześniejszej wiadomości („No dobra, skibidi!”)
       if (clean && !(M && M.isMeme(text))) clean = clean.replace(/,?\s*\b(six seven|skibidi|sigma|rizz|gyatt|ohio|sahur)\b(?=\s*[!,.?])/gi, '').replace(/^\s*[!,.]\s*/, '');
       // „umiesz grać w szachy?” – model pyta, co to jest
