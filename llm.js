@@ -112,6 +112,9 @@ function tidy(text, sources, userText) {
   if (!/warszaw/i.test(userText || '')) text = text.replace(/(,| oraz| a)[^.!?\n]*najwi[eę]ksz\p{L}* miast\p{L}* (jest|to)\b[^.!?\n]*/giu, '');
   text = text.replace(/dyfrakcj(a|i|ą|ę) Rayleigha/g, (m, e) => ({ a: 'rozpraszanie', i: 'rozpraszania', 'ą': 'rozpraszaniem', 'ę': 'rozpraszanie' })[e] + ' Rayleigha').replace(/^\s*dzi[eę]kuj[eę] (za informacj[eę]|za wiadomo[sś][cć]|[zż]e mi (o tym )?m[oó]wisz)[!.]\s*/iu, '');
   text = text.replace(/(Ci|ci) si[eę] dobrze(?=[.!?,])/g, '$1 dobrze').replace(/(^|[.!?…]\s*)[^.!?\n]*(trudno mi (jest )?odpowiedzie[cć]|nie pami[eę]tam dok[lł]adnie)[^.!?\n]*[.!?]?\s*/giu, (m, p, x, y, i) => i > 15 ? p : m);
+  // wstawki po angielsku w polskiej odpowiedzi („If you need to add something extra:”) i zabłąkane dwukropki
+  text = text.split(/(?<=[.!?:…\n])(?=\s*\S)/).filter(x => !(((x.match(/\b(if|you|your|the|need|to|add|something|extra|here|is|are|this|that|and|with|please|can|will|of|for)\b/gi) || []).length >= 3) && !/[ąćęłńóśźż]/i.test(x))).join('');
+  text = text.replace(/([?!.])\s+:\s+/g, '$1 ').replace(/\s+:\s*$/g, '');
   text = text.replace(/(IMGW(?:-PIB)?)\s*\([^)]{0,80}\)/g, '$1').replace(/,?\s*ale (to )?nie (jest|wiem)[^.!?\n]*(odpowied|pomo|przyda|pytani)[^.!?\n]*/giu, '');
   // zmyślone „ciekawostki” i wspomnienia (model nie ma dzieciństwa; „Polska zdobyła złoto na MŚ 2014”)
   if (sources.length < (userText || '').length + 400) { let cut = false; const kept = sentences(text).filter(x => { const bad = /^\s*czy wiesz,? [zż]e/i.test(x) || /(gra[lł]em|by[lł]em|je[zź]dzi[lł]em|chodzi[lł]em|mieszka[lł]em|uczy[lł]em si[eę])[^.!?\n]*(dzieci[nń]stw|m[lł]odo[sś]ci|kiedy[sś]|w szkole)/i.test(x) || /(?<![\p{L}])(ja )?(te[zż] )?mam (psa|kota|koty|chomik|rybk|brata|siostr|dziewczyn|ch[lł]opak|rodzin|dom\b|samoch|auto)|(?<![\p{L}])(gram|trenuj[eę]|mieszkam|chodz[eę] do|ucz[eę] si[eę] w|pracuj[eę])(?![\p{L}])[^.!?\n]*(klub|od \d+ lat|szko[lł]|dru[zż]yn|firm)/iu.test(x); const dep = cut && /^\s*(to (by[lł]o )?(niesamowit|niezwyk|ciekaw|imponuj|wspania|naprawd)|niesamowite|wow|na przyk[lł]ad|np\.|ponadto|dodatkowo|co wi[eę]cej|r[oó]wnie[zż])/i.test(x); cut = bad || dep; return !cut; }); if (kept.length) text = kept.join('').trim(); }
@@ -421,7 +424,7 @@ async function chatOnce(userText, onText, opts = {}) {
     const followUp = (() => {
       const t = userText.toLowerCase().trim(), n = (t.match(/\p{L}+/gu) || []).length;
       return /^(a|i|ale|to|no|czyli|więc|wiec|dlaczego|czemu|jak to|serio|naprawdę|naprawde|a co|a jak|a ile|a kto|a gdzie|a kiedy)\b/.test(t) ||
-        /(?<![\p{L}])(tego|temu|tym|ten|ta|tą|tę|te|go|jego|jej|ich|nim|niej|nich|on|ona|oni|więcej|wiecej|jeszcze|inny|inna|inne|kolejn\p{L}*|następn\p{L}*|poprzedni\p{L}*|wcześniej|wczesniej|powtórz|powtorz|dalej)(?![\p{L}])/u.test(t);
+        /(?<![\p{L}])(tego|temu|tym|go|jego|jej|ich|nim|niej|nich|on|ona|oni|więcej|wiecej|jeszcze|inny|inna|inne|kolejn\p{L}*|następn\p{L}*|poprzedni\p{L}*|wcześniej|wczesniej|powtórz|powtorz|dalej)(?![\p{L}])/u.test(t);
     })();
     const conv = () => (followUp ? convo.slice(ctx ? -2 : -4) : []);
     if (state !== 'ready' && !serverSet()) throw new Error('Mózg AI nie jest gotowy');

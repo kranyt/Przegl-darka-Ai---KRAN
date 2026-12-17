@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.24.0';
+  const APP_VERSION = '3.24.1';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -273,7 +273,7 @@
       }
       if (clean && /(mam do[sś][cć]|nudzi mi si|smutno|jestem smutn|[zź]le mi|wkurza mnie|denerwuje mnie|wściekł|wsciekl|nienawidz[eę]|zm[eę]czon|beznadziej)/.test(lower) && !/przykro|rozumiem|wsp[oó][lł]czuj|szkoda|bywa|ci[eę][zż]k|trudn|ojej|oj,|kiepsk/i.test(clean)) clean = 'Przykro mi, rozumiem 💛 ' + clean.replace(/[^.!?…]*„?"[^"”]{20,}["”][^.!?…]*[.!?…]?\s*/g, '').replace(/^mo[zż]e chcesz mi[lł]ego dnia\?\s*/i, '');
       if (clean && /(pogod|b[eę]dzie pada|czy pada|ile stopni)/.test(lower) && !/IMGW|aplikacj/i.test(clean)) clean = 'Nie sprawdzę prognozy pogody – zajrzyj do aplikacji pogodowej w telefonie albo na stronę IMGW. ☔';
-      if (clean && CREATOR.test(lower) && !/karol|kran/i.test(clean)) clean = 'Założył mnie Karol, znany jako KRAN 🐦 To on mnie stworzył!';
+      if (clean && CREATOR.test(lower)) clean = 'Założył mnie Karol, znany jako KRAN 🐦 To on mnie stworzył!';
       // niedomknięty cudzysłów (dowcipy, cytaty)
       if (clean && ((clean.match(/"/g) || []).length % 2)) clean = clean.replace(/\s*$/, '"');
       if (clean && (clean.match(/„/g) || []).length > (clean.match(/”/g) || []).length) clean = clean.replace(/\s*$/, '”');
