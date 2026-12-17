@@ -30,5 +30,16 @@
     document.head.appendChild(s);
   }
 
-  if (native) admob(); else adsense();
+  function adsterra() {
+    if (!C.adsterraCode || !C.adsterraCode.trim()) return false;
+    const bar = document.createElement('div'); bar.id = 'adBar';
+    const f = document.createElement('iframe');
+    f.setAttribute('scrolling', 'no'); f.style.cssText = 'border:0;width:320px;height:50px;display:block;margin:5px auto';
+    f.srcdoc = '<!doctype html><html><body style="margin:0;overflow:hidden">' + C.adsterraCode + '</body></html>';
+    bar.appendChild(f); document.body.appendChild(bar); setH(60);
+    return true;
+  }
+
+  if (native) { if (C.admobBanner) admob(); else adsterra(); }
+  else if (!adsterra()) adsense();
 })();

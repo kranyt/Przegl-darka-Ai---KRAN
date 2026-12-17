@@ -7,4 +7,6 @@ window.DZIOBSI_ADS = {
   admobBanner: '',
   adsenseClient: '',
   adsenseSlot: '',
+  // Adsterra: wklej cały kod baneru 320x50 z panelu Adsterra (Get code) między ` `
+  adsterraCode: ``,
 };
