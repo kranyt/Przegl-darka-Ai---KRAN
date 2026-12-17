@@ -16,6 +16,8 @@ const { chromium } = require('playwright');
   for (const q of qs) {
     const n = await p.$$eval('.msg.bot', l => l.length);
     const s = Date.now();
+    // np. „narysuj kota” przełącza na zakładkę Obraz – wracamy do czatu
+    if (!(await p.locator('#input').isVisible())) { await p.evaluate(() => { document.querySelectorAll('.modal').forEach(m => { m.hidden = true; }); const t = document.querySelector('[data-tab="chat"]'); if (t) t.click(); }); await p.waitForTimeout(300); }
     await p.fill('#input', q); await p.press('#input', 'Enter');
     await p.waitForFunction(n => document.querySelectorAll('.msg.bot').length > n && !document.querySelector('.typing'), n, { timeout: 160000 }).catch(() => {});
     await p.waitForTimeout(300);

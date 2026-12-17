@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.31.0';
+  const APP_VERSION = '3.32.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -188,6 +188,29 @@
     [/dlaczego li[sś]cie (zmieniaj[aą] kolor|[zż][oó][lł]kn[aą]|robi[aą] si[eę] (żó[lł]te|zó[lł]te|czerwone|kolorowe))|czemu li[sś]cie/u, 'jesienią dni są krótsze i chłodniejsze, więc drzewa przestają robić zielony chlorofil; gdy znika, widać żółte i pomarańczowe barwniki, które były w liściach cały czas, a czerwone powstają z cukrów.'],
     [/temperatur\p{L}* wrzenia wody|w jakiej temperaturze (wrze|gotuje si[eę]) woda/u, 'woda wrze w 100°C (przy normalnym ciśnieniu).'],
     [/w jakiej temperaturze (zamarza|zamarznie) woda|temperatur\p{L}* zamarzania wody/u, 'woda zamarza w 0°C.'],
+    [/najwi[eę]ksz\p{L}* wysp/u, 'największa wyspa świata to Grenlandia (ok. 2,1 mln km²).'],
+    [/dlaczego (mamy |s[aą] )?pory roku|sk[aą]d (si[eę] )?bior[aą] (si[eę] )?pory roku/u, 'oś Ziemi jest przechylona (ok. 23,5°); gdy krąży wokół Słońca, raz bardziej nachyla się do niego półkula północna (u nas lato – dłuższe dni i cieplej), a raz południowa (u nas zima).'],
+    [/dlaczego jest dzie[nń] i noc|sk[aą]d (si[eę] )?bierze (si[eę] )?dzie[nń] i noc/u, 'Ziemia obraca się wokół własnej osi raz na dobę; strona zwrócona do Słońca ma dzień, a druga – noc.'],
+    [/co to (jest|by[lł]) dinozaur|kim by[lł]y dinozaury|czym by[lł]y dinozaury/u, 'dinozaury to grupa gadów, które żyły na Ziemi ok. 230–66 mln lat temu. Były wśród nich ogromne roślinożerne (np. diplodok) i drapieżne (np. tyranozaur). Dzisiejsze ptaki to ich potomkowie!'],
+    [/kiedy (wymar[lł]y|wygin[eę][lł]y) dinozaur/u, 'dinozaury (poza ptakami) wyginęły ok. 66 mln lat temu – najpewniej po uderzeniu ogromnej planetoidy w Ziemię (w okolicy dzisiejszego Meksyku).'],
+    [/czy pingwin (to|jest) ptak/, 'tak! Pingwin to ptak – ma pióra i dziób, składa jaja. Nie lata, ale świetnie pływa.'],
+    [/jak [sś]pi[aą] delfin/, 'delfiny śpią „połową mózgu” – jedna półkula odpoczywa, a druga czuwa, żeby oddychać i uważać na niebezpieczeństwo.'],
+    [/co jedz[aą] koty|czym karmi[cć] kota/, 'koty to mięsożercy – jedzą głównie mięso: karmę dla kotów (mokrą i suchą), gotowane mięso, rybę. Nie dawaj im mleka, czekolady, cebuli ani czosnku.'],
+    [/ile serc ma o[sś]miornic/, 'ośmiornica ma 3 serca i niebieską krew!'],
+    [/dlaczego ziewamy|czemu ziewamy/, 'naukowcy uważają, że ziewanie pomaga ochłodzić mózg i pobudzić się, gdy jesteśmy zmęczeni lub znudzeni. Ziewanie jest też „zaraźliwe” – widząc ziewającego, często sami ziewamy.'],
+    [/dlaczego (trzeba|nale[zż]y|musimy) myc zęby|dlaczego (trzeba|nale[zż]y|musimy) my[cć] z[eę]by/u, 'na zębach osadzają się bakterie, które z cukru robią kwasy niszczące szkliwo – tak powstaje próchnica. Mycie 2 razy dziennie po 2 minuty usuwa bakterie i chroni zęby.'],
+    [/ile wody (trzeba |nale[zż]y |powinno si[eę] |powinienem )?pi[cć]/u, 'dzieci i nastolatki powinny pić ok. 1,5–2 litrów płynów dziennie (najlepiej wody), więcej przy upale i sporcie.'],
+    [/co jest zdrowe (do jedzenia)?|co (warto|zdrowo) je[sś][cć]/u, 'zdrowe są: warzywa i owoce (dużo i kolorowo), pełnoziarniste pieczywo, kasze, ryby, jajka, nabiał, orzechy i woda do picia. Słodycze i fast food – tylko czasem.'],
+    [/dlaczego l[oó]d p[lł]ywa/u, 'lód ma mniejszą gęstość niż woda – gdy woda zamarza, cząsteczki układają się w luźną siatkę i zajmują więcej miejsca, więc lód jest lżejszy i pływa.'],
+    [/jak daleko (jest )?(do )?ksi[eę][zż]yc|odleg[lł]o[sś][cć] (do|od) ksi[eę][zż]yc/u, 'Księżyc jest średnio ok. 384 400 km od Ziemi – światło pokonuje tę drogę w nieco ponad sekundę.'],
+    [/ile (trwa )?rok na marsie/, 'rok na Marsie trwa ok. 687 dni ziemskich.'],
+    [/kim jest robert lewandowski|kto to (jest )?robert lewandowski|kim by[lł] robert lewandowski/, 'Robert Lewandowski to polski piłkarz, napastnik i kapitan reprezentacji Polski – jej najlepszy strzelec w historii. Grał m.in. w Lechu Poznań, Borussii Dortmund, Bayernie Monachium i FC Barcelonie.'],
+    [/ile (ludzi|os[oó]b|mieszka[nń]c[oó]w) (mieszka |jest |ma )?(w )?pols/u, 'w Polsce mieszka ok. 37–38 milionów ludzi.'],
+    [/kto by[lł] pierwszym kr[oó]lem polski/u, 'pierwszym koronowanym królem Polski był Bolesław Chrobry (koronacja w 1025 roku).'],
+    [/co to (jest )?html|czym jest html/, 'HTML to język, w którym pisze się strony internetowe – opisuje, co jest na stronie (nagłówki, tekst, obrazki, przyciski). Wygląd dodaje CSS, a działanie JavaScript. Możesz spróbować w zakładce „Code”! 💻'],
+    [/co to (jest )?css|czym jest css/, 'CSS to język do ustalania wyglądu stron: kolorów, czcionek, odstępów i układu. Działa razem z HTML. 🎨'],
+    [/co to (jest )?javascript|czym jest javascript/, 'JavaScript to język programowania, który „ożywia” strony: reaguje na kliknięcia, liczy, robi gry i animacje w przeglądarce. 💻'],
+    [/co to (jest )?python|czym jest python/, 'Python to prosty i bardzo popularny język programowania – dobry na start. Pisze się w nim gry, programy, sztuczną inteligencję. Przykład: print("Cześć!") 🐍'],
   ];
 
   /* ---------- proste przepisy (model często myli składniki) ---------- */
@@ -205,8 +228,71 @@
     [/jajk\p{L}* na (twardo|mi[eę]kko)|ugotowa[cć] jajk/u, 'Jajka na twardo / na miękko 🥚\n1. Włóż jajka do garnka z wodą i zagotuj.\n2. Od zagotowania gotuj: na miękko 4 min, na twardo 9–10 min.\n3. Przełóż do zimnej wody, żeby łatwo się obierały.'],
   ];
 
+  const CAPITALS = { polski: 'Warszawa', niemiec: 'Berlin', francji: 'Paryż', hiszpanii: 'Madryt', portugalii: 'Lizbona', włoch: 'Rzym', wloch: 'Rzym', grecji: 'Ateny', austrii: 'Wiedeń', szwajcarii: 'Berno', czech: 'Praga', słowacji: 'Bratysława', slowacji: 'Bratysława', węgier: 'Budapeszt', wegier: 'Budapeszt', rumunii: 'Bukareszt', bułgarii: 'Sofia', bulgarii: 'Sofia', ukrainy: 'Kijów', litwy: 'Wilno', łotwy: 'Ryga', lotwy: 'Ryga', estonii: 'Tallinn', finlandii: 'Helsinki', szwecji: 'Sztokholm', norwegii: 'Oslo', danii: 'Kopenhaga', holandii: 'Amsterdam', belgii: 'Bruksela', irlandii: 'Dublin', 'wielkiej brytanii': 'Londyn', anglii: 'Londyn', islandii: 'Reykjavík', chorwacji: 'Zagrzeb', serbii: 'Belgrad', turcji: 'Ankara', rosji: 'Moskwa', białorusi: 'Mińsk', bialorusi: 'Mińsk', chin: 'Pekin', japonii: 'Tokio', 'korei południowej': 'Seul', 'korei poludniowej': 'Seul', indii: 'Nowe Delhi', australii: 'Canberra', kanady: 'Ottawa', usa: 'Waszyngton', 'stanów zjednoczonych': 'Waszyngton', ameryki: 'Waszyngton', meksyku: 'Meksyk', brazylii: 'Brasília', argentyny: 'Buenos Aires', egiptu: 'Kair', kenii: 'Nairobi', maroka: 'Rabat', izraela: 'Jerozolima (uznawana przez Izrael; większość ambasad jest w Tel Awiwie)', szkocji: 'Edynburg', słowenii: 'Lublana', albanii: 'Tirana' };
+  const AUTHORS = [
+    [/pana tadeusza|dziad[oó]w|dziady|konrada wallenroda|grażyn|grazyn/, 'Adam Mickiewicz'], [/balladyn|kordiana|kordian/, 'Juliusz Słowacki'], [/krzy[zż]ak|w pustyni i w puszczy|quo vadis|trylogi|potopu|ogniem i mieczem|latarnika|janka muzykant/, 'Henryk Sienkiewicz'],
+    [/lalk[iaę]|katarynk|kamizelk|faraona/, 'Bolesław Prus'], [/ma[lł]ego ksi[eę][cć]|ma[lł]y ksi[aą][zż]/, 'Antoine de Saint-Exupéry'], [/harr\p{L}* potter/u, 'J.K. Rowling'], [/hobbita|w[lł]adc\p{L}* pier[sś]cieni/u, 'J.R.R. Tolkien'],
+    [/akademi\p{L}* pana kleks/u, 'Jan Brzechwa'], [/lokomotyw|ptasie radio|rzepk/, 'Julian Tuwim'], [/kamieni na szaniec/, 'Aleksander Kamiński'], [/ch[lł]op[oó]w|ch[lł]opi\b/, 'Władysław Reymont'], [/wesel[ae]/, 'Stanisław Wyspiański'],
+    [/przedwio[sś]ni|ludzi bezdomnych|syzyfow/, 'Stefan Żeromski'], [/romea i julii|romeo i julia|hamleta|makbeta/, 'William Szekspir'], [/opowie[sś]ci z narnii/, 'C.S. Lewis'], [/dzieci z bullerbyn|pippi/, 'Astrid Lindgren'], [/solaris|cyberiady|bajek robot[oó]w/, 'Stanisław Lem'], [/sklep\p{L}* cynamonow/u, 'Bruno Schulz'], [/mikołajk|mikolajk/, 'René Goscinny (ilustracje: Jean-Jacques Sempé)'], [/pinokia|pinokio/, 'Carlo Collodi'], [/ani z zielonego wzg[oó]rza/, 'Lucy Maud Montgomery'], [/tajemniczego ogrodu/, 'Frances Hodgson Burnett'], [/oskara i pani r[oó][zż]y/, 'Éric-Emmanuel Schmitt'],
+  ];
+  const DAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
+  const MONTHS = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+  function timeAnswer(t) {
+    const d = new Date(), today = `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+    if (/^(jaka|kt[oó]ra) (jest )?(dzi[sś]|dzisiaj)?\s*(jest )?(data|dzisiejsza data)|^(jaki|kt[oó]ry) (jest )?(dzi[sś]|dzisiaj) (dzie[nń]|jest dzie[nń])|^jaki (mamy|jest) dzie[nń]( tygodnia)?|^kt[oó]rego (dzi[sś] )?(mamy|jest)|^jaki (dzi[sś] )?(mamy|jest) (rok|miesi[aą]c)/.test(t)) return `Dziś jest ${today} 📅`;
+    const until = (m, day, name) => { let x = new Date(d.getFullYear(), m, day); if (x < new Date(d.getFullYear(), d.getMonth(), d.getDate())) x = new Date(d.getFullYear() + 1, m, day); const n = Math.round((x - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); return n === 0 ? `${name} jest dzisiaj! 🎉` : `Do ${name} zostało ${n} ${n === 1 ? 'dzień' : 'dni'} 📅`; };
+    if (/ile (jest |zosta[lł]o )?dni do (bo[zż]ego narodzenia|[sś]wi[aą]t(?! wielkanoc))|ile do [sś]wi[aą]t|kiedy (s[aą]|b[eę]d[aą]) [sś]wi[eę]ta/.test(t)) return until(11, 24, 'Wigilii');
+    if (/ile (jest |zosta[lł]o )?dni do (sylwestra|nowego roku)/.test(t)) return until(11, 31, 'Sylwestra');
+    if (/ile (jest |zosta[lł]o )?dni do (wakacji|ko[nń]ca roku szkolnego)/.test(t)) return until(5, 26, 'wakacji (ok. 26 czerwca – dokładna data zależy od roku)');
+    if (/ile (jest |zosta[lł]o )?dni do (walentynek)/.test(t)) return until(1, 14, 'Walentynek');
+    if (/ile (jest |zosta[lł]o )?dni do (dnia dziecka)/.test(t)) return until(5, 1, 'Dnia Dziecka');
+    if (/ile (jest |zosta[lł]o )?dni do (halloween)/.test(t)) return until(9, 31, 'Halloween');
+    return null;
+  }
+  const CURIO = {
+    kosmos: ['Na Wenus dzień trwa dłużej niż rok – planeta obraca się wolniej, niż okrąża Słońce! 🪐', 'Światło ze Słońca leci do Ziemi ok. 8 minut – widzisz Słońce takim, jakie było 8 minut temu ☀️', 'Na Księżycu wciąż są ślady butów astronautów z 1969 roku – nie ma tam wiatru, który by je zatarł 👣', 'Saturn ma tak małą gęstość, że w ogromnej wannie z wodą… pływałby! 🛁'],
+    zwierz: ['Ośmiornica ma 3 serca i niebieską krew 🐙', 'Krowy mają najlepsze przyjaciółki i stresują się, gdy się je rozdziela 🐄', 'Wydry morskie śpią, trzymając się za łapki, żeby nie odpłynąć od siebie 🦦', 'Kolibry to jedyne ptaki, które potrafią latać do tyłu 🐦', 'Żyrafa ma tyle samo kręgów szyjnych co człowiek – tylko 7, ale bardzo długich 🦒'],
+    ciało: ['Twoje serce bije ok. 100 000 razy na dobę ❤️', 'Kości człowieka są w stosunku do wagi mocniejsze niż stal 🦴', 'Gdy kichasz, powietrze może lecieć z prędkością ponad 100 km/h 🤧', 'Język każdego człowieka ma niepowtarzalny „odcisk”, jak palce 👅'],
+    ocean: ['Ponad 80% oceanów wciąż nie zostało dokładnie zbadanych 🌊', 'Najgłębsze miejsce na Ziemi – Rów Mariański – ma prawie 11 km głębokości 🌊', 'Płetwal błękitny to największe zwierzę w historii – większe niż jakikolwiek dinozaur 🐋'],
+    polska: ['Wieliczka ma kopalnię soli z kaplicą, w której nawet żyrandole są z soli 🧂', 'Kopernik, który odkrył, że Ziemia krąży wokół Słońca, urodził się w Toruniu 🌍', 'W Polsce żyją żubry – największe dzikie ssaki lądowe Europy 🦬', 'Pierwszą lampę naftową zrobił Polak – Ignacy Łukasiewicz 🪔'],
+    dino: ['Tyranozaur miał zęby długości banana 🦖', 'Ptaki to potomkowie dinozaurów – kura jest daleką kuzynką tyranozaura 🐔', 'Niektóre dinozaury miały pióra 🪶'],
+    kot: ['Koty śpią nawet 16 godzin na dobę 😴', 'Kot nie czuje słodkiego smaku 🐱', 'Mruczenie kota może pomagać w gojeniu się jego kości 🐈'],
+    ogólne: ['Miód się nie psuje – w grobowcach w Egipcie znaleziono jadalny miód sprzed tysięcy lat 🍯', 'Banany są lekko radioaktywne (ale całkiem bezpieczne!) 🍌', 'Na Ziemi jest więcej drzew niż gwiazd w naszej galaktyce 🌳', 'Pierwszy film na YouTube trwał 19 sekund i był nagrany w zoo 🎬', 'Ośmiornice, kałamarnice i mątwy potrafią zmieniać kolor w ułamku sekundy 🦑'],
+  };
+  function curio(t) {
+    if (!/(ciekawostk|co[sś] ciekawego|ciekawy fakt|powiedz mi co[sś] (ciekawego|fajnego)|czy wiesz, [zż]e|zaskocz mnie)/.test(t)) return null;
+    const k = /kosmos|planet|gwiazd|wszech[sś]wiat/.test(t) ? 'kosmos' : /zwierz/.test(t) ? 'zwierz' : /cia[lł]|cz[lł]owiek|organizm/.test(t) ? 'ciało' : /ocean|morz|wod/.test(t) ? 'ocean' : /polsk|pols/.test(t) ? 'polska' : /dinozaur/.test(t) ? 'dino' : /kot/.test(t) ? 'kot' : null;
+    const list = k ? CURIO[k] : Object.values(CURIO).flat();
+    return 'Ciekawostka 💡 ' + list[Math.floor(Math.random() * list.length)];
+  }
+  const RIDDLES = [['Ma klucze, ale nie otwiera drzwi. Co to?', 'pianino 🎹'], ['Im więcej go zabierasz, tym większy się robi. Co to?', 'dół 🕳️'], ['Co ma szyję, ale nie ma głowy?', 'butelka 🍾'], ['Biega po łące, ma cztery nogi, a mówi „muuu”. Kto to?', 'krowa 🐄'], ['Co zawsze rośnie, ale nigdy nie maleje?', 'wiek 🎂'], ['Ma zęby, ale nie gryzie. Co to?', 'grzebień 🪮'], ['Co ma oko, ale nie widzi?', 'igła 🪡'], ['Ma ręce, ale nie może klaskać. Co to?', 'zegar 🕰️'], ['Mokry wychodzi z kąpieli, a suchy wchodzi. Co to?', 'ręcznik 🧺'], ['Co ma liście, ale nie jest drzewem?', 'książka 📖']];
+  const MEMEREPLY = [
+    [/^(six seven|67|6 7|siks sewen)$/, ['SIX SEVEN! 🙌😂 Dobra, wiem, wiem – to mem z TikToka. Masz jakieś pytanie?', '6️⃣7️⃣ 🤪 Haha, klasyk z TikToka! W czym mogę pomóc?']],
+    [/skibidi/, ['Skibidi dop dop yes yes 🚽😂 Mem z YouTube rozpoznany! Co robimy?', 'Haha, skibidi! 😄 Jakieś pytanie dla mnie?']],
+    [/tung tung|sahur/, ['Tung Tung Tung Sahur! 🥁😄 Włoski brainrot w natarciu. Co robimy?']],
+    [/tralalero|tralala/, ['Tralalero Tralala! 🦈👟 Rekin w butach pozdrawia 😂 W czym pomóc?']],
+    [/bombardiro|crocodilo/, ['Bombardiro Crocodilo! 🐊✈️ 😂 Masz jakieś pytanie?']],
+    [/^(jestem|ale jeste[sś]|ty jeste[sś]) sigma$/, ['Sigma grindset aktywowany 😎🐺 Co dziś ogarniamy?']],
+    [/^(ale )?(masz|mam) rizz$/, ['Haha, dzięki! 😏 Rizz level: DziobSi 🐦 W czym pomóc?']],
+    [/^ohio( moment)?$/, ['Only in Ohio 🤪 Haha! Co robimy?']],
+    [/^aura( \+?\d+)?$|^\+\d+ aury$/, ['+1000 aury dla Ciebie ✨😎 W czym pomóc?']],
+    [/^fanum tax$/, ['Fanum tax! 🍟 Tylko nie zabieraj mi frytek 😂']],
+    [/^mewing$/, ['🤫🧏 *mewing w ciszy* 😂 Dobra, w czym pomóc?']],
+  ];
+
   /* ---------- sprawdzone porady na częste pytania ---------- */
   const ADVICE = [
+    [/pok[lł][oó]ci[lł](e|a)m si[eę] z|jestem z[lł]\p{L}* na (brat|siostr|mam|tat|koleg|kole[zż]ank|przyjaci)/u, 'Przykro mi, kłótnie są przykre 💛 Spróbuj tak:\n1. Daj sobie chwilę, żeby ochłonąć.\n2. Potem porozmawiajcie spokojnie – powiedz, co Cię zabolało („Było mi przykro, kiedy…”), zamiast krzyczeć.\n3. Wysłuchaj też drugiej strony.\n4. Jeśli przesadziłeś – przeproś. Często wystarczy jedno „sorry”, żeby się pogodzić.'],
+    [/boli mnie (g[lł]owa|brzuch|gard[lł]o|z[aą]b|ucho)/, 'Oj, przykro mi 🤕\n1. Odpocznij i odłóż na chwilę telefon czy komputer.\n2. Napij się wody i przewietrz pokój.\n3. Powiedz o tym rodzicom albo opiekunowi.\n4. Jeśli boli mocno, długo albo masz gorączkę – trzeba iść do lekarza.'],
+    [/(napisa[cć]|pisa[cć]) rozprawk|rozprawk\p{L}* (jak|pom)|pom[oó][zż] (mi )?(napisa[cć] )?rozprawk/u, 'Rozprawka krok po kroku ✍️\n1. Wstęp: przedstaw temat i swoją tezę (np. „Uważam, że…”).\n2. Rozwinięcie: 2–3 argumenty, każdy w osobnym akapicie, z przykładem (z lektury, historii albo życia).\n3. Zakończenie: podsumuj argumenty i powtórz tezę innymi słowami.\n4. Używaj słów: „po pierwsze”, „ponadto”, „przykładem jest”, „podsumowując”.\nNapisz mi temat, a pomogę wymyślić argumenty! 🐦'],
+    [/jak napisa[cć] list/, 'List krok po kroku ✉️\n1. Miejscowość i data w prawym górnym rogu.\n2. Zwrot do adresata z przecinkiem (np. „Droga Babciu,”), a dalej piszesz małą literą.\n3. Treść: po co piszesz, co u Ciebie, pytania do adresata.\n4. Zakończenie: pozdrowienia i podpis (np. „Ściskam mocno, Kuba”).'],
+    [/jak napisa[cć] opowiadani/, 'Opowiadanie krok po kroku 📖\n1. Wstęp: kto jest bohaterem, gdzie i kiedy dzieje się akcja.\n2. Rozwinięcie: wydarzenia po kolei – coś się dzieje, pojawia się problem, rośnie napięcie.\n3. Punkt kulminacyjny: najważniejszy moment.\n4. Zakończenie: jak się skończyło i czego bohater się nauczył. Dodaj dialogi – ożywiają tekst!'],
+    [/jak (zrobi[cć]|przygotowa[cć]) prezentacj/, 'Prezentacja krok po kroku 📊\n1. Plan: wstęp, 3–4 główne punkty, zakończenie.\n2. Na slajdzie mało tekstu – hasła i duże obrazki.\n3. Jeden slajd = jedna myśl.\n4. Przećwicz na głos i mów do ludzi, a nie do ekranu.'],
+    [/jak zarobi[cć] (pieni[aą]dze|kas[eę]|kieszonkowe)|jak zarobi[cć] jako dziecko/u, 'Kilka uczciwych sposobów 💰\n1. Pomoc w domu za ustalone kieszonkowe (np. sprzątanie, zmywanie).\n2. Pomoc sąsiadom: wyprowadzanie psa, grabienie liści, odśnieżanie (za zgodą rodziców).\n3. Sprzedaż rzeczy, których nie używasz (z pomocą rodziców).\n4. Oszczędzaj część – np. 1/3 każdej kwoty do skarbonki.'],
+    [/jak zosta[cć] youtuberem|jak za[lł]o[zż]y[cć] kana[lł]/, 'Jak zacząć na YouTube 🎬\n1. Wybierz temat, który Cię kręci (gry, LEGO, rysowanie, eksperymenty).\n2. Załóż kanał – do 13 lat razem z rodzicami (takie są zasady YouTube).\n3. Nagrywaj krótkie filmy telefonem, ważny jest dobry dźwięk i światło.\n4. Publikuj regularnie i ucz się z komentarzy. Nie podawaj w sieci danych osobowych!'],
+    [/jak oszcz[eę]dza[cć]/, 'Oszczędzanie 💰\n1. Ustal cel (np. gra, rower) i ile kosztuje.\n2. Odkładaj stałą część każdej kwoty – np. 1/3.\n3. Trzymaj oszczędności osobno (skarbonka, konto dla dzieci).\n4. Zanim coś kupisz, odczekaj dzień – często okaże się, że wcale tego nie potrzebujesz.'],
+    [/jak (si[eę] )?(nauczy[cć]|uczy[cć]) (angielskiego|j[eę]zyka|niemieckiego)/, 'Spróbuj tak 🌍\n1. Ucz się 10–15 minut codziennie – regularność jest najważniejsza.\n2. Oglądaj bajki i filmiki po angielsku z napisami.\n3. Ucz się słówek w zdaniach, nie pojedynczo.\n4. Mów na głos – nawet do siebie! Możesz też pytać mnie o tłumaczenia 🐦'],
+    [/jak zapami[eę]ta[cć] daty/, 'Sposoby na daty 📅\n1. Łącz datę z obrazem lub historyjką.\n2. Rób oś czasu i wieszaj ją w pokoju.\n3. Szukaj skojarzeń z liczbami (966 – „chrzest jak 9-6-6”).\n4. Powtarzaj w odstępach: dziś, jutro, za 3 dni, za tydzień.'],
     [/jak (szybko |[lł]atwo |najlepiej )?(zasn[aą][cć]|usn[aą][cć])|nie mog[eę] (za)?sn[aą][cć]|nie mog[eę] spa[cć]/, 'Spróbuj tak 😴\n1. Odłóż telefon pół godziny przed snem (niebieskie światło przeszkadza zasnąć).\n2. Przewietrz pokój – w chłodniejszym śpi się lepiej.\n3. Kładź się codziennie o podobnej porze.\n4. Oddychaj powoli: wdech na 4, wstrzymaj na 4, wydech na 6 – kilka razy.'],
     [/jak przeprosi[cć]/, 'Spróbuj tak 💛\n1. Wybierz spokojny moment i powiedz wprost: „Przepraszam, nie powinienem był…”.\n2. Nie tłumacz się – powiedz, że rozumiesz, co poczuła druga osoba.\n3. Zaproponuj, jak to naprawisz (np. pomożesz, posprzątasz).\n4. Pokaż to też w działaniu – drobny gest (pomoc, rysunek, herbata) bardzo pomaga.'],
     [/jak zagada[cć] do (dziewczyn|ch[lł]opak|kogo[sś])|jak (zacz[aą][cć]|rozpocz[aą][cć]) rozmow/, 'Spróbuj tak 😊\n1. Zacznij od czegoś wspólnego: lekcji, gry, muzyki („Też grasz w…?”).\n2. Zadawaj pytania otwarte – takie, na które nie da się odpowiedzieć tylko „tak/nie”.\n3. Słuchaj i nawiązuj do tego, co mówi.\n4. Bądź sobą i się uśmiechaj – nie musisz od razu wymyślać czegoś wielkiego.'],
@@ -251,6 +337,11 @@
     [/^(czy )?masz uczucia|^(czy )?czujesz co[sś]|^(czy )?masz emocje/, 'Nie czuję jak człowiek – jestem programem 🙂 Ale staram się rozumieć Twoje emocje i odpowiadać z sercem 💛'],
     [/^(czy )?([sś]nisz|masz sny|[sś]pisz)/, 'Nie śpię i nie śnię – jestem gotowy do rozmowy 24/7 🐦'],
     [/^co (ty )?umiesz( robi[cć])?|^w czym (mi )?(mo[zż]esz )?pom[oó]c/, 'Umiem sporo 🐦\n• odpowiadać na pytania i tłumaczyć szkolne tematy\n• liczyć, tłumaczyć słówka, dawać porady\n• pisać wiersze, rapy, żarty i opowiadania\n• rysować obrazy (zakładka Obraz) i robić gry (zakładka Code)\n• pamiętać, co mi o sobie powiesz'],
+    [/^(czy )?(umiesz|potrafisz) (programowa[cć]|kodowa[cć]|pisa[cć] (kod|programy|gry))/, 'Tak! 💻 Piszę kod w HTML, JavaScript i Pythonie i robię proste gry. Napisz np. „zrób grę o kosmosie” albo „kod w pythonie, który liczy do 10”.'],
+    [/^(czy )?(umiesz|potrafisz) rysowa[cć]/, 'Tak! 🎨 Napisz „narysuj …” (np. „narysuj kota”), a zrobię obraz z kropek w zakładce Obraz.'],
+    [/^(czy )?(umiesz|potrafisz) (liczy[cć]|matm|matematyk)/, 'Tak! 🧮 Napisz np. „ile to 12 razy 7” albo „pierwiastek z 144”, a policzę od razu.'],
+    [/^(czy )?(umiesz|potrafisz) (gra[cć] w )?(szachy|warcaby)/, 'Znam zasady szachów ♟️ – mogę wytłumaczyć, jak ruszają się figury, i podpowiedzieć proste strategie. Od czego zaczynamy?'],
+    [/^(czy )?(umiesz|potrafisz) (m[oó]wi[cć]|gada[cć]) po angielsku/, 'Trochę tak! 🌍 Mogę przetłumaczyć słówka – napisz np. „jak jest pies po angielsku”.'],
     [/^(czy )?jeste[sś] m[aą]dr/, 'Staram się! 😄 Wiem sporo, ale czasem się mylę – jak coś jest ważne, sprawdź też w drugim źródle.'],
     [/^(a )?co (teraz )?(robisz|porabiasz|tam robisz)$/, 'Rozmawiam z Tobą! 🐦 Czekam na Twoje pytania – co robimy?'],
     [/^(jak (si[eę] )?(masz|czujesz|miewasz)|jak ci (min[aą][lł] dzie[nń]|leci))( dzi[sś]| ziom(ek|ku)?| dziobsi)?$/, 'U mnie świetnie, dzięki! 😊 A jak Ty się masz?'],
@@ -320,6 +411,12 @@
     const you = nm ? ', ' + nm : '';
     // „co to znaczy sigma?”, „co znaczy rizz”, „co to jest skibidi?”
     { const tr = translate(lower.replace(/[?!.…]+$/, '').trim()); if (tr) return tr; }
+    { const ta = timeAnswer(t); if (ta) return ta; }
+    { const cu = curio(t); if (cu) return cu; }
+    if (/(wymy[sś]l|zadaj|powiedz|daj)( mi)? (jak[aą][sś] )?zagadk|^zagadka$/.test(t)) { const r = RIDDLES[Math.floor(Math.random() * RIDDLES.length)]; return `Zagadka 🤔 ${r[0]}\n\n(Odpowiedź – nie podglądaj! 👀: ${r[1]})`; }
+    { const mm = MEMEREPLY.find(x => x[0].test(t)); if (mm && t.split(' ').length <= 5) return pickOne(mm[1]); }
+    { const au = /kto (napisa[lł]|jest autorem|by[lł] autorem)\s+(.+)$/.exec(t); if (au) { const a = AUTHORS.find(x => x[0].test(au[2])); if (a) return `${a[1]} 📚`; } }
+    { const ca = /(?:jaka|co) (?:jest )?stolic\p{L}* (.+)$|stolic\p{L}* (.+?) (?:to|jest)$/u.exec(t); if (ca) { const k = (ca[1] || ca[2]).trim(), c = CAPITALS[k]; if (c) return `Stolicą ${k === 'usa' ? 'USA' : k[0].toUpperCase() + k.slice(1)} jest ${c} 🏛️`; } }
     { const pe = !/(^|\s)(m[oó]j|moja|moje|moim|moj[aą])(\s|$)/.test(t) && PERSONA.find(x => x[0].test(t)); if (pe) return pe[1]; }
     { const ph = PHYS.exec(t); if (ph) { const v = ph[4]; return /[sś]piewa/.test(v) ? 'Nie mam głosu do śpiewania 😄, ale mogę napisać Ci tekst piosenki albo rap – i przeczytać go na głos przyciskiem 🔊!' : /gra[cć] w/.test(v) ? `Nie mam ciała, więc nie zagram 😄, ale znam zasady i chętnie podpowiem, jak grać lepiej – albo pogadam o meczach!` : `Nie mam ciała, więc tego nie zrobię 😄, ale chętnie podpowiem, jak to robić, albo pogadam o tym!`; } }
     if (/^(czy )?(ty )?jeste[sś] (cz[lł]owiekiem|robotem|botem|ai|sztuczn\p{L}* inteligencj\p{L}*|prawdziw\p{L}*|[zż]yw\p{L}*)$/u.test(t)) return 'Nie jestem człowiekiem 🙂 Jestem DziobSi – sztuczna inteligencja w tej aplikacji, stworzona przez Karola (KRAN). Ale rozmawiam jak kumpel! 🐦';
@@ -371,7 +468,7 @@
       lastSrc = 'code';
       return `${S.title} 👇 ${DziobGames.describe(S)}\n\`\`\`html\n${code}\n\`\`\``;
     }
-    if (window.DziobCode && DziobCode.wants(text)) {
+    if (window.DziobCode && !/^(a )?(co to (jest|znaczy)|czym jest|(czy )?(umiesz|potrafisz)|kto |jak (si[eę] )?nauczy)/i.test(text.trim()) && (DziobCode.wants(text) || /^jak (zrobi[cć]|napisa[cć]|stworzy[cć]) (kalkulator|stron\p{L}* internetow|zegar|licznik)/iu.test(text.trim()))) {
       const c = DziobCode.make(text);
       lastSrc = 'code';
       return `${c.title} 👇\n\`\`\`${c.lang}\n${c.code}\n\`\`\``;
@@ -401,15 +498,18 @@
       if (!memHint && M.isMeme(lower) && !/mam na imi/.test(lower)) memHint = 'Użytkownik używa memu albo slangu z TikToka (np. „six seven”/67, skibidi, sigma, rizz) – to żart, nie imię ani prawdziwa informacja. Odpowiedz na luzie, z humorem, krótko.';
       // pytania o uczucia DziobSi do użytkownika: model ma pewność, że go lubi
       // nastrój i prośby o tekst – model sam ich często nie łapie („mam dość szkoły” → „to fajne!”)
+      if (!memHint && /(zapomnia[lł](e|a)m|sp[oó][zź]ni[lł](e|a)m si|zgubi[lł](e|a)m|upa[lł]|gor[aą]co|zimno|mr[oó]z|pada deszcz|rozla[lł](e|a)m|zepsu[lł]\p{L}*)/u.test(lower) && lower.split(' ').length <= 8) memHint = 'Użytkownik narzeka na drobny problem (np. zapomniał czegoś, spóźnił się, jest gorąco/zimno). Okaż zrozumienie jednym zdaniem i daj jedną krótką, praktyczną radę albo pocieszenie. Nie wymyślaj pogody.';
+      if (!memHint && /(by[lł]\p{L}* (s[lł]ab|nudn|beznadziejn|okropn|g[oó]wnian|do niczego|kiepsk)|(s[lł]ab|nudn|beznadziejn|okropn|kiepsk)\p{L}* (by[lł]|jest) (ten |ta |to )?(film|mecz|gra|lekcj|dzie[nń]|odcinek))/u.test(lower)) memHint = 'Użytkownikowi coś się nie podobało (film, mecz, lekcja…). Przyznaj krótko, że szkoda, i zapytaj, co było najgorsze. Nie pisz, że było dobre.';
+      if (!memHint && /^(ale )?(super|[sś]wietnie|ekstra|bomba|czad|fajnie|dobrze) (dzi[sś]|dzisiaj)( jest)?$|^(dzi[sś]|dzisiaj) (jest )?(super|[sś]wietnie|ekstra|fajnie|pi[eę]knie)$/.test(lower)) memHint = 'Użytkownik ma dobry humor. Ciesz się razem z nim krótko i zapytaj, co fajnego się dzieje.';
       if (!memHint && /boj[eę] si[eę] (sprawdzian|kartk[oó]wk|testu|egzamin|odpowiedzi|matur|szko[lł]|wyst[eę]p|dentyst|lekarz)/.test(lower)) memHint = 'Użytkownik się stresuje. Okaż zrozumienie jednym zdaniem i daj 2–3 konkretne rady, jak się uspokoić i przygotować. Nie zmieniaj tematu.';
       if (!memHint && /(polec|polecisz|poleci[lł]by[sś]|zaproponuj|co obejrze[cć]|w co zagra[cć]|co przeczyta[cć]|jak[aąi]e? (gr[eęy]|film|ksi[aą][zż]k|seri[aęi]|anime|muzyk|piosenk)\p{L}* (polecasz|warto))/u.test(lower) && /(gr[eęy]|gier|film|ksi[aą][zż]k|seri|anime|muzyk|piosenk|obejrze|zagra|przeczyta)/.test(lower)) memHint = 'Użytkownik prosi o polecenie. Poleć od razu 2–3 konkretne, prawdziwe tytuły (dla młodzieży), każdy z jednym zdaniem, dlaczego warto. Nie pytaj, dlaczego pyta, i nie mów, że sam to oglądałeś.';
       if (!memHint && /wymy[sś]l\b.{0,20}(imi|nazw|pseudonim|nick|ksyw)/.test(lower)) memHint = 'Użytkownik prosi o pomysły na imię/nazwę. Podaj od razu 5 propozycji po przecinku, bez dopytywania.';
-      if (!memHint && /(mam do[sś][cć]|nudzi mi si|nudz[eę] si|nuda|nudno|nienawidz[eę]|wkurza mnie|denerwuje mnie|wściekł|wsciekl|wkurzaj[aą] mnie|smutno|jestem smutn|źle mi|zle mi|jest mi źle|jest mi zle|boj[eę] si|stresuj|zm[eę]czon|nie chce mi si|beznadziej|do dupy|chujowo|płacz|placz)/.test(lower)) memHint = 'Użytkownik ma zły nastrój (jest zmęczony, znudzony, smutny albo zły). Okaż zrozumienie i zaproponuj coś miłego – nie pisz, że to fajne ani że się cieszysz.';
+      if (!memHint && /(mam do[sś][cć]|nudzi mi si|nudz[eę] si|nuda|nudno|dosta[lł](e|a)m (jedynk|pa[lł][eę]|uwag[eę]|dw[oó]jk)|przegra[lł](e|a)m|jest chory|nienawidz[eę]|wkurza mnie|denerwuje mnie|wściekł|wsciekl|wkurzaj[aą] mnie|smutno|jestem smutn|źle mi|zle mi|jest mi źle|jest mi zle|boj[eę] si|stresuj|zm[eę]czon|nie chce mi si|beznadziej|do dupy|chujowo|płacz|placz)/.test(lower)) memHint = 'Użytkownik ma zły nastrój (jest zmęczony, znudzony, smutny albo zły). Okaż zrozumienie i zaproponuj coś miłego – nie pisz, że to fajne ani że się cieszysz.';
       if (!memHint && /(przet[lł]umacz|t[lł]umaczeni|po angielsku|po niemiecku|po hiszpa[nń]sku|po francusku|po w[lł]osku|po rosyjsku|po ukrai[nń]sku|na (angielski|niemiecki|hiszpa[nń]ski|francuski|w[lł]oski|rosyjski|ukrai[nń]ski|polski))/.test(lower)) memHint = 'Użytkownik prosi o tłumaczenie. Odpowiedz jednym krótkim zdaniem w stylu: „Dziękuję” po angielsku to „Thank you”. Możesz dodać jeden przykład. Nie dziękuj i nie komentuj.';
       if (!memHint && /^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć]|zaparzy[cć])|przepis na|jak si[eę] robi) .*(jajeczn|jajk|jaj|nale[sś]nik|ciast|pizz|zup|makaron|spaghett|kanapk|tost|frytk|placki|omlet|herbat|kaw|kakao|ry[zż]|ziemniak|kotlet|sa[lł]atk|deser|go[fr]+|pierogi|nale)/.test(lower)) memHint = 'Użytkownik prosi o przepis. Podaj krótki przepis: składniki w jednym zdaniu i 3–5 ponumerowanych kroków. Bez żartów i bez dopytywania.';
       if (!memHint && /(jak dba[cć]|jak (szybko |[lł]atwo |najlepiej |dobrze )?(si[eę] )?(nauczy[cć]|uczy[cć]|przygotowa[cć] do|pogodzi[cć]|przeprosi[cć]|poradzi[cć]|pozby[cć]|skupi[cć]|zmotywowa[cć]|zasn[aą][cć]|zaprzyja[zź]ni[cć]|pozna[cć]|zagada[cć]|nie stresowa[cć])|co (mam )?(robi[cć]|zrobi[cć])\b|co powinien(e|n)?m|pom[oó][zż] mi|pomocy|pora[dź][zź]|daj (mi )?rad|potrzebuj[eę] rady|pok[lł][oó]ci[lł](e|a)m si[eę]|k[lł][oó]c[eę] si[eę])/.test(lower) && !/(gr[eęay]|kod|program|stron[eęay]|obraz|rysun)/.test(lower)) memHint = 'Użytkownik prosi o radę. Daj 2–3 konkretne, praktyczne rady (krótko, po kolei), życzliwie. Nie zaczynaj od „No to” i nie zmieniaj tematu.';
       if (!memHint && /^(a )?(czy )?(umiesz|potrafisz|znasz si[eę] na|grasz w|lubisz gra[cć] w)\b/.test(lower)) memHint = 'Użytkownik pyta, czy coś umiesz. Jesteś DziobSi – asystentem w aplikacji: nie masz ciała, ale znasz zasady i chętnie pomożesz albo wytłumaczysz. Odpowiedz wprost (np. „Znam zasady szachów i mogę Ci pomóc w nauce!”), nie pytaj, co to jest.';
-      if (!memHint && /(napisz|wymy[sś]l|u[lł][oó][zż]|stw[oó]rz|zr[oó]b)\b.{0,25}(wiersz|wierszyk|rym|opowiadani|bajk|histori|piosenk|rap|list|limeryk|życzeni|zyczeni)/.test(lower)) memHint = 'Użytkownik prosi o tekst – napisz go od razu (krótki: 4–6 wersów albo zdań), bez dopytywania.';
+      if (!memHint && /(napisz|wymy[sś]l|u[lł][oó][zż]|stw[oó]rz|zr[oó]b|opowiedz)\b.{0,25}(wiersz|wierszyk|rym|opowiadani|bajk|histori|piosenk|rap|list|limeryk|życzeni|zyczeni)/.test(lower)) memHint = 'Użytkownik prosi o tekst – napisz go od razu (krótki: 4–6 wersów albo zdań), bez dopytywania.';
       if (!memHint && /^(dzi[eę]ki|dzi[eę]kuj[eę]|thx)?[ ,!.]*(pa+|papa|nara|narka|do (zobaczenia|jutra|widzenia|usłyszenia)|dobranoc|na razie|bye|cze[sś][cć] na razie)[ !.🐦👋]*$/u.test(lower)) memHint = 'Użytkownik się żegna – pożegnaj się krótko i ciepło (1 zdanie), bez pytań.';
       if (!memHint && /(pogod|b[eę]dzie pada|czy pada|b[eę]dzie (deszcz|[sś]nieg|ciep|zimn|s[lł]o[nń])|ile stopni|temperatur[ay]? (jutro|dzi|teraz))/.test(lower)) memHint = 'Nie znasz pogody ani prognozy i nie wolno Ci jej zgadywać. Powiedz krótko, że jej nie sprawdzisz, i poleć aplikację pogodową w telefonie albo stronę IMGW – nie zmieniaj tematu.';
       if (!memHint && /^(a )?co (teraz )?(robisz|porabiasz|tam robisz)/.test(lower)) memHint = 'Użytkownik pyta, co robisz. Jesteś DziobSi w aplikacji: teraz rozmawiasz z nim i chętnie pomożesz. Nie wymyślaj innych zajęć ani pracy.';
@@ -426,7 +526,7 @@
       if (/^zapami[eę]taj/.test(lower)) { lastSrc = 'mem'; return learned.length ? `Jasne, zapamiętam: ${learned.join('; ')} 🐦` : 'Napisz, co mam zapamiętać, np. „zapamiętaj, że mam psa Burka” 🐦'; }
     }
     // działania liczy aplikacja sama (model językowy myli się w rachunkach)
-    { const c = Brain.calc(text); if (c) { lastSrc = 'basic'; return c; } }
+    { const c = !/^\s*\d+\s*[!?.]*\s*$/.test(text) && Brain.calc(text); if (c) { lastSrc = 'basic'; return c; } }
     // krótkie wiadomości grzecznościowe i slang – pewna, naturalna odpowiedź od razu (model lubi tu zmyślać)
     { const so = social(lower); if (so) { lastSrc = 'basic'; return so; } }
     // pewne fakty z bazy DziobSi (model małego rozmiaru często się w nich myli)
@@ -485,6 +585,10 @@
       if (clean && /dobr[aą] nowin/.test(memHint || '') && !/gratul|brawo|super|[sś]wietn|ekstra|gratki|wow|wspania|ciesz/i.test(clean)) clean = (/urodzin/.test(lower) ? 'Wszystkiego najlepszego! 🎂🎉 ' : 'Gratulacje! 🎉 ') + clean;
       if (clean && /z[lł]y nastr[oó]j/.test(memHint || '')) clean = clean.replace(/(^|[.!?…]\s+)(no to |to )?dobrze, [zż]e[^.!?…]*[.!?…]\s*/gi, '$1').trim();
       if (clean && /polecenie/.test(memHint || '')) clean = clean.replace(/^ostatnio (bardzo )?(mi si[eę] podoba[lł]\p{L}*|czyta[lł]em|ogl[aą]da[lł]em|gra[lł]em( w)?)\s*/iu, 'Polecam ');
+      // pytanie o wiedzę, a model się wykręca („Czy masz inne pytania?”, „Ale jak się masz?”) – druga próba
+      if (clean && !memHint && /^(co|jak|dlaczego|czemu|ile|kto|gdzie|kiedy|czy|po co|z czego|sk[aą]d)\b/.test(lower) && /(czy masz (jakie[sś] )?inne pytani|porozmawia[cć] o czym[sś] innym|ale jak si[eę] (masz|czujesz)|jak si[eę] czujesz og[oó]lnie|o czym chcesz)/i.test(clean)) {
+        try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(text), () => {}, { hint: 'Odpowiedz rzeczowo i konkretnie na to pytanie w 1–3 zdaniach. Nie zadawaj pytań.' }))); if (again && !/czy masz (jakie[sś] )?inne pytani|ale jak si[eę] masz/i.test(again)) clean = again; } catch (e) { /* zostaw */ }
+      }
       // wiersz / rap / rymowanka bez wersów – druga próba
       if (clean && /(wiersz|rym|rap|piosenk|limeryk)/.test(lower) && /tekst/.test(memHint || '') && !/\n/.test(clean)) {
         try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(text), () => {}, { hint: 'Napisz 4–6 krótkich rymowanych wersów, KAŻDY w nowej linii. Bez wstępu i bez komentarza.' }))); if (again && /\n/.test(again)) clean = again; } catch (e) { /* zostaw */ }
@@ -507,7 +611,7 @@
         const ss = clean.match(/[^.!?…]+[.!?…]*\s*/g) || [clean]; let i = 1; while (i < ss.length && /^\s*(to znaczy|czyli|wi[eę]c)/i.test(ss[i])) i++;
         clean = 'Przykro mi, rozumiem 💛 ' + ss.slice(i).join('').trim();
       }
-      if (clean && /(mam do[sś][cć]|nudzi mi si|smutno|jestem smutn|[zź]le mi|wkurza mnie|denerwuje mnie|wściekł|wsciekl|nienawidz[eę]|zm[eę]czon|beznadziej)/.test(lower) && !/przykro|rozumiem|wsp[oó][lł]czuj|szkoda|bywa|ci[eę][zż]k|trudn|ojej|oj,|kiepsk/i.test(clean)) clean = 'Przykro mi, rozumiem 💛 ' + clean.replace(/[^.!?…]*„?"[^"”]{20,}["”][^.!?…]*[.!?…]?\s*/g, '').replace(/^mo[zż]e chcesz mi[lł]ego dnia\?\s*/i, '');
+      if (clean && /(mam do[sś][cć]|nudzi mi si|smutno|jestem smutn|[zź]le mi|wkurza mnie|denerwuje mnie|wściekł|wsciekl|nienawidz[eę]|zm[eę]czon|beznadziej|dosta[lł](e|a)m (jedynk|pa[lł][eę]|uwag[eę]|dw[oó]jk)|przegra[lł](e|a)m|jest chory)/.test(lower) && !/przykro|rozumiem|wsp[oó][lł]czuj|szkoda|bywa|ci[eę][zż]k|trudn|ojej|oj,|kiepsk/i.test(clean)) clean = 'Przykro mi, rozumiem 💛 ' + clean.replace(/[^.!?…]*„?"[^"”]{20,}["”][^.!?…]*[.!?…]?\s*/g, '').replace(/^mo[zż]e chcesz mi[lł]ego dnia\?\s*/i, '');
       if (clean && /(pogod|b[eę]dzie pada|czy pada|ile stopni)/.test(lower) && !/IMGW|aplikacj/i.test(clean)) clean = 'Nie sprawdzę prognozy pogody – zajrzyj do aplikacji pogodowej w telefonie albo na stronę IMGW. ☔';
       if (clean && CREATOR.test(lower)) clean = 'Założył mnie Karol, znany jako KRAN 🐦 To on mnie stworzył!';
       // niedomknięty cudzysłów (dowcipy, cytaty)

@@ -88,8 +88,14 @@
       if (/^(a )?ile (ja )?mam lat/.test(t)) { const f = get('age'); return f ? `Masz ${f.v} lat 🎂` : 'Nie mówiłeś mi jeszcze, ile masz lat 🙂'; }
       if (/^(a )?gdzie (ja )?mieszkam/.test(t)) { const f = get('city'); return f ? f.t.replace('Mieszka', 'Mieszkasz') + ' 🏠' : 'Nie wiem jeszcze, gdzie mieszkasz 🙂'; }
       if (/jak (ma na imi[eę]|si[eę] nazywa) m[oó]j (pies|kot|chomik|kr[oó]lik|brat)|jak (ma na imi[eę]|si[eę] nazywa) moja (siostra|papuga|świnka)/.test(t)) {
-        const f = facts.find(x => /o imieniu|: /.test(x.t) && x.k.startsWith('has:'));
+        const sp = (t.match(/m[oó]j (pies|kot|chomik|kr[oó]lik|brat)|moja (siostra|papuga|świnka)/) || [])[0] || '';
+        const acc = { pies: 'psa', kot: 'kota', chomik: 'chomika', królik: 'królika', krolik: 'królika', brat: 'brata', siostra: 'siostr', papuga: 'papug', świnka: 'śwink' }[sp.split(' ')[1]] || '';
+        const f = facts.find(x => /o imieniu|: /.test(x.t) && x.k.startsWith('has:' + acc)) || facts.find(x => /o imieniu|: /.test(x.t) && x.k.startsWith('has:'));
         return f ? f.t.replace(/^Ma /, 'Masz ') + ' 🐾' : null;
+      }
+      if (/^(a )?(co (ja )?(lubi[eę]|lubi[eę] robi[cć]|lubi[eę] je[sś][cć]|kocham|uwielbiam)|w co (ja )?(lubi[eę] )?gram|czym (ja )?si[eę] interesuj[eę]|co wiesz o moich (zainteresowaniach|hobby))$/.test(t)) {
+        const l = facts.filter(f => /^(like|play|fav):/.test(f.k)).map(f => f.t.replace(/^Lubi: /, '').replace(/^Gra w /, 'granie w ').replace(/^Interesuje się: /, '').replace(/^Kocha: |^Uwielbia: /, ''));
+        return l.length ? `Lubisz: ${l.join(', ')} 😊` : 'Jeszcze mi nie mówiłeś, co lubisz 🙂 Opowiesz?';
       }
       return null;
     },
