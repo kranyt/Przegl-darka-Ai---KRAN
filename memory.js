@@ -59,7 +59,7 @@
       if ((m = low.match(/chodz[eę] do (\d+\.? ?klasy|szko[lł]y [\p{L} ]{2,25}|przedszkola|liceum|technikum)/u))) add('school', `Chodzi do ${clean(m[1])}`, m[1]);
       // upodobania
       if ((m = raw.match(/(?:^|[\s,])nie lubi[eę] ([^.,!?]{2,40})/iu))) add('dislike:' + clean(m[1]).toLowerCase(), `Nie lubi: ${third(clean(m[1]))}`);
-      else if ((m = raw.match(/(?:^|[\s,])(?:bardzo |naprawd[eę] )?(lubi[eę]|kocham|uwielbiam) ([^.,!?]{2,40})/iu)) && !/^(ci[eę]|ciebie|was|dziobsi)(?![\p{L}])/iu.test(m[2])) {
+      else if ((m = raw.match(/(?:^|[\s,])(?:bardzo |naprawd[eę] )?(lubi[eę]|kocham|uwielbiam) ([^.,!?]{2,40})/iu)) && !/^(ci[eę]|ciebie|was|dziobsi|t[eę] (apk|aplikacj)|apk|aplikacj|twoj)/iu.test(m[2])) {
         const v = m[1].toLowerCase();
         add('like:' + clean(m[2]).toLowerCase(), `${v.startsWith('lubi') ? 'Lubi' : v === 'kocham' ? 'Kocha' : 'Uwielbia'}: ${third(clean(m[2]))}`);
       }

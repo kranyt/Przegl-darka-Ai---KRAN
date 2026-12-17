@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.36.0';
+  const APP_VERSION = '3.36.1';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -223,6 +223,10 @@
     [/(jak (obliczy[cć]|policzy[cć]) |wz[oó]r na )obw[oó]d (kwadratu|prostok[aą]ta)/u, 'obwód kwadratu = 4 · a, a prostokąta = 2 · a + 2 · b (suma wszystkich boków).'],
     [/co to (jest )?sudoku|czym jest sudoku|wyt[lł]umacz (prosto )?co to sudoku/u, 'sudoku to łamigłówka liczbowa: plansza 9×9 podzielona na kwadraty 3×3. Trzeba wpisać cyfry 1–9 tak, żeby w każdym wierszu, kolumnie i kwadracie każda cyfra była tylko raz. 🧩'],
     [/co to (jest )?pa[nń]stwo\b|czym jest pa[nń]stwo/u, 'państwo to kraj z własnym terytorium (granicami), ludźmi, którzy w nim mieszkają, i władzą, która ustala prawo – np. Polska.'],
+    [/co to (jest )?maraton|czym jest maraton/u, 'maraton to bieg na dystansie 42,195 km. Nazwa pochodzi od greckiego miasta Maraton – według legendy posłaniec przebiegł stamtąd do Aten z wieścią o zwycięstwie. 🏃'],
+    [/co to (jest )?symetri|czym jest symetri/u, 'symetria to sytuacja, gdy jedna połowa czegoś jest lustrzanym odbiciem drugiej – np. motyl, serce narysowane na kartce czy litera A. Linię, która dzieli figurę na takie połówki, nazywamy osią symetrii.'],
+    [/co to (jest )?lodowiec|czym jest lodowiec|co to (s[aą] )?lodowce/u, 'lodowiec to ogromna masa lodu, która powstaje latami ze zbitego śniegu w górach albo w zimnych krainach (np. na Grenlandii i Antarktydzie) i powoli spływa w dół. Lodowce mają najwięcej słodkiej wody na Ziemi. 🧊'],
+    [/co to (jest )?origami|czym jest origami/u, 'origami to japońska sztuka składania papieru – bez klejenia i cięcia robi się z kartki zwierzęta, kwiaty czy samolociki. 🦢'],
   ];
 
   /* ---------- proste przepisy (model często myli składniki) ---------- */
@@ -435,6 +439,8 @@
     { const ta = timeAnswer(t); if (ta) return ta; }
     { const cu = curio(t); if (cu) return cu; }
     if (/(wymy[sś]l|zadaj|powiedz|daj)( mi)? (jak[aą][sś] )?zagadk|^zagadka$/.test(t)) { const r = RIDDLES[Math.floor(Math.random() * RIDDLES.length)]; return `Zagadka 🤔 ${r[0]}\n\n(Odpowiedź – nie podglądaj! 👀: ${r[1]})`; }
+    if (/(upa[lł]|gor[aą]co|skwar)/.test(t) && !/\?/.test(lower) && t.split(' ').length <= 8) return 'Oj, upał daje w kość ☀️ Pij dużo wody, schowaj się w cieniu i nie przesadzaj ze słońcem!';
+    if (/(zimno|mr[oó]z|zimnica|ziąb|zi[aą]b)/.test(t) && !/\?/.test(lower) && t.split(' ').length <= 8) return 'Brr! 🥶 Ubierz się na cebulkę – czapka, szalik i ciepła herbata zawsze pomagają!';
     { const mn = /^mam na imi[eę] (.+)$/.exec(t); if (mn && window.DziobMemory && DziobMemory.isMeme(mn[1])) return `Haha, „${mn[1]}”! 😄 To mem z TikToka, a nie imię 😉 Jak masz naprawdę na imię?`; }
     { const mm = MEMEREPLY.find(x => x[0].test(t)); if (mm && t.split(' ').length <= 5) return pickOne(mm[1]); }
     { const au = /kto (napisa[lł]|jest autorem|by[lł] autorem)\s+(.+)$/.exec(t); if (au) { const a = AUTHORS.find(x => x[0].test(au[2])); if (a) return `${a[1]} 📚`; } }
@@ -531,7 +537,7 @@
       if (!memHint && /boj[eę] si[eę] (sprawdzian|kartk[oó]wk|testu|egzamin|odpowiedzi|matur|szko[lł]|wyst[eę]p|dentyst|lekarz)/.test(lower)) memHint = 'Użytkownik się stresuje. Okaż zrozumienie jednym zdaniem i daj 2–3 konkretne rady, jak się uspokoić i przygotować. Nie zmieniaj tematu.';
       if (!memHint && /(polec|polecisz|poleci[lł]by[sś]|zaproponuj|co obejrze[cć]|w co zagra[cć]|co przeczyta[cć]|jak[aąi]e? (gr[eęy]|film|ksi[aą][zż]k|seri[aęi]|anime|muzyk|piosenk)\p{L}* (polecasz|warto))/u.test(lower) && /(gr[eęy]|gier|film|ksi[aą][zż]k|seri|anime|muzyk|piosenk|obejrze|zagra|przeczyta)/.test(lower)) memHint = 'Użytkownik prosi o polecenie. Poleć od razu 2–3 konkretne, prawdziwe tytuły (dla młodzieży), każdy z jednym zdaniem, dlaczego warto. Nie pytaj, dlaczego pyta, i nie mów, że sam to oglądałeś.';
       if (!memHint && /wymy[sś]l\b.{0,20}(imi|nazw|pseudonim|nick|ksyw)/.test(lower)) memHint = 'Użytkownik prosi o pomysły na imię/nazwę. Podaj od razu 5 propozycji po przecinku, bez dopytywania.';
-      if (!memHint && /(mam do[sś][cć]|jeba[cć] |pierdol[eę] (t[eę] |te )?(szko|sprawdzian|lekcj|matm)|chujowy dzie[nń]|nudzi mi si|nudz[eę] si|nuda|nudno|dosta[lł](e|a)m (jedynk|pa[lł][eę]|uwag[eę]|dw[oó]jk)|przegra[lł](e|a)m|jest chory|nienawidz[eę]|wkurza mnie|denerwuje mnie|wściekł|wsciekl|wkurzaj[aą] mnie|smutno|jestem smutn|źle mi|zle mi|jest mi źle|jest mi zle|boj[eę] si|stresuj|zm[eę]czon|nie chce mi si|beznadziej|do dupy|chujowo|płacz|placz)/.test(lower)) memHint = 'Użytkownik ma zły nastrój (jest zmęczony, znudzony, smutny albo zły). Okaż zrozumienie i zaproponuj coś miłego – nie pisz, że to fajne ani że się cieszysz.';
+      if (!memHint && /(mam do[sś][cć]|jeba[cć] |^ola[cć] (t[eę] |te )?(szko|sprawdzian|lekcj|matm|kartk)|^(t[eę] |te )?(szko[lł][eę]|sprawdziany|lekcje|matm[eę])$|pierdol[eę] (t[eę] |te )?(szko|sprawdzian|lekcj|matm)|chujowy dzie[nń]|nudzi mi si|nudz[eę] si|nuda|nudno|dosta[lł](e|a)m (jedynk|pa[lł][eę]|uwag[eę]|dw[oó]jk)|przegra[lł](e|a)m|jest chory|nienawidz[eę]|wkurza mnie|denerwuje mnie|wściekł|wsciekl|wkurzaj[aą] mnie|smutno|jestem smutn|źle mi|zle mi|jest mi źle|jest mi zle|boj[eę] si|stresuj|zm[eę]czon|nie chce mi si|beznadziej|do dupy|chujowo|płacz|placz)/.test(lower)) memHint = 'Użytkownik ma zły nastrój (jest zmęczony, znudzony, smutny albo zły). Okaż zrozumienie i zaproponuj coś miłego – nie pisz, że to fajne ani że się cieszysz.';
       if (!memHint && /(przet[lł]umacz|t[lł]umaczeni|po angielsku|po niemiecku|po hiszpa[nń]sku|po francusku|po w[lł]osku|po rosyjsku|po ukrai[nń]sku|na (angielski|niemiecki|hiszpa[nń]ski|francuski|w[lł]oski|rosyjski|ukrai[nń]ski|polski))/.test(lower)) memHint = 'Użytkownik prosi o tłumaczenie. Odpowiedz jednym krótkim zdaniem w stylu: „Dziękuję” po angielsku to „Thank you”. Możesz dodać jeden przykład. Nie dziękuj i nie komentuj.';
       if (!memHint && /^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć]|zaparzy[cć])|przepis na|jak si[eę] robi) .*(jajeczn|jajk|jaj|nale[sś]nik|ciast|pizz|zup|makaron|spaghett|kanapk|tost|frytk|placki|omlet|herbat|kaw|kakao|ry[zż]|ziemniak|kotlet|sa[lł]atk|deser|go[fr]+|pierogi|nale)/.test(lower)) memHint = 'Użytkownik prosi o przepis. Podaj krótki przepis: składniki w jednym zdaniu i 3–5 ponumerowanych kroków. Bez żartów i bez dopytywania.';
       if (!memHint && /(jak dba[cć]|jak (szybko |[lł]atwo |najlepiej |dobrze )?(si[eę] )?(nauczy[cć]|uczy[cć]|przygotowa[cć] do|pogodzi[cć]|przeprosi[cć]|poradzi[cć]|pozby[cć]|skupi[cć]|zmotywowa[cć]|zasn[aą][cć]|zaprzyja[zź]ni[cć]|pozna[cć]|zagada[cć]|nie stresowa[cć])|co (mam )?(robi[cć]|zrobi[cć])\b|co powinien(e|n)?m|pom[oó][zż] mi|pomocy|pora[dź][zź]|daj (mi )?rad|potrzebuj[eę] rady|pok[lł][oó]ci[lł](e|a)m si[eę]|k[lł][oó]c[eę] si[eę])/.test(lower) && !/(gr[eęay]|kod|program|stron[eęay]|obraz|rysun)/.test(lower)) memHint = 'Użytkownik prosi o radę. Daj 2–3 konkretne, praktyczne rady (krótko, po kolei), życzliwie. Nie zaczynaj od „No to” i nie zmieniaj tematu.';
