@@ -86,7 +86,7 @@ function tidy(text, sources, userText) {
     .replace(/(^|[.!?\n])[^.!?\n\[]*\][^.!?\n]*[.!?]?/g, '$1')                   // urwany szablon („…IMGW].”)
     .replace(/[^.!?\n]*\[[^\]\n]*$/, '').replace(/\s*\((zwrot|odpowied[zź]|uwaga|wskaz[oó]wka|notatka|komentarz|przyk[lł]ad odpowiedzi|to (jest )?[zż]art|[sś]miech|haha)[^)]{0,60}\)/giu, '');
   // prognoz pogody model nie zna – zdania, które ją zmyślają, wylatują
-  if (/pogod|pada|deszcz|stopni/i.test(userText || '')) text = text.replace(/[^.!?\n]*(pogoda (b[eę]dzie|zapowiada)|zapowiada si[eę]|prognoza jest|pogoda jest zmienn|pogoda mo[zż]e si[eę] zmienia|pogoda powinn|powinno by[cć] (s[lł]onecz|ciep|przyjemn|deszcz)|trudno przewidzie|sytuacj\p{L}* meteorolog|b[eę]dzie (pada|s[lł]onecznie|ciep|zimn|deszcz))[^.!?\n]*[.!?]?/giu, '');
+  if (/pogod(?!zi)|pada|deszcz|stopni|[sś]nieg|s[lł]o[nń]c/i.test(userText || '')) text = text.replace(/[^.!?\n]*(pogoda (b[eę]dzie|zapowiada)|jutro mo[zż]e by[cć]|mo[zż]e by[cć] (s[lł]o[nń]ce|deszcz|[sś]nieg|pochmurno)|zapowiada si[eę]|prognoza jest|pogoda jest zmienn|pogoda mo[zż]e si[eę] zmienia|pogoda powinn|powinno by[cć] (s[lł]onecz|ciep|przyjemn|deszcz)|trudno przewidzie|sytuacj\p{L}* meteorolog|b[eę]dzie (pada|s[lł]onecznie|ciep|zimn|deszcz))[^.!?\n]*[.!?]?/giu, '');
   // znany błąd wiedzy małego modelu: „X jest największym miastem w Polsce” (to Warszawa)
   if (!/warszaw/i.test(userText || '')) text = text.replace(/(,| i| oraz| a)[^.!?\n]*najwi[eę]ksz\p{L}* miast\p{L}* (w Polsce|Polski)[^.!?\n]*/giu, '').replace(/[^.!?\n]*najwi[eę]ksz\p{L}* miast\p{L}* (w Polsce|Polski)[^.!?\n]*[.!?]?/giu, m => /warszaw/i.test(m) ? m : '');
   if (!/warszaw/i.test(userText || '')) text = text.replace(/(,| oraz| a)[^.!?\n]*(najwi[eę]ksz\p{L}*[^.!?\n]{0,30}(polskich miast|w Polsce|Polski)|(polskich miast|w Polsce)[^.!?\n]{0,30}najwi[eę]ksz\p{L}*)[^.!?\n]*/giu, '');
@@ -122,7 +122,7 @@ function tidy(text, sources, userText) {
   if ((text.match(/"/g) || []).length % 2) text = /"\s*$/.test(text) ? text.replace(/"\s*$/, '') : text.replace(/([.!?…])?\s*$/, '$1"');
   if ((text.match(/\)/g) || []).length > (text.match(/\(/g) || []).length) text = text.replace(/\)(?=[^)]*$)/, '');
   text = text.replace(/[ \t]{2,}/g, ' ').trim();
-  if (/pogod|pada|deszcz|stopni/i.test(userText || '') && text.replace(/[^\p{L}]/gu, '').length < 25) text = 'Nie sprawdzę prognozy pogody – zajrzyj do aplikacji pogodowej w telefonie albo na stronę IMGW. ☔';
+  if (/pogod(?!zi)|pada|deszcz|stopni/i.test(userText || '') && text.replace(/[^\p{L}]/gu, '').length < 25) text = 'Nie sprawdzę prognozy pogody – zajrzyj do aplikacji pogodowej w telefonie albo na stronę IMGW. ☔';
   const names = new Map();
   for (const w of (sources.match(/(?<=[\p{L},;:–-]\s)\p{Lu}\p{Ll}{2,}/gu) || [])) names.set(w.toLowerCase(), w);
   for (const w of ['Polska', 'Polski', 'Polsce', 'Polskę', 'Polską', 'Warszawa', 'Warszawie', 'Warszawy', 'Kraków', 'Krakowie', 'Europa', 'Europie', 'Europy', 'Ziemia', 'Ziemi', 'Wisła', 'Wisły', 'Bałtyk', 'Bałtyku', 'Bóg', 'Boga', 'Wielkanoc', 'Boże Narodzenie']) if (!names.has(w.toLowerCase())) names.set(w.toLowerCase(), w);
@@ -149,6 +149,9 @@ function tidy(text, sources, userText) {
       /aktualizacj\p{L}* (bazy|danych|systemu)/iu,
       /to pytanie jest (bardzo )?konkretne|^\s*odpowiadam:|nie wspominam o/i,
       /zadzwoni[cć]/i,
+      /nie znam pogody ani cen|moj[aąe] tw[oó]rczyni|^\s*jestem dziobsi\s*[–-]\s*moj/i,
+      /^\s*\p{Lu}\p{Ll}+ zapyta[lł]\p{L}* o/u,
+      /^\s*ja odpowiadam,/i,
       /i dodaj co[sś] ciekawego|dodaj co[sś] ciekawego:/i,
       /^\s*(a(le)? )?jak si[eę] (masz|czujesz)( og[oó]lnie)?[ ,]*\p{L}*\?\s*$/iu,
       /^\s*ostatnio (odkry[lł]em|czyta[lł]em|obejrza[lł]em|ogl[aą]da[lł]em)/i,
@@ -181,7 +184,7 @@ function tidy(text, sources, userText) {
     text = text.replace(/\s*\((dowcip|[zż]art|kawa[lł])[^)]{0,40}\)/gi, '');
     text = text.replace(/^niestety,?\s+nie pami[eę]tam dok[lł]adnie,?\s+ale\s+(mog[eę] ci powiedzie[cć],?\s+(?:[zż]e\s+)?)?/i, '');
     text = text.replace(/^a+\.\.\.\s*(no to (pytanie o [^.!?]*[.!?]\s*)?)?/i, '');
-    text = text.replace(/Karol\p{L}*\s+Krank\p{L}*/gu, 'Karola (KRAN)');
+    text = text.replace(/Karol\p{L}*\s+Krank\p{L}*/gu, 'Karola (KRAN)').replace(/tw[oó]rczyni/gi, 'twórca');
     text = text.replace(/(^|[:\n]\s*)(\d+\.\s*)+(?=\d+\.\s)/g, '$1');
     text = text.replace(/^\p{Ll}/u, c => c.toUpperCase());
     // wzory z encyklopedii, które po wycięciu znaczników wyglądają jak bełkot („postaci ab”, „(a0 nie jest określone)”)
