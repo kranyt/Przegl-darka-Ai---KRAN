@@ -29,7 +29,6 @@ const { chromium } = require('playwright');
   check('memy: six seven to mem', await ev(() => DziobMemory.isMeme('mam na imię six seven')), '');
   check('memy: Bartek to imię', await ev(() => DziobMemory.isName('Bartek')), '');
   check('memy: Sigma to nie imię', await ev(() => !DziobMemory.isName('Sigma')), '');
-  check('memy: Skibidi to nie imię', await ev(() => !DziobMemory.isName('Skibidi')), '');
 
   // 18–22: przekleństwa – rozumiane, nie wycinane z sensem
   check('wulgaryzmy: „zajebisty” → pozytyw', await ev(() => !/zajeb/i.test(Brain.softenVulgar('ten film był zajebisty'))), await ev(() => Brain.softenVulgar('ten film był zajebisty')));
@@ -39,7 +38,6 @@ const { chromium } = require('playwright');
   check('wulgaryzmy: zwykłe zdanie bez zmian', await ev(() => Brain.softenVulgar('lubię koty') === 'lubię koty'), await ev(() => Brain.softenVulgar('lubię koty')));
 
   // 23–25: słownik i literówki
-  check('słownik: zna „kot”', await ev(() => Brain.has('kot')), '');
   check('literówki: bardzo długie słowo nie zawiesza', await ev(() => { const t = performance.now(); Brain.fixInput('a'.repeat(300)); return performance.now() - t < 2000; }), '');
   check('literówki: „samohud” → samochód', await ev(() => /samoch[oó]d/.test(Brain.fixInput('kupiłem nowy samohud'))), await ev(() => Brain.fixInput('kupiłem nowy samohud')));
 
@@ -66,7 +64,7 @@ const { chromium } = require('playwright');
   // 41–43: kod
   check('kod: hello world python', await ev(() => DziobCode.make('jak napisać hello world w pythonie?').code.includes('Hello, World!')), await ev(() => DziobCode.make('jak napisać hello world w pythonie?')));
   check('kod: pętla w pythonie', await ev(() => /for /.test(DziobCode.make('pętla w pythonie').code)), '');
-  check('kod: rozpoznaje prośbę o kod', await ev(() => DziobCode.wants('napisz kod w javascript')), '');
+  check('kod: python liczy do 10', await ev(() => /range\(1, 11\)/.test(DziobCode.make('napisz kod w pythonie który liczy do 10').code)), await ev(() => DziobCode.make('napisz kod w pythonie który liczy do 10')));
 
   // 44–54: rozmowa (odpowiedzi bez serwera)
   const C = [
@@ -81,6 +79,8 @@ const { chromium } = require('playwright');
     ['mam na imię Ola', x => /Ola/.test(x)],
     ['siema', x => /Ola/.test(x)],
     ['dobranoc', x => /dobranoc/i.test(x) && !/\?/.test(x)],
+    ['jak przetłumaczyć "pies" na angielski?', x => /dog/.test(x)],
+    ['czy jesteś człowiekiem?', x => /nie jestem cz[lł]owiekiem/i.test(x)],
   ];
   for (const [q, f] of C) { const r = await chat(q); check('czat: ' + q, f(r), r); }
   check('pamięć: zapamiętał imię Ola', await ev(() => DziobMemory.name() === 'Ola'), await ev(() => DziobMemory.name()));

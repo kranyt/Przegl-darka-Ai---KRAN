@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.29.0';
+  const APP_VERSION = '3.30.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -166,6 +166,25 @@
     [/(jaki|kt[oó]ry) (jest )?najwi[eę]ksz\p{L}* ocean/u, 'największy ocean to Ocean Spokojny (Pacyfik).'],
     [/(jakie|kt[oó]re) (jest )?najszybsz\p{L}* zwierz/u, 'najszybsze zwierzę lądowe to gepard (do ok. 110 km/h); najszybszy ptak to sokół wędrowny w locie nurkowym (ponad 300 km/h).'],
     [/(czym )?(si[eę] )?r[oó][zż]ni (si[eę] )?wirus\p{L}* (od|i) bakteri|r[oó][zż]nic\p{L}* (mi[eę]dzy )?wirus\p{L}* (a|i) bakteri/u, 'bakterie to żywe, jednokomórkowe organizmy – same się rozmnażają i leczy się je antybiotykami; wirusy są dużo mniejsze, nie są komórkami, mnożą się tylko wewnątrz cudzych komórek, a antybiotyki na nie nie działają.'],
+    [/kto (wynalaz[lł]|wymy[sś]li[lł]) (żar[oó]wk|zarowk)/u, 'żarówkę z węglowym włóknem, która świeciła długo i trafiła do domów, opracował Thomas Edison w 1879 roku (wcześniej nad żarówką pracowali też inni, np. Joseph Swan).'],
+    [/kto (wynalaz[lł]|wymy[sś]li[lł]) telefon/, 'telefon wynalazł Alexander Graham Bell (patent w 1876 roku).'],
+    [/kto (wynalaz[lł]|wymy[sś]li[lł]|zbudowa[lł]) samolot/, 'pierwszy udany lot samolotem z silnikiem wykonali bracia Wright w 1903 roku.'],
+    [/kto (wynalaz[lł]|wymy[sś]li[lł]) radio/, 'radio wynalazł Guglielmo Marconi (pod koniec XIX wieku; ważny wkład miał też Nikola Tesla).'],
+    [/kto (wynalaz[lł]|wymy[sś]li[lł]) (druk|pras[eę] drukarsk)/, 'druk ruchomymi czcionkami w Europie wynalazł Johannes Gutenberg około 1450 roku.'],
+    [/kto (odkry[lł]|wynalaz[lł]) (penicylin|antybiotyk)/, 'penicylinę odkrył Alexander Fleming w 1928 roku.'],
+    [/kto (odkry[lł]) ameryk/, 'Amerykę odkrył dla Europy Krzysztof Kolumb w 1492 roku.'],
+    [/dlaczego niebo jest niebieskie|czemu niebo jest niebieskie/, 'światło słońca rozprasza się na cząsteczkach powietrza; niebieskie światło rozprasza się najmocniej (rozpraszanie Rayleigha), więc widzimy niebieskie niebo.'],
+    [/dlaczego (morze|ocean|woda w morzu)\p{L}* (jest )?s[lł]on/u, 'rzeki przez miliony lat wypłukują sól ze skał i niosą ją do morza; woda z morza paruje, a sól zostaje – dlatego morze jest słone.'],
+    [/sk[aą]d (si[eę] )?(bierze|bior[aą]) (si[eę] )?deszcz|jak powstaje deszcz/, 'słońce ogrzewa wodę, która paruje; para unosi się, ochładza i skrapla w malutkie kropelki – tworzą chmury; gdy kropelki łączą się i robią za ciężkie, spadają jako deszcz.'],
+    [/co jedz[aą] pand|czym (si[eę] )?(odżywia|odzywia) pand/, 'pandy wielkie jedzą prawie wyłącznie bambus (nawet 12–38 kg dziennie), czasem trochę innych roślin, rzadko jajka czy małe zwierzęta.'],
+    [/ile (lat )?(żyj[eę]|zyj[eę]|żyje|zyje) kot|jak d[lł]ugo (żyj[eę]|zyj[eę]|żyje|zyje) kot/u, 'kot domowy żyje zwykle 12–18 lat, niektóre ponad 20.'],
+    [/ile (lat )?(żyj[eę]|zyj[eę]|żyje|zyje) pies|jak d[lł]ugo (żyj[eę]|zyj[eę]|żyje|zyje) pies/u, 'pies żyje zwykle 10–13 lat; małe rasy często dłużej (nawet 15–18), duże krócej.'],
+    [/ile (lat )?(żyj[eę]|zyj[eę]|żyje|zyje) chomik/u, 'chomik żyje zwykle 2–3 lata.'],
+    [/co to (jest )?procent|czym jest procent/, 'procent (%) to setna część całości: 1% = 1/100. 100% to całość, 50% to połowa, 25% to ćwierć.'],
+    [/kto (jest )?najlepszym pi[lł]karzem|najlepszy pi[lł]karz/, 'nie ma jednej odpowiedzi – najczęściej wymienia się Leo Messiego i Cristiano Ronaldo, a z Polaków Roberta Lewandowskiego.'],
+    [/gdzie (le[zż]y|jest) gda[nń]sk/, 'Gdańsk leży na północy Polski, nad Zatoką Gdańską (Morze Bałtyckie), u ujścia Wisły.'],
+    [/gdzie (le[zż]y|jest) krak[oó]w/, 'Kraków leży na południu Polski, nad Wisłą, w województwie małopolskim.'],
+    [/gdzie (le[zż]y|jest) warszaw/, 'Warszawa leży w środkowo-wschodniej Polsce, nad Wisłą; to stolica Polski.'],
     [/temperatur\p{L}* wrzenia wody|w jakiej temperaturze (wrze|gotuje si[eę]) woda/u, 'woda wrze w 100°C (przy normalnym ciśnieniu).'],
     [/w jakiej temperaturze (zamarza|zamarznie) woda|temperatur\p{L}* zamarzania wody/u, 'woda zamarza w 0°C.'],
   ];
@@ -215,11 +234,43 @@
     'tralalero tralala': '„Tralalero Tralala” to postać z memów „Italian brainrot” – rekin w butach, wymyślony dla żartu 🦈👟',
     'bombardiro crocodilo': '„Bombardiro Crocodilo” to postać z memów „Italian brainrot” – krokodyl-samolot, wymyślony dla żartu 🐊✈️',
   };
+  // mały słownik do tłumaczeń (model często tu zmyśla): polski → angielski / niemiecki
+  const TR = {
+    pies: ['dog', 'Hund'], kot: ['cat', 'Katze'], dom: ['house', 'Haus'], szkoła: ['school', 'Schule'], mama: ['mom / mother', 'Mama / Mutter'], tata: ['dad / father', 'Papa / Vater'],
+    brat: ['brother', 'Bruder'], siostra: ['sister', 'Schwester'], przyjaciel: ['friend', 'Freund'], kolega: ['friend / buddy', 'Kumpel'], dziękuję: ['thank you', 'danke'], proszę: ['please', 'bitte'],
+    cześć: ['hi / hello', 'hallo'], 'dzień dobry': ['good morning', 'guten Morgen'], 'do widzenia': ['goodbye', 'auf Wiedersehen'], tak: ['yes', 'ja'], nie: ['no', 'nein'],
+    jabłko: ['apple', 'Apfel'], woda: ['water', 'Wasser'], chleb: ['bread', 'Brot'], mleko: ['milk', 'Milch'], ser: ['cheese', 'Käse'], jajko: ['egg', 'Ei'], ryba: ['fish', 'Fisch'],
+    samochód: ['car', 'Auto'], rower: ['bike / bicycle', 'Fahrrad'], książka: ['book', 'Buch'], stół: ['table', 'Tisch'], krzesło: ['chair', 'Stuhl'], okno: ['window', 'Fenster'], drzwi: ['door', 'Tür'],
+    słońce: ['sun', 'Sonne'], księżyc: ['moon', 'Mond'], gwiazda: ['star', 'Stern'], niebo: ['sky', 'Himmel'], drzewo: ['tree', 'Baum'], kwiat: ['flower', 'Blume'], morze: ['sea', 'Meer'],
+    miasto: ['city', 'Stadt'], ulica: ['street', 'Straße'], telefon: ['phone', 'Telefon / Handy'], komputer: ['computer', 'Computer'], gra: ['game', 'Spiel'], piłka: ['ball', 'Ball'],
+    czerwony: ['red', 'rot'], niebieski: ['blue', 'blau'], zielony: ['green', 'grün'], żółty: ['yellow', 'gelb'], czarny: ['black', 'schwarz'], biały: ['white', 'weiß'],
+    jeden: ['one', 'eins'], dwa: ['two', 'zwei'], trzy: ['three', 'drei'], cztery: ['four', 'vier'], pięć: ['five', 'fünf'], dziesięć: ['ten', 'zehn'],
+    kocham: ['I love', 'ich liebe'], 'kocham cię': ['I love you', 'ich liebe dich'], 'jak się masz': ['how are you?', 'wie geht es dir?'], 'dobranoc': ['good night', 'gute Nacht'],
+    koń: ['horse', 'Pferd'], ptak: ['bird', 'Vogel'], mysz: ['mouse', 'Maus'], krowa: ['cow', 'Kuh'], świnia: ['pig', 'Schwein'], kura: ['hen / chicken', 'Huhn'],
+    nauczyciel: ['teacher', 'Lehrer'], uczeń: ['student / pupil', 'Schüler'], lekcja: ['lesson', 'Unterricht / Stunde'], 'zadanie domowe': ['homework', 'Hausaufgaben'],
+    dzień: ['day', 'Tag'], noc: ['night', 'Nacht'], rok: ['year', 'Jahr'], tydzień: ['week', 'Woche'], zima: ['winter', 'Winter'], lato: ['summer', 'Sommer'], wiosna: ['spring', 'Frühling'], jesień: ['autumn / fall', 'Herbst'],
+  };
+  const EN = { awesome: 'niesamowity, super', cool: 'fajny, spoko', nice: 'miły, fajny', hello: 'cześć', sorry: 'przepraszam', please: 'proszę', thanks: 'dzięki', friend: 'przyjaciel', love: 'miłość / kochać', game: 'gra', dog: 'pies', cat: 'kot', school: 'szkoła', happy: 'szczęśliwy', sad: 'smutny', beautiful: 'piękny', weekend: 'weekend (sobota i niedziela)', cringe: 'żenujący', random: 'losowy, przypadkowy', crush: 'zauroczenie, osoba, która Ci się podoba', bro: 'brat, ziomek', chill: 'luz, wyluzować', hype: 'ekscytacja, szum wokół czegoś' };
+  function translate(t) {
+    let m = /(?:jak )?(?:przet[lł]umaczy[cć]|przet[lł]umacz)\s+(?:s[lł]owo\s+)?[„"]?([\p{L} ]+?)[”"]?\s+(?:na|po)\s+(angielski|niemiecki|angielsku|niemiecku)/u.exec(t)
+      || /jak (?:jest|b[eę]dzie|si[eę] m[oó]wi|powiedzie[cć])\s+[„"]?([\p{L} ]+?)[”"]?\s+(?:po|na)\s+(angielsku|niemiecku|angielski|niemiecki)/u.exec(t)
+      || /[„"]?([\p{L} ]+?)[”"]?\s+po\s+(angielsku|niemiecku)\??$/u.exec(t);
+    if (m) { const w = m[1].trim(), de = /niem/.test(m[2]), r = TR[w]; if (r) return `„${w[0].toUpperCase() + w.slice(1)}” po ${de ? 'niemiecku' : 'angielsku'} to „${de ? r[1] : r[0]}” 🌍`; }
+    m = /co (?:to )?(?:znaczy|oznacza)\s+(?:s[lł]owo\s+)?[„"]?([a-z ]+?)[”"]?(?:\s+po angielsku)?$/.exec(t);
+    if (m && EN[m[1].trim()]) return `„${m[1].trim()}” po angielsku znaczy: ${EN[m[1].trim()]} 🌍`;
+    return null;
+  }
+  const PHYS = /^(a )?(czy )?(umiesz|potrafisz) (gra[cć] w (pi[lł]k\p{L}*|kosza|koszyk[oó]wk\p{L}*|siatk[oó]wk\p{L}*|tenisa|hokeja)|p[lł]ywa[cć]|ta[nń]czy[cć]|[sś]piewa[cć]|biega[cć]|je[zź]dzi[cć]\p{L}*|gotowa[cć]|skaka[cć]|lata[cć]|chodzi[cć]|je[sś][cć]|spa[cć])/u;
+
   function social(lower) {
     const t = lower.replace(/[!?.,…🐦👋😊🙂😄]+/gu, ' ').replace(/\s+/g, ' ').trim();
     const nm = window.DziobMemory && DziobMemory.name && DziobMemory.name();
     const you = nm ? ', ' + nm : '';
     // „co to znaczy sigma?”, „co znaczy rizz”, „co to jest skibidi?”
+    { const tr = translate(lower.replace(/[?!.…]+$/, '').trim()); if (tr) return tr; }
+    { const ph = PHYS.exec(t); if (ph) { const v = ph[3]; return /[sś]piewa/.test(v) ? 'Nie mam głosu do śpiewania 😄, ale mogę napisać Ci tekst piosenki albo rap – i przeczytać go na głos przyciskiem 🔊!' : /gra[cć] w/.test(v) ? `Nie mam ciała, więc nie zagram 😄, ale znam zasady i chętnie podpowiem, jak grać lepiej – albo pogadam o meczach!` : `Nie mam ciała, więc tego nie zrobię 😄, ale chętnie podpowiem, jak to robić, albo pogadam o tym!`; } }
+    if (/^(czy )?(ty )?jeste[sś] (cz[lł]owiekiem|robotem|botem|ai|sztuczn\p{L}* inteligencj\p{L}*|prawdziw\p{L}*|[zż]yw\p{L}*)$/u.test(t)) return 'Nie jestem człowiekiem 🙂 Jestem DziobSi – sztuczna inteligencja w tej aplikacji, stworzona przez Karola (KRAN). Ale rozmawiam jak kumpel! 🐦';
+    if (/^(jak (si[eę] )?nazywasz|jak masz na imi[eę]|kim jeste[sś]|co to za (apka|aplikacja|bot)|jak ci na imi[eę])$/.test(t)) return 'Jestem DziobSi 🐦 (Dziob Inteligence) – Twój asystent AI. Pytaj, o co chcesz!';
     const sl = /^(?:a )?co (?:to )?(?:znaczy|oznacza|jest|to) (?:s[lł]owo )?[„"]?(.+?)[”"]?$/.exec(t);
     if (sl && SLANG[sl[1]]) return SLANG[sl[1]];
     if (/^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć]|zaparzy[cć]|robi)|przepis na|jak si[eę] robi) /.test(t)) { const r = RECIPES.find(x => x[0].test(t)); if (r) return r[1]; }
@@ -231,7 +282,7 @@
       return pickOne([`Dobranoc${you}! 🌙 Śpij dobrze!`, `Dobranoc${you}! 😴 Kolorowych snów!`]);
     if (/^(dzi[eę]ki |dzi[eę]kuj[eę] |ok |okej )?(pa+|papa|nara|narka|do (zobaczenia|jutra|widzenia|us[lł]yszenia)|na razie|bye|baj|trzymaj si[eę]|lecę|spadam)( (ziom(ek|ku)?|dziobsi))?$/.test(t))
       return pickOne([`Pa${you}! 👋 Wpadaj, kiedy chcesz!`, `Na razie${you}! 🐦 Do usłyszenia!`, `Trzymaj się${you}! 👋`]);
-    if (/^(dzi[eę]ki|dzi[eę]kuj[eę]|dzi[eę]kuj[eę] bardzo|dzi[eę]ki wielkie|thx|thanks|dzi[eę]ks|dzi[eę]ki ziom(ek|ku)?)$/.test(t))
+    if (/^(dzi[eę]ki|dzi[eę]kuj[eę]|dzi[eę]kuj[eę] bardzo|dzi[eę]ki wielkie|thx|thanks|dzi[eę]ks|dzi[eę]ki ziom(ek|ku)?)( (za (pomoc|wszystko|odpowied[zź]|rad[eęy])|bardzo|wielkie))?$/.test(t))
       return pickOne(['Nie ma sprawy! 😊 Pytaj śmiało, jak będziesz czegoś potrzebować.', 'Proszę bardzo! 🐦', 'Spoko, zawsze chętnie pomogę! 😄']);
     if (/(fajn\p{L}*|super|zajebist\p{L}*|spoko|dobr\p{L}*|naj\p{L}*|kozack\p{L}*|sztos\p{L}*) (apk\p{L}*|aplikacj\p{L}*|apl\p{L}*|bot\p{L}*|ai)|(jeste[sś]|ale z ciebie|ale jeste[sś]) (super|fajn\p{L}*|najlepsz\p{L}*|kozak|sztos|mistrz|zajebist\p{L}*|m[aą]dr\p{L}*|spoko)|(apka|aplikacja|dziobsi) (jest )?(super|sztos|fajna|kozacka|najlepsza|zajebista)/u.test(t) && t.split(' ').length <= 9 && !/\?|czy |nie (jest|jeste)/.test(lower))
       return pickOne([`Dzięki${you}! 😄 Cieszę się, że Ci się podoba. W czym mogę pomóc?`, 'Wielkie dzięki! 🐦 Robię, co mogę. O co chcesz zapytać?', 'Ale miło! 😊 Dzięki! Pytaj, o co chcesz.']);
@@ -297,14 +348,17 @@
       if (!memHint && M.isMeme(lower) && !/mam na imi/.test(lower)) memHint = 'Użytkownik używa memu albo slangu z TikToka (np. „six seven”/67, skibidi, sigma, rizz) – to żart, nie imię ani prawdziwa informacja. Odpowiedz na luzie, z humorem, krótko.';
       // pytania o uczucia DziobSi do użytkownika: model ma pewność, że go lubi
       // nastrój i prośby o tekst – model sam ich często nie łapie („mam dość szkoły” → „to fajne!”)
-      if (!memHint && /(mam do[sś][cć]|nudzi mi si|nudz[eę] si|nienawidz[eę]|wkurza mnie|denerwuje mnie|wściekł|wsciekl|wkurzaj[aą] mnie|smutno|jestem smutn|źle mi|zle mi|jest mi źle|jest mi zle|boj[eę] si|stresuj|zm[eę]czon|nie chce mi si|beznadziej|do dupy|chujowo|płacz|placz)/.test(lower)) memHint = 'Użytkownik ma zły nastrój (jest zmęczony, znudzony, smutny albo zły). Okaż zrozumienie i zaproponuj coś miłego – nie pisz, że to fajne ani że się cieszysz.';
+      if (!memHint && /boj[eę] si[eę] (sprawdzian|kartk[oó]wk|testu|egzamin|odpowiedzi|matur|szko[lł]|wyst[eę]p|dentyst|lekarz)/.test(lower)) memHint = 'Użytkownik się stresuje. Okaż zrozumienie jednym zdaniem i daj 2–3 konkretne rady, jak się uspokoić i przygotować. Nie zmieniaj tematu.';
+      if (!memHint && /(polec|polecisz|poleci[lł]by[sś]|zaproponuj|co obejrze[cć]|w co zagra[cć]|co przeczyta[cć]|jak[aąi]e? (gr[eęy]|film|ksi[aą][zż]k|seri[aęi]|anime|muzyk|piosenk)\p{L}* (polecasz|warto))/u.test(lower) && /(gr[eęy]|gier|film|ksi[aą][zż]k|seri|anime|muzyk|piosenk|obejrze|zagra|przeczyta)/.test(lower)) memHint = 'Użytkownik prosi o polecenie. Poleć od razu 2–3 konkretne, prawdziwe tytuły (dla młodzieży), każdy z jednym zdaniem, dlaczego warto. Nie pytaj, dlaczego pyta, i nie mów, że sam to oglądałeś.';
+      if (!memHint && /wymy[sś]l\b.{0,20}(imi|nazw|pseudonim|nick|ksyw)/.test(lower)) memHint = 'Użytkownik prosi o pomysły na imię/nazwę. Podaj od razu 5 propozycji po przecinku, bez dopytywania.';
+      if (!memHint && /(mam do[sś][cć]|nudzi mi si|nudz[eę] si|nuda|nudno|nienawidz[eę]|wkurza mnie|denerwuje mnie|wściekł|wsciekl|wkurzaj[aą] mnie|smutno|jestem smutn|źle mi|zle mi|jest mi źle|jest mi zle|boj[eę] si|stresuj|zm[eę]czon|nie chce mi si|beznadziej|do dupy|chujowo|płacz|placz)/.test(lower)) memHint = 'Użytkownik ma zły nastrój (jest zmęczony, znudzony, smutny albo zły). Okaż zrozumienie i zaproponuj coś miłego – nie pisz, że to fajne ani że się cieszysz.';
       if (!memHint) { const f = FACTS.find(x => x[0].test(lower)); if (f) memHint = 'Odpowiedz krótko, opierając się na tym (nie dodawaj nic o bieżącym roku): ' + f[1]; }
       if (!memHint && /(przet[lł]umacz|t[lł]umaczeni|po angielsku|po niemiecku|po hiszpa[nń]sku|po francusku|po w[lł]osku|po rosyjsku|po ukrai[nń]sku|na (angielski|niemiecki|hiszpa[nń]ski|francuski|w[lł]oski|rosyjski|ukrai[nń]ski|polski))/.test(lower)) memHint = 'Użytkownik prosi o tłumaczenie. Odpowiedz jednym krótkim zdaniem w stylu: „Dziękuję” po angielsku to „Thank you”. Możesz dodać jeden przykład. Nie dziękuj i nie komentuj.';
       if (!memHint && /^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć]|zaparzy[cć])|przepis na|jak si[eę] robi) .*(jajeczn|jajk|jaj|nale[sś]nik|ciast|pizz|zup|makaron|spaghett|kanapk|tost|frytk|placki|omlet|herbat|kaw|kakao|ry[zż]|ziemniak|kotlet|sa[lł]atk|deser|go[fr]+|pierogi|nale)/.test(lower)) memHint = 'Użytkownik prosi o przepis. Podaj krótki przepis: składniki w jednym zdaniu i 3–5 ponumerowanych kroków. Bez żartów i bez dopytywania.';
-      if (!memHint && /(jak (si[eę] )?(nauczy[cć]|uczy[cć]|przygotowa[cć] do|pogodzi[cć]|przeprosi[cć]|poradzi[cć]|pozby[cć]|skupi[cć]|zmotywowa[cć]|zasn[aą][cć]|zaprzyja[zź]ni[cć]|pozna[cć]|zagada[cć]|nie stresowa[cć])|co (mam )?(robi[cć]|zrobi[cć])\b|co powinien(e|n)?m|pom[oó][zż] mi|pomocy|pora[dź][zź]|daj (mi )?rad|potrzebuj[eę] rady|pok[lł][oó]ci[lł](e|a)m si[eę]|k[lł][oó]c[eę] si[eę])/.test(lower) && !/(gr[eęay]|kod|program|stron[eęay]|obraz|rysun)/.test(lower)) memHint = 'Użytkownik prosi o radę. Daj 2–3 konkretne, praktyczne rady (krótko, po kolei), życzliwie. Nie zaczynaj od „No to” i nie zmieniaj tematu.';
+      if (!memHint && /(jak dba[cć]|jak (szybko |[lł]atwo |najlepiej |dobrze )?(si[eę] )?(nauczy[cć]|uczy[cć]|przygotowa[cć] do|pogodzi[cć]|przeprosi[cć]|poradzi[cć]|pozby[cć]|skupi[cć]|zmotywowa[cć]|zasn[aą][cć]|zaprzyja[zź]ni[cć]|pozna[cć]|zagada[cć]|nie stresowa[cć])|co (mam )?(robi[cć]|zrobi[cć])\b|co powinien(e|n)?m|pom[oó][zż] mi|pomocy|pora[dź][zź]|daj (mi )?rad|potrzebuj[eę] rady|pok[lł][oó]ci[lł](e|a)m si[eę]|k[lł][oó]c[eę] si[eę])/.test(lower) && !/(gr[eęay]|kod|program|stron[eęay]|obraz|rysun)/.test(lower)) memHint = 'Użytkownik prosi o radę. Daj 2–3 konkretne, praktyczne rady (krótko, po kolei), życzliwie. Nie zaczynaj od „No to” i nie zmieniaj tematu.';
       if (!memHint && /^(a )?(czy )?(umiesz|potrafisz|znasz si[eę] na|grasz w|lubisz gra[cć] w)\b/.test(lower)) memHint = 'Użytkownik pyta, czy coś umiesz. Jesteś DziobSi – asystentem w aplikacji: nie masz ciała, ale znasz zasady i chętnie pomożesz albo wytłumaczysz. Odpowiedz wprost (np. „Znam zasady szachów i mogę Ci pomóc w nauce!”), nie pytaj, co to jest.';
       if (!memHint && /(napisz|wymy[sś]l|u[lł][oó][zż]|stw[oó]rz|zr[oó]b)\b.{0,25}(wiersz|wierszyk|rym|opowiadani|bajk|histori|piosenk|rap|list|limeryk|życzeni|zyczeni)/.test(lower)) memHint = 'Użytkownik prosi o tekst – napisz go od razu (krótki: 4–6 wersów albo zdań), bez dopytywania.';
-      if (!memHint && /^(dzi[eę]ki|dzi[eę]kuj[eę]|thx)?[ ,!.]*(pa+|papa|nara|narka|do (zobaczenia|jutra|widzenia|usłyszenia)|dobranoc|na razie|bye|cze[sś][cć] na razie)[ !.🐦👋]*$/.test(lower)) memHint = 'Użytkownik się żegna – pożegnaj się krótko i ciepło (1 zdanie), bez pytań.';
+      if (!memHint && /^(dzi[eę]ki|dzi[eę]kuj[eę]|thx)?[ ,!.]*(pa+|papa|nara|narka|do (zobaczenia|jutra|widzenia|usłyszenia)|dobranoc|na razie|bye|cze[sś][cć] na razie)[ !.🐦👋]*$/u.test(lower)) memHint = 'Użytkownik się żegna – pożegnaj się krótko i ciepło (1 zdanie), bez pytań.';
       if (!memHint && /(pogod|b[eę]dzie pada|czy pada|b[eę]dzie (deszcz|[sś]nieg|ciep|zimn|s[lł]o[nń])|ile stopni|temperatur[ay]? (jutro|dzi|teraz))/.test(lower)) memHint = 'Nie znasz pogody ani prognozy i nie wolno Ci jej zgadywać. Powiedz krótko, że jej nie sprawdzisz, i poleć aplikację pogodową w telefonie albo stronę IMGW – nie zmieniaj tematu.';
       if (!memHint && /^(a )?co (teraz )?(robisz|porabiasz|tam robisz)/.test(lower)) memHint = 'Użytkownik pyta, co robisz. Jesteś DziobSi w aplikacji: teraz rozmawiasz z nim i chętnie pomożesz. Nie wymyślaj innych zajęć ani pracy.';
       if (!memHint && /^(jak (si[eę] )?(masz|czujesz|leci|tam)|co (u ciebie|s[lł]ycha[cć])|wszystko (ok|dobrze))/.test(lower)) memHint = 'Użytkownik pyta, jak się masz. Odpowiedz, że świetnie, i krótko zapytaj, co u niego.';
@@ -369,9 +423,15 @@
         try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(text), () => {}, { hint: memHint + ' Zacznij od słowa „Składniki:”.' }))); if (again && again.length > clean.length) clean = again; } catch (e) { /* zostaw */ }
       }
       // rada: odpowiedź bez rad („No to teraz już wiesz…”) – druga próba
-      if (clean && /rad[eęy]/.test(memHint || '') && (/^no to\b/i.test(clean) || !/(spr[oó]buj|mo[zż]esz|warto|najlepiej|zr[oó]b|porozmawiaj|zacznij|pami[eę]taj|r[oó]b|powiedz|napisz|przeprosi|1\.|po pierwsze)/i.test(clean))) {
+      if (clean && /rad[eęy]/.test(memHint || '') && (/^no (to|w[lł]a[sś]nie)\b/i.test(clean) || clean.replace(/[^\p{L}]/gu, '').length < 40 || !/(spr[oó]buj|mo[zż]esz|warto|najlepiej|zr[oó]b|porozmawiaj|zacznij|pami[eę]taj|r[oó]b|powiedz|napisz|przeprosi|1\.|po pierwsze)/i.test(clean))) {
         try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(text), () => {}, { hint: memHint + ' Zacznij od słów „Spróbuj tak:”.' }))); if (again && !/^no to\b/i.test(again)) clean = again; } catch (e) { /* zostaw */ }
       }
+      // wiersz / rap / rymowanka bez wersów – druga próba
+      if (clean && /(wiersz|rym|rap|piosenk|limeryk)/.test(lower) && /tekst/.test(memHint || '') && !/\n/.test(clean)) {
+        try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(text), () => {}, { hint: 'Napisz 4–6 krótkich rymowanych wersów, KAŻDY w nowej linii. Bez wstępu i bez komentarza.' }))); if (again && /\n/.test(again)) clean = again; } catch (e) { /* zostaw */ }
+      }
+      // model nazywa użytkownika memem z wcześniejszej wiadomości („No dobra, skibidi!”)
+      if (clean && !(M && M.isMeme(text))) clean = clean.replace(/,?\s*\b(six seven|skibidi|sigma|rizz|gyatt|ohio|sahur)\b(?=\s*[!,.?])/gi, '').replace(/^\s*[!,.]\s*/, '');
       // „umiesz grać w szachy?” – model pyta, co to jest
       if (clean && /umiesz|potrafisz/.test(memHint || '') && /jak si[eę] (on|ona|to) nazywa|co to (jest|za)|powiedz mi wi[eę]cej o tym/i.test(clean)) {
         const what = lower.replace(/^(a )?(czy )?(umiesz|potrafisz|znasz si[eę] na|grasz w|lubisz gra[cć] w)\s*/, '').replace(/[?!.]+$/, '');
@@ -991,7 +1051,38 @@
   }
   // wspólny serwer DziobSi (adres wbudowany w aplikację – użytkownik tylko włącza/wyłącza)
   if (window.DziobLLM) DziobLLM.refreshCredits();
-  $('#creditChip').addEventListener('click', () => { const c = DziobLLM.info().credits; if (c) alert(`⚡ Kredyty DziobSi\n\nZostało: ${fmt(c.left)} z ${fmt(c.limit)}\nNowe kredyty za ${fmtTime(c.reset_in)} (codziennie o północy)\n\nIle kredytów dostajesz, zależy od tego, ile osób korzystało z DziobSi wczoraj – serwer dzieli moc tak, by starczyło dla każdego. Gdy nagle przyjdzie więcej osób, nikt nie traci kredytów – DziobSi tylko odpowiada wolniej.${c.slow ? '\n\n🐢 Teraz jest dużo osób – odpowiedzi mogą przychodzić wolniej.' : ''}\n\nKredyty zużywają odpowiedzi z serwera: tokeny odpowiedzi + 10 za pytanie. Gdy się skończą, odpowiada Mózg AI w telefonie albo tryb podstawowy.`); });
+  $('#creditChip').addEventListener('click', () => creditsDialog());
+  // okno kredytów + nagroda za reklamy (10 reklam po 30 s = +10 000 kredytów na dziś)
+  function creditsDialog() {
+    const c = DziobLLM.info().credits; if (!c) return;
+    let dlg = document.getElementById('creditsDialog');
+    if (!dlg) { dlg = document.createElement('div'); dlg.id = 'creditsDialog'; dlg.className = 'modal'; dlg.innerHTML = '<div class="modal-card glass"><h3 class="serif">⚡ Kredyty DziobSi</h3><p class="muted cr-info"></p><button class="btn primary cr-ad" type="button"></button><p class="muted cr-ad-info" style="font-size:13px"></p><button class="btn cr-close" type="button">Zamknij</button></div>'; document.body.appendChild(dlg); dlg.addEventListener('click', e => { if (e.target === dlg) dlg.hidden = true; }); dlg.querySelector('.cr-close').onclick = () => { dlg.hidden = true; }; }
+    const render = () => {
+      const k = DziobLLM.info().credits || c, a = k.ads;
+      dlg.querySelector('.cr-info').innerHTML = `Zostało: <b>${fmt(k.left)}</b> z ${fmt(k.limit)}${k.bonus ? ` (w tym +${fmt(k.bonus)} za reklamy)` : ''}<br>Nowe kredyty za ${fmtTime(k.reset_in)} (codziennie o północy).${k.slow ? '<br>🐢 Teraz jest dużo osób – odpowiedzi mogą przychodzić wolniej.' : ''}<br><br>Kredyty zużywają odpowiedzi z serwera: tokeny odpowiedzi + 10 za pytanie.`;
+      const btn = dlg.querySelector('.cr-ad'), inf = dlg.querySelector('.cr-ad-info');
+      if (!a || !(window.DziobAds && DziobAds.available())) { btn.hidden = true; inf.textContent = ''; return; }
+      btn.hidden = false;
+      if (a.rewards_left <= 0) { btn.disabled = true; btn.textContent = '🎬 Limit nagród na dziś wykorzystany'; inf.textContent = 'Wróć jutro po kolejne kredyty za reklamy.'; return; }
+      btn.disabled = false;
+      btn.textContent = `🎬 Obejrzyj reklamę (${a.seconds} s) · ${a.watched}/${a.need}`;
+      inf.textContent = `Obejrzyj ${a.need} reklam po ${a.seconds} s, a dostaniesz +${fmt(a.reward)} kredytów na dziś. Nagrody dziś: jeszcze ${a.rewards_left}.`;
+    };
+    dlg.querySelector('.cr-ad').onclick = async () => {
+      const btn = dlg.querySelector('.cr-ad'); btn.disabled = true;
+      try {
+        const st = await DziobLLM.adStart();
+        dlg.hidden = true;
+        await DziobAds.play(st.seconds || 30);
+        const before = (DziobLLM.info().credits || {}).bonus || 0;
+        const k = await DziobLLM.adDone(st.token);
+        dlg.hidden = false; render();
+        if ((k.bonus || 0) > before) alert(`🎉 Brawo! +${fmt(k.bonus - before)} kredytów na dziś!`);
+      } catch (e) { dlg.hidden = false; render(); alert('Nie udało się zaliczyć reklamy: ' + (e.message || e)); }
+    };
+    render(); dlg.hidden = false;
+    DziobLLM.refreshCredits().then(render);
+  }
   $('#aiBannerBtn').addEventListener('click', () => window.DziobLLM && DziobLLM.load());
   $('#aiBannerClose').addEventListener('click', () => {
     try { sessionStorage.setItem('dziobsi:banner', '0'); } catch (e) { /* brak */ }

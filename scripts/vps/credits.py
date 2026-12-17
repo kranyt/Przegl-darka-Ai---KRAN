@@ -16,7 +16,7 @@ każdy dostaje swój dzienny przydział, a DziobSi po prostu odpowiada wolniej (
 Ustawienia (zmienne środowiskowe usługi): CREDITS_LIMIT (0 = automatycznie; liczba = stały przydział),
 CREDITS_TARGET (0.75), CREDITS_STEP (3), CREDITS_START_USERS (30, pierwszy dzień), CREDITS_MIN (500), SLOTS.
 Tylko biblioteka standardowa Pythona."""
-import json, math, os, re, sqlite3, threading, time, urllib.request, urllib.error
+import json, math, os, re, secrets, sqlite3, threading, time, urllib.request, urllib.error
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 FIXED = int(os.environ.get('CREDITS_LIMIT', '0'))
@@ -26,6 +26,11 @@ START_USERS = int(os.environ.get('CREDITS_START_USERS', '30'))
 MIN_LIMIT = int(os.environ.get('CREDITS_MIN', '500'))
 SLOTS = max(1, int(os.environ.get('SLOTS', '2')))
 PER_QUESTION = 10
+# nagroda za reklamy: 10 obejrzanych reklam (każda min. 30 s) = +10 000 kredytów na dziś; maks. kilka nagród dziennie
+AD_SECONDS = int(os.environ.get('AD_SECONDS', '30'))
+AD_PER_REWARD = int(os.environ.get('AD_PER_REWARD', '10'))
+AD_REWARD = int(os.environ.get('AD_REWARD', '10000'))
+AD_MAX_REWARDS = int(os.environ.get('AD_MAX_REWARDS', '3'))
 UPSTREAM = os.environ.get('UPSTREAM', 'http://127.0.0.1:8080')
 DB = os.environ.get('CREDITS_DB', '/var/lib/dziobsi/credits.db')
 PORT = int(os.environ.get('PORT', '8090'))
@@ -36,6 +41,8 @@ db.executescript('''
 CREATE TABLE IF NOT EXISTS usage (device TEXT, day TEXT, used INTEGER, PRIMARY KEY (device, day));
 CREATE TABLE IF NOT EXISTS days (day TEXT PRIMARY KEY, per_user INTEGER, budget INTEGER, capacity INTEGER, boost REAL, users_basis INTEGER);
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v REAL);
+CREATE TABLE IF NOT EXISTS ads (device TEXT, day TEXT, watched INTEGER, bonus INTEGER, PRIMARY KEY (device, day));
+CREATE TABLE IF NOT EXISTS ad_tokens (token TEXT PRIMARY KEY, device TEXT, started REAL);
 ''')
 db.commit()
 DEVICE_RE = re.compile(r'^[A-Za-z0-9_-]{8,64}$')
@@ -94,7 +101,13 @@ def info(device):
         row = db.execute('SELECT used FROM usage WHERE device=? AND day=?', (device, day)).fetchone()
         used = row[0] if row else 0
         total = db.execute('SELECT COALESCE(SUM(used),0) FROM usage WHERE day=?', (day,)).fetchone()[0]
-    return {'limit': p['per_user'], 'left': max(0, p['per_user'] - used), 'used': used,
+        a = db.execute('SELECT watched, bonus FROM ads WHERE device=? AND day=?', (device, day)).fetchone()
+    watched, bonus = (a or (0, 0))
+    rewards = bonus // AD_REWARD if AD_REWARD else 0
+    limit = p['per_user'] + bonus
+    return {'limit': limit, 'left': max(0, limit - used), 'used': used, 'bonus': bonus,
+            'ads': {'watched': watched % AD_PER_REWARD, 'need': AD_PER_REWARD, 'seconds': AD_SECONDS, 'reward': AD_REWARD,
+                    'rewards_left': max(0, AD_MAX_REWARDS - rewards)},
             'reset_in': seconds_to_midnight(), 'daily': True, 'people_basis': p['users_basis'],
             'slow': bool(total >= p['budget'] and not FIXED)}
 
@@ -104,6 +117,40 @@ def charge(device, cost):
         db.execute('INSERT INTO usage (device, day, used) VALUES (?,?,?) ON CONFLICT(device, day) DO UPDATE SET used=used+?',
                    (device, today(), cost, cost))
         db.commit()
+
+
+def ad_start(device):
+    with lock:
+        now = time.time()
+        db.execute('DELETE FROM ad_tokens WHERE started<?', (now - 3600,))
+        if db.execute('SELECT COUNT(*) FROM ad_tokens WHERE device=?', (device,)).fetchone()[0] >= 5:
+            db.execute('DELETE FROM ad_tokens WHERE device=?', (device,))
+        tok = secrets.token_hex(16)
+        db.execute('INSERT INTO ad_tokens VALUES (?,?,?)', (tok, device, now))
+        db.commit()
+    return tok
+
+
+def ad_done(device, tok):
+    """reklama zaliczona tylko, gdy od startu minęło co najmniej AD_SECONDS (serwer sam mierzy czas)"""
+    with lock:
+        day, now = today(), time.time()
+        row = db.execute('SELECT device, started FROM ad_tokens WHERE token=?', (tok,)).fetchone()
+        if not row or row[0] != device:
+            return 'zła reklama'
+        if now - row[1] < AD_SECONDS - 1:
+            return 'reklama trwała za krótko'
+        db.execute('DELETE FROM ad_tokens WHERE token=?', (tok,))
+        a = db.execute('SELECT watched, bonus FROM ads WHERE device=? AND day=?', (device, day)).fetchone()
+        watched, bonus = (a or (0, 0))
+        if AD_REWARD and bonus // AD_REWARD >= AD_MAX_REWARDS:
+            return 'limit nagród na dziś'
+        watched += 1
+        if watched % AD_PER_REWARD == 0:
+            bonus += AD_REWARD
+        db.execute('INSERT OR REPLACE INTO ads VALUES (?,?,?,?)', (device, day, watched, bonus))
+        db.commit()
+    return None
 
 
 def learn_speed(out):
@@ -121,6 +168,7 @@ def cleanup():
         old = today(time.time() - 40 * 86400)
         db.execute('DELETE FROM usage WHERE day<?', (old,))
         db.execute('DELETE FROM days WHERE day<?', (old,))
+        db.execute('DELETE FROM ads WHERE day<?', (old,))
         db.commit()
 
 
@@ -159,6 +207,21 @@ class H(BaseHTTPRequestHandler):
             return json.loads(r.read())
 
     def do_POST(self):
+        if self.path in ('/credits/ad/start', '/credits/ad/done'):
+            d = self.device()
+            if not d:
+                return self.send(400, {'error': 'brak identyfikatora telefonu'})
+            if self.path.endswith('/start'):
+                if info(d)['ads']['rewards_left'] <= 0:
+                    return self.send(429, {'error': 'limit nagród na dziś', 'dziobsi': info(d)})
+                return self.send(200, {'token': ad_start(d), 'seconds': AD_SECONDS})
+            n = int(self.headers.get('Content-Length') or 0)
+            try:
+                tok = str(json.loads(self.rfile.read(min(n, 1024)) or b'{}').get('token') or '')
+            except Exception:
+                return self.send(400, {'error': 'zły format'})
+            err = ad_done(d, tok)
+            return self.send(400 if err else 200, {'error': err, 'dziobsi': info(d)} if err else {'ok': True, 'dziobsi': info(d)})
         if self.path != '/v1/chat/completions':
             return self.send(404, {'error': 'nie ma'})
         d = self.device()

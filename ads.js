@@ -81,9 +81,9 @@
   const KEY = 'dziobsi-ad-count', KEY_LIVE = 'dziobsi-ad-live';
   let showing = false;
   const queue = [];
-  function fullscreen(times) {
-    if (!code) return;
-    if (showing) { queue.push(times); return; }
+  function fullscreen(times, done) {
+    if (!code) { if (done) done(); return; }
+    if (showing) { queue.push([times, done]); return; }
     showing = true;
     const ov = document.createElement('div'); ov.className = 'ad-full';
     const top = document.createElement('div'); top.className = 'ad-full-top';
@@ -91,10 +91,10 @@
     ov.append(top, slot); document.body.appendChild(ov);
     const scale = () => Math.max(1, Math.min((innerWidth - 32) / AW, (innerHeight - 120) / AH, 3));
     const show = i => {
-      if (i >= times.length) { ov.remove(); showing = false; if (queue.length) fullscreen(queue.shift()); return; }
+      if (i >= times.length) { ov.remove(); showing = false; if (done) done(); if (queue.length) fullscreen(...queue.shift()); return; }
       slot.replaceChildren(frame(scale()));
       let left = times[i];
-      const upd = () => { top.textContent = `Reklama ${i + 1}/${times.length} · ${left} s`; };
+      const upd = () => { top.textContent = times.length > 1 ? `Reklama ${i + 1}/${times.length} · ${left} s` : `Reklama · ${left} s`; };
       upd();
       const iv = setInterval(() => { left--; if (left > 0) upd(); else { clearInterval(iv); show(i + 1); } }, 1000);
     };
@@ -119,6 +119,9 @@
       if (times) setTimeout(() => fullscreen(times), 400);
     },
     onDict() { if (code) fullscreen([10, 10]); },
+    available: () => !!code,
+    // reklama z nagrodą: pokazuje się przez `secs` sekund, potem resolve
+    play: secs => new Promise(res => fullscreen([secs], res)),
   };
 
   if (native) { if (C.admobBanner) admob(); else adsterra(); }

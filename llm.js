@@ -146,6 +146,9 @@ function tidy(text, sources, userText) {
       /w tym roku (mamy|jest|b[eę]dzie) rok/i,
       /to (bardzo )?mi[lł]a rzecz (powiedzie[cć]|do powiedzenia)/i,
       /^\s*to (s[aą] )?pewn\p{L}* fakt\p{L}*[.!]?\s*$/iu,
+      /aktualizacj\p{L}* (bazy|danych|systemu)/iu,
+      /jestem bardzo zadowolony z [zż]ycia/i,
+      /^\s*\((dowcip|[zż]art|kawa[lł])[^)]*\)\s*$/i,
     ];
     if (!/prac/.test(u)) drop.push(/\b(w|z) pracy\b/i, /jak (ci )?(tam )?w pracy/i);
     if (!/dzieci|dziecko|syn|c[oó]rk/.test(u)) drop.push(/(i )?jak (tam )?dzieci|twoje dzieci|twoich dzieci/i);
@@ -156,6 +159,12 @@ function tidy(text, sources, userText) {
     if (kept.length && kept.join(' ').replace(/[^\p{L}]/gu, '').length >= 6) text = kept.join(' ');
     if (!/dzi[eę]k/.test(u)) text = text.replace(/^dzi[eę]kuj[eę] bardzo!\s*/i, '');
     text = text.replace(/^(dobrze ci idzie|[sś]wietnie ci idzie|brawo)!\s*/i, '');
+    text = text.replace(/\s*\((dowcip|[zż]art|kawa[lł])[^)]{0,40}\)/gi, '');
+    text = text.replace(/^niestety,?\s+nie pami[eę]tam dok[lł]adnie,?\s+ale\s+(mog[eę] ci powiedzie[cć],?\s+(?:[zż]e\s+)?)?/i, '');
+    text = text.replace(/^a+\.\.\.\s*(no to (pytanie o [^.!?]*[.!?]\s*)?)?/i, '');
+    text = text.replace(/Karol\p{L}*\s+Krank\p{L}*/gu, 'Karola (KRAN)');
+    text = text.replace(/(^|[:\n]\s*)(\d+\.\s*)+(?=\d+\.\s)/g, '$1');
+    text = text.replace(/^\p{Ll}/u, c => c.toUpperCase());
     // wzory z encyklopedii, które po wycięciu znaczników wyglądają jak bełkot („postaci ab”, „(a0 nie jest określone)”)
     text = text.replace(/\s+postaci [a-z]{1,3}(?=[,.\s])/g, '').replace(/\s*\([^()]*\b[a-z]\d\b[^()]*\)/g, '');
     text = text.replace(/(\s|^)(\d)\s+(?=\p{Lu})/gu, (m, a, d) => /\d\)/.test(text) ? `${a}${d}) ` : m);
@@ -166,6 +175,7 @@ function tidy(text, sources, userText) {
   if (!LONG_OK.test(userText) && text.length > 320) {
     let out = ''; for (const s of sentences(text)) { if (out && out.length + s.length > 300) break; out += s; }
     text = out.trim() || text;
+    if (!/[.!?…)"”]\s*$/.test(text)) text += '…';
   }
   // urwane ostatnie zdanie (skończyły się tokeny: „…np. "I'm very grate"”) – zostaje to, co pełne
   if (!/[.!?…)"”'*`\p{Extended_Pictographic}:]\s*$/u.test(text) && !/\n\s*(\d+\.|[-•*])/.test(text)) {
@@ -330,6 +340,22 @@ const api = {
     if (!serverSet()) return null;
     try { const r = await fetch(server.url.replace(/\/+$/, '') + '/credits', { headers: { 'X-DziobSi-Device': deviceId } }); if (r.ok) setCredits(await r.json()); } catch (e) { /* bez sieci */ }
     return credits;
+  },
+  // nagroda za reklamy: start (serwer zapisuje czas) → po obejrzeniu done (serwer sprawdza, czy minęło 30 s)
+  async adStart() {
+    if (!serverSet()) throw new Error('brak serwera');
+    const r = await fetch(server.url.replace(/\/+$/, '') + '/credits/ad/start', { method: 'POST', headers: { 'X-DziobSi-Device': deviceId } });
+    const j = await r.json().catch(() => ({}));
+    if (j.dziobsi) setCredits(j.dziobsi);
+    if (!r.ok) throw new Error(j.error || (r.status === 404 ? 'serwer jeszcze nie ma tej funkcji' : 'błąd ' + r.status));
+    return j;
+  },
+  async adDone(token) {
+    const r = await fetch(server.url.replace(/\/+$/, '') + '/credits/ad/done', { method: 'POST', headers: { 'X-DziobSi-Device': deviceId, 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
+    const j = await r.json().catch(() => ({}));
+    if (j.dziobsi) setCredits(j.dziobsi);
+    if (!r.ok) throw new Error(j.error || 'błąd ' + r.status);
+    return j.dziobsi;
   },
   serverEnable() { serverDownAt = 0; emit(); }, // serwer zawsze włączony
   serverSave(url, key) {

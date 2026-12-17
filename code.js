@@ -118,6 +118,13 @@ ${js}
     make(text) {
       const t = text.toLowerCase();
       const lang = /python|pythonie|\bpy\b/.test(t) ? 'python' : (/javascript|\bjs\b/.test(t) && !/stron|html/.test(t) ? 'javascript' : null);
+      const cnt = /(?:licz\p{L}*|wypisz\p{L}*|wy[sś]wietl\p{L}*|policz\p{L}*)\s+(?:liczby\s+)?(?:od\s+(\d+)\s+)?do\s+(\d+)/u.exec(t);
+      if (lang && cnt) {
+        const a = +(cnt[1] || 1), z = Math.min(+cnt[2], 100000);
+        return lang === 'python'
+          ? { lang, title: `Liczenie od ${a} do ${z}`, code: `for i in range(${a}, ${z + 1}):\n    print(i)` }
+          : { lang, title: `Liczenie od ${a} do ${z}`, code: `for (let i = ${a}; i <= ${z}; i++) {\n  console.log(i);\n}` };
+      }
       if (lang) {
         const s = SNIPPETS[lang].find(x => x.keys.test(t));
         return { lang, title: s.title, code: s.code };

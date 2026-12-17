@@ -181,6 +181,21 @@ server {
         proxy_pass http://127.0.0.1:8090;
     }
 
+    # nagroda za reklamy (start / koniec obejrzanej reklamy – czas mierzy serwer)
+    location ~ ^/credits/ad/(start|done)\$ {
+        if (\$request_method = OPTIONS) {
+            add_header Access-Control-Allow-Origin * always;
+            add_header Access-Control-Allow-Methods "POST, OPTIONS" always;
+            add_header Access-Control-Allow-Headers "Content-Type, X-DziobSi-Device" always;
+            add_header Access-Control-Max-Age 86400 always;
+            return 204;
+        }
+        limit_req zone=dziobsi_req burst=10 nodelay;
+        limit_req_status 429;
+        add_header Access-Control-Allow-Origin * always;
+        proxy_pass http://127.0.0.1:8090;
+    }
+
     location = /v1/chat/completions {
         if (\$request_method = OPTIONS) {
             add_header Access-Control-Allow-Origin * always;

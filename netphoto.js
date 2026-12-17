@@ -110,7 +110,7 @@
     cat: 'cat|cats|kitten|kitty|tabby', dog: 'dog|dogs|puppy|malamute|shepherd|retriever|terrier|chihuahua|husky|labrador|poodle|bulldog|spaniel|dachshund|beagle|collie',
     bird: 'bird|sparrow|robin|parrot|owl|tit|finch|pigeon|eagle|swallow|blackbird', person: 'person|man|woman|boy|girl|child|people',
     house: 'house|cottage|home|villa|cabin|hut', tree: 'tree|trees|oak|pine|spruce|birch|maple|fir', flower: 'flower|rose|tulip|sunflower|daisy|lily|orchid|poppy', car: 'car|automobile|sedan|hatchback|coupe|cabriolet', boat: 'boat|sailboat|ship|yacht|canoe|kayak',
-    snowman: 'snowman', flower: 'flower|rose|tulip|sunflower|daisy|lily|orchid', castle: 'castle|fortress|palace', rocket: 'rocket|spacecraft',
+    snowman: 'snowman', castle: 'castle|fortress|palace', rocket: 'rocket|spacecraft',
     planet: 'planet|saturn|jupiter|mars|earth', fish: 'fish|goldfish|carp|trout|salmon', heart: 'heart', butterfly: 'butterfly', balloon: 'balloon',
   };
   const BADTITLE = /decal|anime|manga|template|hot dog|gingerbread|candy|escudo|agency|border|\bbend\b|collage|cartoon|logo|seal|emblem|icon|flag|coat of arms|plant|ficus|indoor|interior|\broom\b|martin|mouse|\btree\b|\bsign\b|\bmap\b|diagram|symbol|cartoon|clip ?art|vector|drawing|font|text|banner|badge|wordmark|poster|album|cover/i;
