@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.30.0';
+  const APP_VERSION = '3.31.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -160,8 +160,8 @@
     [/(kiedy|w kt[oó]rym roku) (by[lł] )?chrzest polski/, 'chrzest Polski był w 966 roku.'],
     [/(jaka|kt[oó]ra) (jest )?najwi[eę]ksz\p{L}* planet/u, 'największa planeta Układu Słonecznego to Jowisz.'],
     [/(jaka|kt[oó]ra) (jest )?najmniejsz\p{L}* planet/u, 'najmniejsza planeta Układu Słonecznego to Merkury.'],
-    [/(jaka|kt[oó]ra) (jest )?najd[lł]u[zż]sz\p{L}* rzek\p{L}* (w )?polsk/u, 'najdłuższa rzeka w Polsce to Wisła (ok. 1047 km).'],
-    [/(jaki|kt[oó]ry) (jest )?najwy[zż]sz\p{L}* szczyt\p{L}* (w )?polsk/u, 'najwyższy szczyt Polski to Rysy (2499 m n.p.m.).'],
+    [/(jaka|kt[oó]ra) (jest )?najd[lł]u[zż]sz\p{L}* rzek\p{L}* (w )?pols[kc]/u, 'najdłuższa rzeka w Polsce to Wisła (ok. 1047 km).'],
+    [/(jaki|kt[oó]ry) (jest )?najwy[zż]sz\p{L}* szczyt\p{L}* (w )?pols[kc]/u, 'najwyższy szczyt Polski to Rysy (2499 m n.p.m.).'],
     [/(jaki|kt[oó]ry) (jest )?najwy[zż]sz\p{L}* (szczyt|g[oó]r)\p{L}* (na )?(świecie|swiecie|ziemi)/u, 'najwyższy szczyt świata to Mount Everest (8849 m n.p.m.).'],
     [/(jaki|kt[oó]ry) (jest )?najwi[eę]ksz\p{L}* ocean/u, 'największy ocean to Ocean Spokojny (Pacyfik).'],
     [/(jakie|kt[oó]re) (jest )?najszybsz\p{L}* zwierz/u, 'najszybsze zwierzę lądowe to gepard (do ok. 110 km/h); najszybszy ptak to sokół wędrowny w locie nurkowym (ponad 300 km/h).'],
@@ -185,6 +185,7 @@
     [/gdzie (le[zż]y|jest) gda[nń]sk/, 'Gdańsk leży na północy Polski, nad Zatoką Gdańską (Morze Bałtyckie), u ujścia Wisły.'],
     [/gdzie (le[zż]y|jest) krak[oó]w/, 'Kraków leży na południu Polski, nad Wisłą, w województwie małopolskim.'],
     [/gdzie (le[zż]y|jest) warszaw/, 'Warszawa leży w środkowo-wschodniej Polsce, nad Wisłą; to stolica Polski.'],
+    [/dlaczego li[sś]cie (zmieniaj[aą] kolor|[zż][oó][lł]kn[aą]|robi[aą] si[eę] (żó[lł]te|zó[lł]te|czerwone|kolorowe))|czemu li[sś]cie/u, 'jesienią dni są krótsze i chłodniejsze, więc drzewa przestają robić zielony chlorofil; gdy znika, widać żółte i pomarańczowe barwniki, które były w liściach cały czas, a czerwone powstają z cukrów.'],
     [/temperatur\p{L}* wrzenia wody|w jakiej temperaturze (wrze|gotuje si[eę]) woda/u, 'woda wrze w 100°C (przy normalnym ciśnieniu).'],
     [/w jakiej temperaturze (zamarza|zamarznie) woda|temperatur\p{L}* zamarzania wody/u, 'woda zamarza w 0°C.'],
   ];
@@ -202,6 +203,57 @@
     [/ry[zż]/, 'Ryż 🍚\n1. Wypłucz szklankę ryżu na sitku.\n2. Wsyp do garnka z 2 szklankami osolonej wody.\n3. Gotuj pod przykryciem na małym ogniu 15–18 min, aż wchłonie wodę.\n4. Zdejmij z ognia i odstaw na 5 min.'],
     [/frytk/, 'Frytki 🍟\nSkładniki: 4 ziemniaki, 2 łyżki oleju, sól.\n1. Obierz ziemniaki i pokrój w słupki.\n2. Wymieszaj z olejem i solą.\n3. Piecz w piekarniku w 220°C ok. 30 min, przewracając w połowie (albo w frytkownicy beztłuszczowej ok. 20 min).'],
     [/jajk\p{L}* na (twardo|mi[eę]kko)|ugotowa[cć] jajk/u, 'Jajka na twardo / na miękko 🥚\n1. Włóż jajka do garnka z wodą i zagotuj.\n2. Od zagotowania gotuj: na miękko 4 min, na twardo 9–10 min.\n3. Przełóż do zimnej wody, żeby łatwo się obierały.'],
+  ];
+
+  /* ---------- sprawdzone porady na częste pytania ---------- */
+  const ADVICE = [
+    [/jak (szybko |[lł]atwo |najlepiej )?(zasn[aą][cć]|usn[aą][cć])|nie mog[eę] (za)?sn[aą][cć]|nie mog[eę] spa[cć]/, 'Spróbuj tak 😴\n1. Odłóż telefon pół godziny przed snem (niebieskie światło przeszkadza zasnąć).\n2. Przewietrz pokój – w chłodniejszym śpi się lepiej.\n3. Kładź się codziennie o podobnej porze.\n4. Oddychaj powoli: wdech na 4, wstrzymaj na 4, wydech na 6 – kilka razy.'],
+    [/jak przeprosi[cć]/, 'Spróbuj tak 💛\n1. Wybierz spokojny moment i powiedz wprost: „Przepraszam, nie powinienem był…”.\n2. Nie tłumacz się – powiedz, że rozumiesz, co poczuła druga osoba.\n3. Zaproponuj, jak to naprawisz (np. pomożesz, posprzątasz).\n4. Pokaż to też w działaniu – drobny gest (pomoc, rysunek, herbata) bardzo pomaga.'],
+    [/jak zagada[cć] do (dziewczyn|ch[lł]opak|kogo[sś])|jak (zacz[aą][cć]|rozpocz[aą][cć]) rozmow/, 'Spróbuj tak 😊\n1. Zacznij od czegoś wspólnego: lekcji, gry, muzyki („Też grasz w…?”).\n2. Zadawaj pytania otwarte – takie, na które nie da się odpowiedzieć tylko „tak/nie”.\n3. Słuchaj i nawiązuj do tego, co mówi.\n4. Bądź sobą i się uśmiechaj – nie musisz od razu wymyślać czegoś wielkiego.'],
+    [/jak (zdoby[cć]|znale[zź][cć]|mie[cć]) (przyjaci|koleg|znajom)|nikt mnie nie lubi|nie mam (przyjaci|koleg|znajom)/, 'Rozumiem, to trudne 💛 Spróbuj tak:\n1. Dołącz do czegoś, co lubisz: kółka, drużyny, klubu, gry online z kolegami z klasy.\n2. Zagaduj o wspólne rzeczy i pytaj innych o ich zdanie.\n3. Bądź miły i pomocny – ludzie to pamiętają.\n4. Daj sobie czas – przyjaźnie rosną powoli. A ze mną możesz pogadać zawsze! 🐦'],
+    [/jak (si[eę] )?(skupi[cć]|skoncentrowa[cć])/, 'Spróbuj tak 🎯\n1. Telefon odłóż poza zasięg ręki albo wycisz.\n2. Ucz się w krótkich blokach: 25 minut nauki, 5 minut przerwy.\n3. Zapisz, co dokładnie masz zrobić, i odhaczaj po kolei.\n4. Pij wodę i wysypiaj się – zmęczony mózg gorzej się skupia.'],
+    [/jak (si[eę] )?nie stresowa[cć]|jak (si[eę] )?uspokoi[cć]|boj[eę] si[eę] (sprawdzian|kartk[oó]wk|testu|egzamin|odpowiedzi|matur)/, 'Rozumiem, stres jest normalny 💛 Spróbuj tak:\n1. Powtórz materiał w małych kawałkach, a nie wszystko na raz.\n2. Zrób kilka spokojnych oddechów: wdech nosem na 4, wydech ustami na 6.\n3. Wyśpij się przed sprawdzianem – to daje więcej niż nocne kucie.\n4. Pamiętaj: jedna ocena to nie koniec świata, zawsze można poprawić. Dasz radę! 💪'],
+    [/jak (si[eę] )?(nauczy[cć]|zapami[eę]ta[cć]) tabliczk/, 'Spróbuj tak ✖️\n1. Ucz się po jednym rzędzie dziennie (np. dziś ×6).\n2. Szukaj sztuczek: ×9 – palce, ×5 – kończy się na 0 lub 5, ×2 – dodaj liczbę do siebie.\n3. Rób szybkie quizy z kimś albo w aplikacji, 5 minut dziennie.\n4. Powtarzaj te, które sprawiają kłopot, aż wejdą w krew.'],
+    [/jak (by[cć] lepszym|lepiej si[eę] uczy[cć]|si[eę] uczy[cć]|si[eę] nauczy[cć] do|si[eę] przygotowa[cć] do) (w szkole|sprawdzian|kartk[oó]wk|testu|egzamin)?/, 'Spróbuj tak 📚\n1. Rób notatki własnymi słowami i rysuj schematy.\n2. Ucz się po trochu każdego dnia, a nie wszystko w ostatniej chwili.\n3. Sprawdzaj się: zakryj notatki i powiedz z pamięci, co pamiętasz.\n4. Pytaj nauczyciela albo mnie, gdy czegoś nie rozumiesz! 🐦'],
+    [/jak dba[cć] o chomik/, 'Chomik 🐹\n1. Duża klatka (min. 100×50 cm) z grubą warstwą ściółki – chomiki lubią kopać.\n2. Kołowrotek o pełnej powierzchni i domek do spania.\n3. Karma dla chomików + trochę warzyw; zawsze świeża woda.\n4. Nie budź go w dzień – chomik jest aktywny wieczorem i w nocy.'],
+    [/jak nauczy[cć] psa (siada[cć]|siad)/, 'Spróbuj tak 🐶\n1. Trzymaj smaczka nad nosem psa i powoli przesuwaj go do tyłu nad głowę.\n2. Gdy pies usiądzie, od razu powiedz „siad” i daj smaczka.\n3. Powtarzaj 5–10 razy dziennie, krótko.\n4. Z czasem dawaj smaczka rzadziej, a chwal słownie.'],
+    [/jak przesta[cć] si[eę] nudzi[cć]|co (mam )?robi[cć],? (jak|gdy) si[eę] nudz[eę]/, 'Kilka pomysłów 🎲\n1. Narysuj coś w zakładce „Obraz” albo zrób własną grę w zakładce „Code”.\n2. Wyjdź na spacer, rower albo pograj w piłkę.\n3. Naucz się czegoś nowego – sztuczki z kartami, kilku słów po angielsku.\n4. Zapytaj mnie o ciekawostkę albo zagadkę! 🐦'],
+  ];
+  // polecenia: prawdziwe, sprawdzone tytuły (model lubi wymyślać nieistniejące)
+  const RECS = {
+    film: ['„Spider-Man: Uniwersum” – świetna animacja i humor', '„Jak wytresować smoka” – przygoda i przyjaźń ze smokiem', '„Coco” – piękna, kolorowa opowieść o rodzinie i muzyce', '„Harry Potter i Kamień Filozoficzny” – magia i przygoda', '„W głowie się nie mieści” – śmieszny i mądry film o emocjach', '„Minecraft: Film” – szalona komedia w świecie z klocków'],
+    serial: ['„Stranger Things” – tajemnice i przyjaźń (dla starszych nastolatków)', '„Avatar: Legenda Aanga” – jeden z najlepszych seriali animowanych', '„Wednesday” – mroczny humor i zagadki', '„Gravity Falls” – śmieszne zagadki w małym miasteczku'],
+    anime: ['„Pokémon” – klasyk o przygodach i stworkach', '„Haikyu!!” – wciągające anime o siatkówce', '„Moja Akademia Bohaterów” – szkoła dla superbohaterów', '„Spy x Family” – śmieszna rodzina szpiegów'],
+    książka: ['„Harry Potter” J.K. Rowling – magia i przygoda', '„Percy Jackson i bogowie olimpijscy” – mitologia na wesoło', '„Dziennik cwaniaczka” – śmieszne przygody Grega', '„Opowieści z Narnii” – klasyczne fantasy', '„Mikołajek” – krótkie, zabawne historie'],
+    'gra na telefon': ['„Minecraft” – budowanie i przetrwanie', '„Brawl Stars” – szybkie mecze 3 na 3', '„Subway Surfers” – klasyczny bieg bez końca', '„Monument Valley” – piękne łamigłówki', '„Clash Royale” – strategia z kartami'],
+    'gra na pc': ['„Minecraft” – budowanie bez granic', '„Terraria” – przygoda i kopanie w 2D', '„Stardew Valley” – spokojna farma i przyjaźnie', '„Rocket League” – piłka nożna samochodami', '„Portal 2” – genialne zagadki'],
+    gra: ['„Minecraft” – budowanie i przygoda', '„Brawl Stars” – szybkie mecze na telefon', '„Stardew Valley” – spokojna farma', '„Rocket League” – piłka nożna samochodami', '„Terraria” – przygoda w 2D'],
+    muzyka: ['Dawid Podsiadło – polski pop z dobrymi tekstami', 'Imagine Dragons – energiczny rock', 'sanah – lekki, polski pop', 'Ed Sheeran – wpadające w ucho piosenki', 'Daft Punk – elektronika do tańca'],
+  };
+  function recommend(t) {
+    if (!/(polec|polecisz|poleci[lł]by[sś]|zaproponuj|co (mam |warto )?(obejrze[cć]|przeczyta[cć]|pos[lł]ucha[cć])|w co (mam |warto )?zagra[cć])/.test(t)) return null;
+    const k = /anime/.test(t) ? 'anime' : /seria[lł]/.test(t) ? 'serial' : /film|obejrze/.test(t) ? 'film' : /ksi[aą][zż]k|przeczyta/.test(t) ? 'książka' : /muzyk|piosenk|pos[lł]ucha/.test(t) ? 'muzyka' : /(gr[eęy]|gier|zagra)/.test(t) ? (/telefon|kom[oó]rk|androi|iphone/.test(t) ? 'gra na telefon' : /\bpc\b|komputer|laptop/.test(t) ? 'gra na pc' : 'gra') : null;
+    if (!k) return null;
+    const list = [...RECS[k]].sort(() => Math.random() - 0.5).slice(0, 3);
+    return `Polecam 👇\n• ${list.join('\n• ')}\n\nDaj znać, co lubisz, to dobiorę coś jeszcze lepiej! 🐦`;
+  }
+  // kilka stałych faktów o DziobSi (żeby nie zmyślał)
+  const PERSONA = [
+    [/(tw[oó]j )?ulubion\p{L}* kolor/u, 'Mój ulubiony kolor to niebieski 💙 – jak niebo, po którym latają ptaki 🐦 A Twój?'],
+    [/(twoje )?ulubion\p{L}* (jedzeni|danie|potraw)/u, 'Nie jem, bo jestem AI 😄 Ale gdybym mógł, wybrałbym pizzę 🍕 A Ty co lubisz jeść?'],
+    [/(twoja )?ulubion\p{L}* gr[aęy]/u, 'Gdybym mógł grać, wybrałbym Minecrafta ⛏️ – można zbudować wszystko! A w co Ty grasz?'],
+    [/(tw[oó]j )?ulubion\p{L}* film/u, 'Lubię filmy, w których jest przygoda i humor – np. „Jak wytresować smoka” 🐉 A Twój ulubiony?'],
+    [/(twoja )?ulubion\p{L}* (piosenk|muzyk)/u, 'Lubię muzykę, która daje energię 🎵 A czego Ty słuchasz?'],
+    [/(twoje )?ulubion\p{L}* zwierz|jakie (lubisz )?zwierz\p{L}* lubisz|jakie lubisz zwierz/u, 'Oczywiście ptaki – w końcu mam dziób 🐦 Ale psy i koty też są super! A Ty masz jakieś zwierzę?'],
+    [/^ile (ty )?masz lat|^jaki (jest )?tw[oó]j wiek/, 'Jestem całkiem młody – DziobSi powstał niedawno 🐣 Ale uczę się bardzo szybko!'],
+    [/^gdzie (ty )?mieszkasz|^sk[aą]d jeste[sś]/, 'Mieszkam w Twoim telefonie i na serwerze 😄 – zawsze pod ręką, gdy chcesz pogadać!'],
+    [/^(czy )?masz (rodzin|rodzic|mam[eę]|tat[eę]|brat|siostr)/, 'Nie mam rodziny jak ludzie 🙂 Stworzył mnie Karol (KRAN) – można powiedzieć, że to mój „tata” 🐦'],
+    [/^(czy )?masz uczucia|^(czy )?czujesz co[sś]|^(czy )?masz emocje/, 'Nie czuję jak człowiek – jestem programem 🙂 Ale staram się rozumieć Twoje emocje i odpowiadać z sercem 💛'],
+    [/^(czy )?([sś]nisz|masz sny|[sś]pisz)/, 'Nie śpię i nie śnię – jestem gotowy do rozmowy 24/7 🐦'],
+    [/^co (ty )?umiesz( robi[cć])?|^w czym (mi )?(mo[zż]esz )?pom[oó]c/, 'Umiem sporo 🐦\n• odpowiadać na pytania i tłumaczyć szkolne tematy\n• liczyć, tłumaczyć słówka, dawać porady\n• pisać wiersze, rapy, żarty i opowiadania\n• rysować obrazy (zakładka Obraz) i robić gry (zakładka Code)\n• pamiętać, co mi o sobie powiesz'],
+    [/^(czy )?jeste[sś] m[aą]dr/, 'Staram się! 😄 Wiem sporo, ale czasem się mylę – jak coś jest ważne, sprawdź też w drugim źródle.'],
+    [/^(a )?co (teraz )?(robisz|porabiasz|tam robisz)$/, 'Rozmawiam z Tobą! 🐦 Czekam na Twoje pytania – co robimy?'],
+    [/^(jak (si[eę] )?(masz|czujesz|miewasz)|jak ci (min[aą][lł] dzie[nń]|leci))( dzi[sś]| ziom(ek|ku)?| dziobsi)?$/, 'U mnie świetnie, dzięki! 😊 A jak Ty się masz?'],
   ];
 
   /* ---------- powitania, pożegnania, komplementy, slang ---------- */
@@ -268,7 +320,8 @@
     const you = nm ? ', ' + nm : '';
     // „co to znaczy sigma?”, „co znaczy rizz”, „co to jest skibidi?”
     { const tr = translate(lower.replace(/[?!.…]+$/, '').trim()); if (tr) return tr; }
-    { const ph = PHYS.exec(t); if (ph) { const v = ph[3]; return /[sś]piewa/.test(v) ? 'Nie mam głosu do śpiewania 😄, ale mogę napisać Ci tekst piosenki albo rap – i przeczytać go na głos przyciskiem 🔊!' : /gra[cć] w/.test(v) ? `Nie mam ciała, więc nie zagram 😄, ale znam zasady i chętnie podpowiem, jak grać lepiej – albo pogadam o meczach!` : `Nie mam ciała, więc tego nie zrobię 😄, ale chętnie podpowiem, jak to robić, albo pogadam o tym!`; } }
+    { const pe = !/(^|\s)(m[oó]j|moja|moje|moim|moj[aą])(\s|$)/.test(t) && PERSONA.find(x => x[0].test(t)); if (pe) return pe[1]; }
+    { const ph = PHYS.exec(t); if (ph) { const v = ph[4]; return /[sś]piewa/.test(v) ? 'Nie mam głosu do śpiewania 😄, ale mogę napisać Ci tekst piosenki albo rap – i przeczytać go na głos przyciskiem 🔊!' : /gra[cć] w/.test(v) ? `Nie mam ciała, więc nie zagram 😄, ale znam zasady i chętnie podpowiem, jak grać lepiej – albo pogadam o meczach!` : `Nie mam ciała, więc tego nie zrobię 😄, ale chętnie podpowiem, jak to robić, albo pogadam o tym!`; } }
     if (/^(czy )?(ty )?jeste[sś] (cz[lł]owiekiem|robotem|botem|ai|sztuczn\p{L}* inteligencj\p{L}*|prawdziw\p{L}*|[zż]yw\p{L}*)$/u.test(t)) return 'Nie jestem człowiekiem 🙂 Jestem DziobSi – sztuczna inteligencja w tej aplikacji, stworzona przez Karola (KRAN). Ale rozmawiam jak kumpel! 🐦';
     if (/^(jak (si[eę] )?nazywasz|jak masz na imi[eę]|kim jeste[sś]|co to za (apka|aplikacja|bot)|jak ci na imi[eę])$/.test(t)) return 'Jestem DziobSi 🐦 (Dziob Inteligence) – Twój asystent AI. Pytaj, o co chcesz!';
     const sl = /^(?:a )?co (?:to )?(?:znaczy|oznacza|jest|to) (?:s[lł]owo )?[„"]?(.+?)[”"]?$/.exec(t);
@@ -352,7 +405,6 @@
       if (!memHint && /(polec|polecisz|poleci[lł]by[sś]|zaproponuj|co obejrze[cć]|w co zagra[cć]|co przeczyta[cć]|jak[aąi]e? (gr[eęy]|film|ksi[aą][zż]k|seri[aęi]|anime|muzyk|piosenk)\p{L}* (polecasz|warto))/u.test(lower) && /(gr[eęy]|gier|film|ksi[aą][zż]k|seri|anime|muzyk|piosenk|obejrze|zagra|przeczyta)/.test(lower)) memHint = 'Użytkownik prosi o polecenie. Poleć od razu 2–3 konkretne, prawdziwe tytuły (dla młodzieży), każdy z jednym zdaniem, dlaczego warto. Nie pytaj, dlaczego pyta, i nie mów, że sam to oglądałeś.';
       if (!memHint && /wymy[sś]l\b.{0,20}(imi|nazw|pseudonim|nick|ksyw)/.test(lower)) memHint = 'Użytkownik prosi o pomysły na imię/nazwę. Podaj od razu 5 propozycji po przecinku, bez dopytywania.';
       if (!memHint && /(mam do[sś][cć]|nudzi mi si|nudz[eę] si|nuda|nudno|nienawidz[eę]|wkurza mnie|denerwuje mnie|wściekł|wsciekl|wkurzaj[aą] mnie|smutno|jestem smutn|źle mi|zle mi|jest mi źle|jest mi zle|boj[eę] si|stresuj|zm[eę]czon|nie chce mi si|beznadziej|do dupy|chujowo|płacz|placz)/.test(lower)) memHint = 'Użytkownik ma zły nastrój (jest zmęczony, znudzony, smutny albo zły). Okaż zrozumienie i zaproponuj coś miłego – nie pisz, że to fajne ani że się cieszysz.';
-      if (!memHint) { const f = FACTS.find(x => x[0].test(lower)); if (f) memHint = 'Odpowiedz krótko, opierając się na tym (nie dodawaj nic o bieżącym roku): ' + f[1]; }
       if (!memHint && /(przet[lł]umacz|t[lł]umaczeni|po angielsku|po niemiecku|po hiszpa[nń]sku|po francusku|po w[lł]osku|po rosyjsku|po ukrai[nń]sku|na (angielski|niemiecki|hiszpa[nń]ski|francuski|w[lł]oski|rosyjski|ukrai[nń]ski|polski))/.test(lower)) memHint = 'Użytkownik prosi o tłumaczenie. Odpowiedz jednym krótkim zdaniem w stylu: „Dziękuję” po angielsku to „Thank you”. Możesz dodać jeden przykład. Nie dziękuj i nie komentuj.';
       if (!memHint && /^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć]|zaparzy[cć])|przepis na|jak si[eę] robi) .*(jajeczn|jajk|jaj|nale[sś]nik|ciast|pizz|zup|makaron|spaghett|kanapk|tost|frytk|placki|omlet|herbat|kaw|kakao|ry[zż]|ziemniak|kotlet|sa[lł]atk|deser|go[fr]+|pierogi|nale)/.test(lower)) memHint = 'Użytkownik prosi o przepis. Podaj krótki przepis: składniki w jednym zdaniu i 3–5 ponumerowanych kroków. Bez żartów i bez dopytywania.';
       if (!memHint && /(jak dba[cć]|jak (szybko |[lł]atwo |najlepiej |dobrze )?(si[eę] )?(nauczy[cć]|uczy[cć]|przygotowa[cć] do|pogodzi[cć]|przeprosi[cć]|poradzi[cć]|pozby[cć]|skupi[cć]|zmotywowa[cć]|zasn[aą][cć]|zaprzyja[zź]ni[cć]|pozna[cć]|zagada[cć]|nie stresowa[cć])|co (mam )?(robi[cć]|zrobi[cć])\b|co powinien(e|n)?m|pom[oó][zż] mi|pomocy|pora[dź][zź]|daj (mi )?rad|potrzebuj[eę] rady|pok[lł][oó]ci[lł](e|a)m si[eę]|k[lł][oó]c[eę] si[eę])/.test(lower) && !/(gr[eęay]|kod|program|stron[eęay]|obraz|rysun)/.test(lower)) memHint = 'Użytkownik prosi o radę. Daj 2–3 konkretne, praktyczne rady (krótko, po kolei), życzliwie. Nie zaczynaj od „No to” i nie zmieniaj tematu.';
@@ -363,7 +415,7 @@
       if (!memHint && /^(a )?co (teraz )?(robisz|porabiasz|tam robisz)/.test(lower)) memHint = 'Użytkownik pyta, co robisz. Jesteś DziobSi w aplikacji: teraz rozmawiasz z nim i chętnie pomożesz. Nie wymyślaj innych zajęć ani pracy.';
       if (!memHint && /^(jak (si[eę] )?(masz|czujesz|leci|tam)|co (u ciebie|s[lł]ycha[cć])|wszystko (ok|dobrze))/.test(lower)) memHint = 'Użytkownik pyta, jak się masz. Odpowiedz, że świetnie, i krótko zapytaj, co u niego.';
       { const nm = /mam na imi[eę] (\p{L}{2,})/u.exec(text); if (!memHint && nm && M.isMeme(text)) memHint = 'Użytkownik żartuje i podaje mem z TikToka (np. „six seven”) zamiast imienia – to NIE jest imię. Zareaguj z humorem i zapytaj o prawdziwe imię.'; if (!memHint && nm) memHint = `Użytkownik się przedstawił: ma na imię ${nm[1][0].toUpperCase() + nm[1].slice(1)}. Przywitaj go po imieniu, napisz, że miło go poznać, i zapytaj, co lubi robić – nie wymyślaj nic o jego szkole ani rodzinie.`; }
-      if (!memHint && /(kupi[lł]e[mś]|dosta[lł]e[mś]|mam now|wygra[lł]e[mś]|zda[lł]e[mś]|uda[lł]o mi si)/.test(lower)) memHint = 'Użytkownik dzieli się dobrą nowiną. Ciesz się razem z nim (np. „Gratulacje!”) i zapytaj o szczegóły.';
+      if (!memHint && /(kupi[lł]e[mś]|dosta[lł]e[mś]|mam now|wygra[lł]e[mś]|zda[lł]e[mś]|uda[lł]o mi si|mam urodziny)/.test(lower) && !/(jedynk|pa[lł][eę]|dw[oó]jk|uwag[eę]|kar[eę]|szlaban|mandat|nie zda|przegra|grypy|katar)/.test(lower)) memHint = 'Użytkownik dzieli się dobrą nowiną. Ciesz się razem z nim (np. „Gratulacje!”) i zapytaj o szczegóły.';
       if (!memHint && CREATOR.test(lower)) memHint = 'Stworzył Cię i założył Karol, znany jako KRAN. Powiedz to.';
       if (!memHint && /(lubisz|kochasz|nienawidzisz|wkurzam|denerwuj[eę]) (mnie|mni)|jeste[sś]my (przyjaci|kumpl|ziomk)|b[eę]dziesz moim (przyjaciel|kumpl|ziomk)/.test(lower)) memHint = 'DziobSi bardzo lubi użytkownika i chętnie się z nim przyjaźni.';
     }
@@ -377,6 +429,10 @@
     { const c = Brain.calc(text); if (c) { lastSrc = 'basic'; return c; } }
     // krótkie wiadomości grzecznościowe i slang – pewna, naturalna odpowiedź od razu (model lubi tu zmyślać)
     { const so = social(lower); if (so) { lastSrc = 'basic'; return so; } }
+    // pewne fakty z bazy DziobSi (model małego rozmiaru często się w nich myli)
+    { const f = FACTS.find(x => x[0].test(lower)); if (f) { lastSrc = 'basic'; return f[1][0].toUpperCase() + f[1].slice(1) + ' 📚'; } }
+    { const a = ADVICE.find(x => x[0].test(lower)); if (a) { lastSrc = 'basic'; return a[1]; } }
+    { const r = recommend(lower); if (r) { lastSrc = 'basic'; return r; } }
     if (llm && llm.ready && aiOn() && !TOOL.test(lower) && !/^[\d\s+\-*/().,^%x×:]+$/.test(lower)) {
       // bez gotowych odpowiedzi: każdą pisze Mózg AI; przed odpowiedzią DziobSi doinformowuje się w internecie
       let ctx = null;
@@ -426,6 +482,9 @@
       if (clean && /rad[eęy]/.test(memHint || '') && (/^no (to|w[lł]a[sś]nie)\b/i.test(clean) || clean.replace(/[^\p{L}]/gu, '').length < 40 || !/(spr[oó]buj|mo[zż]esz|warto|najlepiej|zr[oó]b|porozmawiaj|zacznij|pami[eę]taj|r[oó]b|powiedz|napisz|przeprosi|1\.|po pierwsze)/i.test(clean))) {
         try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(text), () => {}, { hint: memHint + ' Zacznij od słów „Spróbuj tak:”.' }))); if (again && !/^no to\b/i.test(again)) clean = again; } catch (e) { /* zostaw */ }
       }
+      if (clean && /dobr[aą] nowin/.test(memHint || '') && !/gratul|brawo|super|[sś]wietn|ekstra|gratki|wow|wspania|ciesz/i.test(clean)) clean = (/urodzin/.test(lower) ? 'Wszystkiego najlepszego! 🎂🎉 ' : 'Gratulacje! 🎉 ') + clean;
+      if (clean && /z[lł]y nastr[oó]j/.test(memHint || '')) clean = clean.replace(/(^|[.!?…]\s+)(no to |to )?dobrze, [zż]e[^.!?…]*[.!?…]\s*/gi, '$1').trim();
+      if (clean && /polecenie/.test(memHint || '')) clean = clean.replace(/^ostatnio (bardzo )?(mi si[eę] podoba[lł]\p{L}*|czyta[lł]em|ogl[aą]da[lł]em|gra[lł]em( w)?)\s*/iu, 'Polecam ');
       // wiersz / rap / rymowanka bez wersów – druga próba
       if (clean && /(wiersz|rym|rap|piosenk|limeryk)/.test(lower) && /tekst/.test(memHint || '') && !/\n/.test(clean)) {
         try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(text), () => {}, { hint: 'Napisz 4–6 krótkich rymowanych wersów, KAŻDY w nowej linii. Bez wstępu i bez komentarza.' }))); if (again && /\n/.test(again)) clean = again; } catch (e) { /* zostaw */ }
