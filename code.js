@@ -73,6 +73,7 @@ ${js}
 
   const SNIPPETS = {
     python: [
+      { keys: /hello|witaj|wita[cć] [sś]wiat/, title: 'Hello, World!', code: "print('Hello, World!')" },
       { keys: /p[eę]tl|for|powt/, title: 'Pętla', code: "for i in range(1, 6):\n    print('Dziób nr', i)" },
       { keys: /silni/, title: 'Silnia', code: "def silnia(n):\n    return 1 if n <= 1 else n * silnia(n - 1)\n\nprint(silnia(5))  # 120" },
       { keys: /fibonac/, title: 'Fibonacci', code: "a, b = 0, 1\nfor _ in range(10):\n    print(a)\n    a, b = b, a + b" },
@@ -84,6 +85,7 @@ ${js}
       { keys: /.*/, title: 'Witaj, świecie', code: "print('Cześć od DziobSi! 🐦')" },
     ],
     javascript: [
+      { keys: /hello|witaj|wita[cć] [sś]wiat/, title: 'Hello, World!', code: "console.log('Hello, World!');" },
       { keys: /p[eę]tl|for|powt/, title: 'Pętla', code: "for (let i = 1; i <= 5; i++) {\n  console.log('Dziób nr', i);\n}" },
       { keys: /silni/, title: 'Silnia', code: "const silnia = n => n <= 1 ? 1 : n * silnia(n - 1);\nconsole.log(silnia(5)); // 120" },
       { keys: /fibonac/, title: 'Fibonacci', code: "let a = 0, b = 1;\nfor (let i = 0; i < 10; i++) {\n  console.log(a);\n  [a, b] = [b, a + b];\n}" },

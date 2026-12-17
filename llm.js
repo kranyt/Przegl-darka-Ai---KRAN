@@ -113,7 +113,7 @@ function tidy(text, sources, userText) {
   text = text.replace(/dyfrakcj(a|i|ą|ę) Rayleigha/g, (m, e) => ({ a: 'rozpraszanie', i: 'rozpraszania', 'ą': 'rozpraszaniem', 'ę': 'rozpraszanie' })[e] + ' Rayleigha').replace(/^\s*dzi[eę]kuj[eę] (za informacj[eę]|za wiadomo[sś][cć]|[zż]e mi (o tym )?m[oó]wisz)[!.]\s*/iu, '');
   text = text.replace(/(Ci|ci) si[eę] dobrze(?=[.!?,])/g, '$1 dobrze').replace(/(^|[.!?…]\s*)[^.!?\n]*(trudno mi (jest )?odpowiedzie[cć]|nie pami[eę]tam dok[lł]adnie)[^.!?\n]*[.!?]?\s*/giu, (m, p, x, y, i) => i > 15 ? p : m);
   // wstawki po angielsku w polskiej odpowiedzi („If you need to add something extra:”) i zabłąkane dwukropki
-  text = text.split(/(?<=[.!?:…\n])(?=\s*\S)/).filter(x => !(((x.match(/\b(if|you|your|the|need|to|add|something|extra|here|is|are|this|that|and|with|please|can|will|of|for)\b/gi) || []).length >= 3) && !/[ąćęłńóśźż]/i.test(x))).join('');
+  text = text.split(/(?<=[.!?:…\n])(?=\s*\S)/).filter(x => !(((x.match(/\b(if|you|your|the|need|to|add|something|extra|here|is|are|this|that|and|with|please|can|will|of|for|they|them|very|like|it|have|was|what|but|not|lot|really|would|could|should|there|their)\b/gi) || []).length >= 3) && !/[ąćęłńóśźż]/i.test(x))).join('');
   text = text.replace(/([?!.])\s+:\s+/g, '$1 ').replace(/\s+:\s*$/g, '');
   text = text.replace(/(IMGW(?:-PIB)?)\s*\([^)]{0,80}\)/g, '$1').replace(/,?\s*ale (to )?nie (jest|wiem)[^.!?\n]*(odpowied|pomo|przyda|pytani)[^.!?\n]*/giu, '');
   // zmyślone „ciekawostki” i wspomnienia (model nie ma dzieciństwa; „Polska zdobyła złoto na MŚ 2014”)
@@ -138,12 +138,34 @@ function tidy(text, sources, userText) {
   const src = new Map(); for (const w of (sources.match(/\p{L}{5,}/gu) || [])) src.set(w.toLowerCase(), w.toLowerCase());
   const near1 = (a, b) => { if (Math.abs(a.length - b.length) > 1 || a === b) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; if (i >= Math.min(a.length, b.length) - 2) return false; /* inna końcówka = odmiana, nie literówka */ return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i); };
   text = text.replace(/\p{L}{5,}/gu, w => { const lw = w.toLowerCase(); if (src.has(lw) || (window.Brain && window.Brain.ready && window.Brain.has(lw))) return w; for (const s of src.keys()) if (near1(lw, s)) return w[0] !== lw[0] ? s[0].toUpperCase() + s.slice(1) : s; if (lw.length >= 7 && window.Brain && window.Brain.ready) { const dd = x => { const o = []; for (let i = 1; i < x.length; i++) if (x[i] === x[i - 1]) o.push(x.slice(0, i) + x.slice(i + 1)); return o; }; for (const a of dd(lw)) { if (window.Brain.has(a)) return a; for (const b of dd(a)) if (window.Brain.has(b)) return b; } for (const a of dd(lw)) for (const b of [a, ...dd(a)]) { const n = window.Brain.nearest ? window.Brain.nearest(b) : b; if (n !== b && window.Brain.has(n.toLowerCase())) return n; } } /* podwojone litery („nieoorgannicznej”) */ if (lw.length >= 7 && window.Brain && window.Brain.ready && window.Brain.nearest && !(window.Brain.big && window.Brain.big() && window.Brain.big().has(lw))) return window.Brain.nearest(w); return w; });
+  // zmyślone szczegóły o użytkowniku i zbędne doczepki („Jak tam w pracy? I jak dzieci?”, „…w tym pięknym kraju”)
+  { const u = (userText || '').toLowerCase();
+    const drop = [
+      /zapytaj mnie o co[sś] innego/i,
+      /w tym (pi[eę]knym |wspania[lł]ym )?(mie[sś]cie|kraju)/i,
+      /w tym roku (mamy|jest|b[eę]dzie) rok/i,
+      /to (bardzo )?mi[lł]a rzecz (powiedzie[cć]|do powiedzenia)/i,
+    ];
+    if (!/prac/.test(u)) drop.push(/\b(w|z) pracy\b/i, /jak (ci )?(tam )?w pracy/i);
+    if (!/dzieci|dziecko|syn|c[oó]rk/.test(u)) drop.push(/(i )?jak (tam )?dzieci|twoje dzieci|twoich dzieci/i);
+    if (!/[zż]on|m[eę][zż]/.test(u)) drop.push(/twoja [zż]ona|tw[oó]j m[aą][zż]/i);
+    if (!/^(jak (si[eę] )?(masz|czujesz)|co s[lł]ycha)/.test(u)) drop.push(/^\s*(a )?jak si[eę] (masz|czujesz)\?\s*$/i);
+    const parts = text.split(/(?<=[.!?…])[ \t]+/u);
+    const kept = parts.filter(x => !drop.some(r => r.test(x)));
+    if (kept.length && kept.join(' ').replace(/[^\p{L}]/gu, '').length >= 12) text = kept.join(' ');
+    if (!/dzi[eę]k/.test(u)) text = text.replace(/^dzi[eę]kuj[eę] bardzo!\s*/i, '');
+  }
   // powtórzone zdania/wersy w jednej odpowiedzi – zostaje pierwsze wystąpienie
   { const seen = new Set(); text = text.split(/(?<=[.!?…])[ \t]+|(?<=\n)/u).filter(s => { const k = s.toLowerCase().replace(/[^\p{L}]/gu, ''); if (k.length < 8) return true; if (seen.has(k)) return false; seen.add(k); return true; }).reduce((acc, s) => acc + (acc && !acc.endsWith('\n') ? ' ' : '') + s, '').replace(/ ?\n ?/g, '\n'); }
   text = text.replace(/(^|[.!?…]\s+|\n\s*)(["„(]?)(\p{Ll})/gu, (m, a, q, c, i) => ABBR.test(text.slice(Math.max(0, i - 8), i + a.length)) ? m : a + q + c.toUpperCase());
   if (!LONG_OK.test(userText) && text.length > 320) {
     let out = ''; for (const s of sentences(text)) { if (out && out.length + s.length > 300) break; out += s; }
     text = out.trim() || text;
+  }
+  // urwane ostatnie zdanie (skończyły się tokeny: „…np. "I'm very grate"”) – zostaje to, co pełne
+  if (!/[.!?…)"”'*`\p{Extended_Pictographic}:]\s*$/u.test(text) && !/\n\s*(\d+\.|[-•*])/.test(text)) {
+    const m = text.match(/^[\s\S]*[.!?…](?=\s)/u);
+    if (m && m[0].replace(/[^\p{L}]/gu, '').length >= 20) text = m[0];
   }
   return text;
 }
@@ -483,6 +505,7 @@ async function chatOnce(userText, onText, opts = {}) {
   }
 }
 
+api._tidy = (t, u) => tidy(t, u || "", u || ""); // do testów automatycznych
 window.DziobLLM = api;
 window.dispatchEvent(new Event('dziobllm'));
 if (state === 'installed') api.load(); // model już pobrany – wczytaj z pamięci telefonu

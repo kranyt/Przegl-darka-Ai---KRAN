@@ -334,12 +334,15 @@
       let e = ' ' + m[1] + ' ';
       e = e.replace(/(\d+(?:[.,]\d+)?)\s*%\s*z\s*(\d+(?:[.,]\d+)?)/g, '($1/100*$2)')
         .replace(/pierwiastek\s+(?:kwadratowy\s+)?z\s*(\d+(?:[.,]\d+)?)/g, 'Math.sqrt($1)')
+        .replace(/(\d+(?:[.,]\d+)?)\s*(?:do\s+)?(?:kwadratu|²)/g, '($1**2)')
+        .replace(/(\d+(?:[.,]\d+)?)\s*(?:do\s+)?(?:sze[sś]cianu|³)/g, '($1**3)')
+        .replace(/pierwiastek\s+sze[sś]cienny\s+z\s*(\d+(?:[.,]\d+)?)/g, 'Math.cbrt($1)')
         .replace(/\s(?:razy|pomno[żz]one przez|pomno[żz]y[cć] przez|x|×)\s/g, ' * ')
         .replace(/\s(?:plus|dodać|doda[cć]|i)\s/g, ' + ')
         .replace(/\s(?:minus|odjąć|odj[aą][cć]|mniej)\s/g, ' - ')
         .replace(/\s(?:podzieli[cć] przez|podzielone przez|dzielone przez|dzielone na|przez|:)\s/g, ' / ')
         .replace(/\s(?:do pot[eę]gi|do)\s/g, ' ** ').replace(/\^/g, '**').replace(/(\d),(\d)/g, '$1.$2').replace(/\s+/g, ' ').trim();
-      if (!/\d/.test(e) || !/[-+*/]|Math/.test(e) || !/^(?:[\d\s+\-*/().]|Math\.sqrt)+$/.test(e)) return null;
+      if (!/\d/.test(e) || !/[-+*/]|Math/.test(e) || !/^(?:[\d\s+\-*/().]|Math\.sqrt|Math\.cbrt)+$/.test(e)) return null;
       try {
         const v = Function('"use strict";return (' + e + ')')();
         if (typeof v !== 'number' || !isFinite(v)) return null;

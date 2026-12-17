@@ -1,0 +1,17 @@
+name: 60 testów automatycznych
+on:
+  workflow_dispatch:
+  push:
+    branches: [ccr-b750805c-pi5q7j]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci && npm i --no-save playwright && npx playwright install --with-deps chromium && npm run build
+      - name: Składnia wszystkich plików JS
+        run: for f in *.js tests/*.js scripts/*.js; do node --check "$f" || exit 1; done
+      - run: (cd www && python3 -m http.server 8098 >/dev/null 2>&1 &) && sleep 2 && node tests/unit-test.js

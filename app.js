@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.27.0';
+  const APP_VERSION = '3.28.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -144,6 +144,83 @@
   }
   const cleanup = t => t.replace(/(?<!\p{L})(Bielik\p{L}*|SpeakLeash|ChatGPT|GPT-?\d*\w*|OpenAI|Claude|Anthropic|Gemini|Bard|Copilot|LLaMA|Llama|Mistral|Meta AI|Qwen|DeepSeek)(?!\p{L})/gu, 'DziobSi').replace(/^\s*\**dziob\s?si\**\s*:\s*/i, '').replace(/,\s*DziobSi\s*(?=[!.?,])/g, '').replace(/(^|[.!?]\s+)DziobSi,\s*(\p{L})/gu, (m, p, c) => p + c.toUpperCase()).replace(/\s*(je[sś]li|gdyby[sś]?)\s+(masz|b[eę]dziesz mia[lł]).{0,40}pyta\S*.*$/is, '').trim();
 
+  const FACTS = [
+    [/rok przest[eę]pn/, 'rok przestępny ma 366 dni (luty ma wtedy 29 dni); zwykły rok ma 365 dni. Rok przestępny wypada co 4 lata.'],
+    [/ile (dni|tygodni|miesi[eę]cy) ma (zwyk[lł]y )?rok/, 'rok ma 365 dni (przestępny 366), 12 miesięcy i 52 tygodnie.'],
+    [/ile (godzin|minut) ma (doba|dzie[nń])/, 'doba ma 24 godziny, czyli 1440 minut.'],
+    [/ile (n[oó]g|odn[oó][zż]y) ma paj[aą]k/, 'pająk ma 8 nóg.'],
+    [/ile (n[oó]g|odn[oó][zż]y) (ma|maj[aą]) (owad|mr[oó]wk|mucha|pszcz)/, 'owady mają 6 nóg.'],
+    [/ile (jest )?planet/, 'w Układzie Słonecznym jest 8 planet: Merkury, Wenus, Ziemia, Mars, Jowisz, Saturn, Uran i Neptun.'],
+    [/ile (jest )?kontynent/, 'jest 7 kontynentów: Azja, Afryka, Ameryka Północna, Ameryka Południowa, Antarktyda, Europa i Australia.'],
+    [/ile (jest )?wojew[oó]dztw/, 'Polska ma 16 województw.'],
+    [/ile (ko[sś]ci|kosci) ma (cz[lł]owiek|doros[lł]y)/, 'dorosły człowiek ma 206 kości.'],
+    [/(kiedy|w kt[oó]rym roku) (polska )?(odzyska[lł]a niepodleg|by[lł]o odzyskanie niepodleg)/, 'Polska odzyskała niepodległość 11 listopada 1918 roku.'],
+    [/(kiedy|w kt[oó]rym roku) (wybuch[lł]a|zacz[eę][lł]a si[eę]) (ii|druga) wojn/, 'II wojna światowa wybuchła 1 września 1939 roku.'],
+    [/(kiedy|w kt[oó]rym roku) (by[lł]a )?(bitwa pod grunwaldem|grunwald)/, 'bitwa pod Grunwaldem była 15 lipca 1410 roku.'],
+    [/(kiedy|w kt[oó]rym roku) (by[lł] )?chrzest polski/, 'chrzest Polski był w 966 roku.'],
+    [/(jaka|kt[oó]ra) (jest )?najwi[eę]ksz\p{L}* planet/u, 'największa planeta Układu Słonecznego to Jowisz.'],
+    [/(jaka|kt[oó]ra) (jest )?najmniejsz\p{L}* planet/u, 'najmniejsza planeta Układu Słonecznego to Merkury.'],
+    [/(jaka|kt[oó]ra) (jest )?najd[lł]u[zż]sz\p{L}* rzek\p{L}* (w )?polsk/u, 'najdłuższa rzeka w Polsce to Wisła (ok. 1047 km).'],
+    [/(jaki|kt[oó]ry) (jest )?najwy[zż]sz\p{L}* szczyt\p{L}* (w )?polsk/u, 'najwyższy szczyt Polski to Rysy (2499 m n.p.m.).'],
+    [/(jaki|kt[oó]ry) (jest )?najwy[zż]sz\p{L}* (szczyt|g[oó]r)\p{L}* (na )?(świecie|swiecie|ziemi)/u, 'najwyższy szczyt świata to Mount Everest (8849 m n.p.m.).'],
+    [/(jaki|kt[oó]ry) (jest )?najwi[eę]ksz\p{L}* ocean/u, 'największy ocean to Ocean Spokojny (Pacyfik).'],
+    [/(jakie|kt[oó]re) (jest )?najszybsz\p{L}* zwierz/u, 'najszybsze zwierzę lądowe to gepard (do ok. 110 km/h); najszybszy ptak to sokół wędrowny w locie nurkowym (ponad 300 km/h).'],
+    [/temperatur\p{L}* wrzenia wody|w jakiej temperaturze (wrze|gotuje si[eę]) woda/u, 'woda wrze w 100°C (przy normalnym ciśnieniu).'],
+    [/w jakiej temperaturze (zamarza|zamarznie) woda|temperatur\p{L}* zamarzania wody/u, 'woda zamarza w 0°C.'],
+  ];
+
+  /* ---------- powitania, pożegnania, komplementy, slang ---------- */
+  const pickOne = a => a[Math.floor(Math.random() * a.length)];
+  const SLANG = {
+    'sigma': '„Sigma” to slang z internetu: ktoś pewny siebie i niezależny, kto robi swoje – taki „samotny wilk” 😎',
+    'rizz': '„Rizz” to urok, gadane do podrywania – jak ktoś ma rizz, to umie zagadać i się spodobać 😏',
+    'skibidi': '„Skibidi” to mem z filmików „Skibidi Toilet” na YouTube – słowo bez konkretnego znaczenia, używane dla żartu 🚽😄',
+    'six seven': '„Six seven” (67) to mem z TikToka – liczba wykrzykiwana dla żartu, bez głębszego znaczenia 😄',
+    '67': '„67” (six seven) to mem z TikToka – liczba wykrzykiwana dla żartu, bez głębszego znaczenia 😄',
+    'gyatt': '„Gyatt” to okrzyk z internetu na widok kogoś bardzo atrakcyjnego – slang, raczej żartobliwy 😅',
+    'ohio': '„Ohio” w memach znaczy coś dziwnego albo absurdalnego („only in Ohio”) 🤪',
+    'aura': '„Aura” w slangu to „punkty fajności” – jak ktoś zrobi coś odważnego, to ma +1000 aury, a jak się zbłaźni, traci aurę ✨',
+    'cringe': '„Cringe” to coś żenującego, przez co aż się wstydzisz za kogoś 😬',
+    'based': '„Based” znaczy, że ktoś mówi, co myśli, i się tym nie przejmuje – w pozytywnym sensie 👍',
+    'npc': '„NPC” to ktoś, kto zachowuje się jak postać tła w grze – bez własnego zdania, powtarza to, co inni 🤖',
+    'slay': '„Slay” znaczy, że ktoś coś zrobił świetnie albo wygląda super 💅',
+    'delulu': '„Delulu” to skrót od „delusional” – ktoś, kto żyje marzeniami, oderwanymi od rzeczywistości 🦄',
+    'mewing': '„Mewing” to ćwiczenie układania języka na podniebieniu, które ma poprawić linię żuchwy – w memach robi się to w ciszy z gestem „🤫🧏”',
+    'brainrot': '„Brainrot” to „gnicie mózgu” od oglądania za dużo głupich filmików – i same te śmieszne memy 🧠🫠',
+    'fanum tax': '„Fanum tax” to mem: zabieranie komuś kawałka jedzenia „jako podatek” 🍟😄',
+    'pov': '„POV” (point of view) to „z mojej perspektywy” – opis sytuacji widzianej oczami kogoś 👀',
+    'ez': '„Ez” to „easy” – „łatwizna”, często po wygranej w grze 😎',
+    'gg': '„GG” to „good game” – „dobra gra”, mówi się po meczu w grach 🎮',
+    'xd': '„XD” to śmiejąca się buźka – zamknięte oczy i szeroki uśmiech 😆',
+    'sus': '„Sus” to „podejrzany” (od „suspicious”), spopularyzowane przez grę Among Us 🕵️',
+    'goat': '„GOAT” to „Greatest Of All Time” – najlepszy w historii 🐐',
+    'flex': '„Flex” to chwalenie się czymś (np. nowym telefonem) 💪',
+    'tung tung tung sahur': '„Tung Tung Tung Sahur” to mem z „włoskiego brainrotu” – dziwna postać z kijem, wymyślona dla żartu 😄',
+    'tralalero tralala': '„Tralalero Tralala” to postać z memów „Italian brainrot” – rekin w butach, wymyślony dla żartu 🦈👟',
+    'bombardiro crocodilo': '„Bombardiro Crocodilo” to postać z memów „Italian brainrot” – krokodyl-samolot, wymyślony dla żartu 🐊✈️',
+  };
+  function social(lower) {
+    const t = lower.replace(/[!?.,…🐦👋😊🙂😄]+/gu, ' ').replace(/\s+/g, ' ').trim();
+    const nm = window.DziobMemory && DziobMemory.name && DziobMemory.name();
+    const you = nm ? ', ' + nm : '';
+    // „co to znaczy sigma?”, „co znaczy rizz”, „co to jest skibidi?”
+    const sl = /^(?:a )?co (?:to )?(?:znaczy|oznacza|jest|to) (?:s[lł]owo )?[„"]?(.+?)[”"]?$/.exec(t);
+    if (sl && SLANG[sl[1]]) return SLANG[sl[1]];
+    if (/^(siema(nko)?|hej(ka|o)?|cze[sś][cć]|elo|elo elo|yo|witaj|witam|hello|hi|dzie[nń] dobry|dobry wiecz[oó]r|siemka|czo[lł]em|hejo|cze)( (ziom(ek|ku)?|dziobsi|stary|byku|mordo|bracie))?$/.test(t))
+      return pickOne([`Siema${you}! 👋 W czym mogę pomóc?`, `Hej${you}! 🐦 Co dziś robimy?`, `Cześć${you}! 😊 O co chcesz zapytać?`]);
+    if (/^(a )?(co tam|co tam u ciebie|co s[lł]ycha[cć]|co u ciebie|co tam s[lł]ycha[cć]|jak leci|jak tam|co nowego)( (ziom(ek|ku)?|dziobsi|stary))?$/.test(t))
+      return pickOne(['Wszystko dobrze, dzięki! 😊 A u Ciebie co słychać?', 'U mnie super – gotowy do pomocy! 🐦 A co u Ciebie?', 'Spoko, dzięki że pytasz! 😄 Co u Ciebie?']);
+    if (/^(dzi[eę]ki |dzi[eę]kuj[eę] )?(dobranoc|branoc|dobrej nocy|kolorowych sn[oó]w|id[eę] spa[cć]|spadam spa[cć])( (ziom(ek|ku)?|dziobsi))?$/.test(t))
+      return pickOne([`Dobranoc${you}! 🌙 Śpij dobrze!`, `Dobranoc${you}! 😴 Kolorowych snów!`]);
+    if (/^(dzi[eę]ki |dzi[eę]kuj[eę] |ok |okej )?(pa+|papa|nara|narka|do (zobaczenia|jutra|widzenia|us[lł]yszenia)|na razie|bye|baj|trzymaj si[eę]|lecę|spadam)( (ziom(ek|ku)?|dziobsi))?$/.test(t))
+      return pickOne([`Pa${you}! 👋 Wpadaj, kiedy chcesz!`, `Na razie${you}! 🐦 Do usłyszenia!`, `Trzymaj się${you}! 👋`]);
+    if (/^(dzi[eę]ki|dzi[eę]kuj[eę]|dzi[eę]kuj[eę] bardzo|dzi[eę]ki wielkie|thx|thanks|dzi[eę]ks|dzi[eę]ki ziom(ek|ku)?)$/.test(t))
+      return pickOne(['Nie ma sprawy! 😊 Pytaj śmiało, jak będziesz czegoś potrzebować.', 'Proszę bardzo! 🐦', 'Spoko, zawsze chętnie pomogę! 😄']);
+    if (/(fajn\p{L}*|super|zajebist\p{L}*|spoko|dobr\p{L}*|naj\p{L}*|kozack\p{L}*|sztos\p{L}*) (apk\p{L}*|aplikacj\p{L}*|apl\p{L}*|bot\p{L}*|ai)|(jeste[sś]|ale z ciebie|ale jeste[sś]) (super|fajn\p{L}*|najlepsz\p{L}*|kozak|sztos|mistrz|zajebist\p{L}*|m[aą]dr\p{L}*|spoko)|(apka|aplikacja|dziobsi) (jest )?(super|sztos|fajna|kozacka|najlepsza|zajebista)/u.test(t) && t.split(' ').length <= 9 && !/\?|czy |nie (jest|jeste)/.test(lower))
+      return pickOne([`Dzięki${you}! 😄 Cieszę się, że Ci się podoba. W czym mogę pomóc?`, 'Wielkie dzięki! 🐦 Robię, co mogę. O co chcesz zapytać?', 'Ale miło! 😊 Dzięki! Pytaj, o co chcesz.']);
+    return null;
+  }
+
   let memHint = null;
   async function think(text, typing, att) {
     memHint = null;
@@ -204,6 +281,11 @@
       // pytania o uczucia DziobSi do użytkownika: model ma pewność, że go lubi
       // nastrój i prośby o tekst – model sam ich często nie łapie („mam dość szkoły” → „to fajne!”)
       if (!memHint && /(mam do[sś][cć]|nudzi mi si|nudz[eę] si|nienawidz[eę]|wkurza mnie|denerwuje mnie|wściekł|wsciekl|wkurzaj[aą] mnie|smutno|jestem smutn|źle mi|zle mi|jest mi źle|jest mi zle|boj[eę] si|stresuj|zm[eę]czon|nie chce mi si|beznadziej|do dupy|chujowo|płacz|placz)/.test(lower)) memHint = 'Użytkownik ma zły nastrój (jest zmęczony, znudzony, smutny albo zły). Okaż zrozumienie i zaproponuj coś miłego – nie pisz, że to fajne ani że się cieszysz.';
+      if (!memHint) { const f = FACTS.find(x => x[0].test(lower)); if (f) memHint = 'Pewny fakt (powiedz go wprost, nic nie dodawaj o bieżącym roku): ' + f[1]; }
+      if (!memHint && /(przet[lł]umacz|t[lł]umaczeni|po angielsku|po niemiecku|po hiszpa[nń]sku|po francusku|po w[lł]osku|po rosyjsku|po ukrai[nń]sku|na (angielski|niemiecki|hiszpa[nń]ski|francuski|w[lł]oski|rosyjski|ukrai[nń]ski|polski))/.test(lower)) memHint = 'Użytkownik prosi o tłumaczenie. Odpowiedz jednym krótkim zdaniem w stylu: „Dziękuję” po angielsku to „Thank you”. Możesz dodać jeden przykład. Nie dziękuj i nie komentuj.';
+      if (!memHint && /^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć]|zaparzy[cć])|przepis na|jak si[eę] robi) .*(jajeczn|jajk|jaj|nale[sś]nik|ciast|pizz|zup|makaron|spaghett|kanapk|tost|frytk|placki|omlet|herbat|kaw|kakao|ry[zż]|ziemniak|kotlet|sa[lł]atk|deser|go[fr]+|pierogi|nale)/.test(lower)) memHint = 'Użytkownik prosi o przepis. Podaj krótki przepis: składniki w jednym zdaniu i 3–5 ponumerowanych kroków. Bez żartów i bez dopytywania.';
+      if (!memHint && /(jak (si[eę] )?(nauczy[cć]|uczy[cć]|przygotowa[cć] do|pogodzi[cć]|przeprosi[cć]|poradzi[cć]|pozby[cć]|skupi[cć]|zmotywowa[cć]|zasn[aą][cć]|zaprzyja[zź]ni[cć]|pozna[cć]|zagada[cć]|nie stresowa[cć])|co (mam )?(robi[cć]|zrobi[cć])\b|co powinien(e|n)?m|pom[oó][zż] mi|pomocy|pora[dź][zź]|daj (mi )?rad|potrzebuj[eę] rady|pok[lł][oó]ci[lł](e|a)m si[eę]|k[lł][oó]c[eę] si[eę])/.test(lower) && !/(gr[eęay]|kod|program|stron[eęay]|obraz|rysun)/.test(lower)) memHint = 'Użytkownik prosi o radę. Daj 2–3 konkretne, praktyczne rady (krótko, po kolei), życzliwie. Nie zaczynaj od „No to” i nie zmieniaj tematu.';
+      if (!memHint && /^(a )?(czy )?(umiesz|potrafisz|znasz si[eę] na|grasz w|lubisz gra[cć] w)\b/.test(lower)) memHint = 'Użytkownik pyta, czy coś umiesz. Jesteś DziobSi – asystentem w aplikacji: nie masz ciała, ale znasz zasady i chętnie pomożesz albo wytłumaczysz. Odpowiedz wprost (np. „Znam zasady szachów i mogę Ci pomóc w nauce!”), nie pytaj, co to jest.';
       if (!memHint && /(napisz|wymy[sś]l|u[lł][oó][zż]|stw[oó]rz|zr[oó]b)\b.{0,25}(wiersz|wierszyk|rym|opowiadani|bajk|histori|piosenk|rap|list|limeryk|życzeni|zyczeni)/.test(lower)) memHint = 'Użytkownik prosi o tekst – napisz go od razu (krótki: 4–6 wersów albo zdań), bez dopytywania.';
       if (!memHint && /^(dzi[eę]ki|dzi[eę]kuj[eę]|thx)?[ ,!.]*(pa+|papa|nara|narka|do (zobaczenia|jutra|widzenia|usłyszenia)|dobranoc|na razie|bye|cze[sś][cć] na razie)[ !.🐦👋]*$/.test(lower)) memHint = 'Użytkownik się żegna – pożegnaj się krótko i ciepło (1 zdanie), bez pytań.';
       if (!memHint && /(pogod|b[eę]dzie pada|czy pada|b[eę]dzie (deszcz|[sś]nieg|ciep|zimn|s[lł]o[nń])|ile stopni|temperatur[ay]? (jutro|dzi|teraz))/.test(lower)) memHint = 'Nie znasz pogody ani prognozy i nie wolno Ci jej zgadywać. Powiedz krótko, że jej nie sprawdzisz, i poleć aplikację pogodową w telefonie albo stronę IMGW – nie zmieniaj tematu.';
@@ -222,6 +304,8 @@
     }
     // działania liczy aplikacja sama (model językowy myli się w rachunkach)
     { const c = Brain.calc(text); if (c) { lastSrc = 'basic'; return c; } }
+    // krótkie wiadomości grzecznościowe i slang – pewna, naturalna odpowiedź od razu (model lubi tu zmyślać)
+    { const so = social(lower); if (so) { lastSrc = 'basic'; return so; } }
     if (llm && llm.ready && aiOn() && !TOOL.test(lower) && !/^[\d\s+\-*/().,^%x×:]+$/.test(lower)) {
       // bez gotowych odpowiedzi: każdą pisze Mózg AI; przed odpowiedzią DziobSi doinformowuje się w internecie
       let ctx = null;
@@ -263,6 +347,19 @@
       if (clean && /^(jak (si[eę] )?(masz|czujesz|leci)|co (u ciebie|s[lł]ycha[cć]))/.test(lower) && !/(^|[.!?]\s*)(dobrze|[sś]wietnie|super|w porz[aą]dku|ok\b|okej|spoko|wspaniale|znakomicie|nie[zź]le|fajnie)|u mnie|wszystko (jest )?(dobrze|ok|w porz[aą]dku|super)|czuj[eę] si[eę]|mam si[eę]|jestem (w )?(dobr|[sś]wietn|super|zadowol)/i.test(clean)) clean = 'U mnie świetnie, dzięki! 😊 ' + clean.replace(/^dzi[eę]kuj[eę] za pytanie[.!]?\s*/i, '').replace(/^(no )?(to )?(([sś]wietnie|super|dobrze|fajnie)[!.]|dzi[eę]kuj[eę][!.])\s*/i, '');
       // „co robisz?” – model lubi zmyślać zajęcia; DziobSi właśnie rozmawia
       if (clean && /^(a )?co (teraz )?(robisz|porabiasz)/.test(lower) && !/rozmawiam|pomagam|czatuj|odpowiadam|gadam|piszemy|piszę z/i.test(clean)) clean = 'Rozmawiam z Tobą! 🐦 ' + clean.replace(/^(dzi[eę]kuj[eę][^.!?]*[.!?]\s*)?(ja te[zż][^.!?]*[.!?]\s*)?/i, '').replace(/^(cze[sś][cć]|hej|siema)[!,.]?\s*/i, '').replace(/^ja te[zż] si[eę] dobrze bawi[eę]\.?\s*/i, '');
+      // przepis: model czasem żartuje zamiast podać przepis
+      if (clean && /^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć])|przepis na)/.test(lower) && /przepis/.test(memHint || '') && clean.length < 80) {
+        try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(text), () => {}, { hint: memHint + ' Zacznij od słowa „Składniki:”.' }))); if (again && again.length > clean.length) clean = again; } catch (e) { /* zostaw */ }
+      }
+      // rada: odpowiedź bez rad („No to teraz już wiesz…”) – druga próba
+      if (clean && /rad[eęy]/.test(memHint || '') && (/^no to\b/i.test(clean) || !/(spr[oó]buj|mo[zż]esz|warto|najlepiej|zr[oó]b|porozmawiaj|zacznij|pami[eę]taj|r[oó]b|powiedz|napisz|przeprosi|1\.|po pierwsze)/i.test(clean))) {
+        try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(text), () => {}, { hint: memHint + ' Zacznij od słów „Spróbuj tak:”.' }))); if (again && !/^no to\b/i.test(again)) clean = again; } catch (e) { /* zostaw */ }
+      }
+      // „umiesz grać w szachy?” – model pyta, co to jest
+      if (clean && /umiesz|potrafisz/.test(memHint || '') && /jak si[eę] (on|ona|to) nazywa|co to (jest|za)|powiedz mi wi[eę]cej o tym/i.test(clean)) {
+        const what = lower.replace(/^(a )?(czy )?(umiesz|potrafisz|znasz si[eę] na|grasz w|lubisz gra[cć] w)\s*/, '').replace(/[?!.]+$/, '');
+        clean = `Nie mam rąk 😄, ale ${/^gra[cć] w /.test(what) ? 'znam zasady gry w ' + what.slice(7) : 'wiem sporo o tym: ' + what} i chętnie Ci pomogę albo wszystko wytłumaczę!`;
+      }
       // dowcip: model często pisze pół żartu albo dziwny tekst – wtedy żart z zapasu DziobSi
       if (clean && /(dowcip|[zż]art|kawa[lł])/.test(lower) && !/\?["”]?\s*[-–—]?\s*["„]?\s*\p{L}[^?]{7,}/u.test(clean)) clean = Brain.joke();
       // pogoda: urwane / szablonowe odpowiedzi → jasna informacja
