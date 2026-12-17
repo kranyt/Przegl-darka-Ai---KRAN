@@ -239,8 +239,14 @@
       if (!t) return null;
       let m;
 
+      // memy z TikToka („six seven”, skibidi…) – to żart, nie imię
+      const MM = window.DziobMemory;
+      if (MM && MM.isMeme(raw)) {
+        if (/(mam na imi[eę]|nazywam si[eę]|jestem)/.test(t)) return 'Haha, six seven! 😄 Dobry mem, ale to raczej nie Twoje imię. Jak masz na imię naprawdę?';
+        return ['Haha, six seven! 🤙😄 Klasyk z TikToka. Co tam u Ciebie?', 'Hahah, czuję te vibe’y z TikToka 😄 O czym pogadamy?', 'Sigma odpowiedź: 6️⃣7️⃣ 😎 A tak serio – w czym pomóc?'][Math.floor(Math.random() * 3)];
+      }
       // imię
-      if ((m = raw.match(/(?:mam na imi[eę]|nazywam si[eę]|jestem)\s+([A-ZŁŚŻŹĆŃÓ][\p{L}]{1,20})\b/u)) || (m = t.match(/(?:mam na imi[eę]|nazywam si[eę]) (\p{L}{2,20})/u))) {
+      if (((m = raw.match(/(?:mam na imi[eę]|nazywam si[eę]|jestem)\s+([A-ZŁŚŻŹĆŃÓ][\p{L}]{1,20})(?:[\s-]+(\p{L}+))?/u)) || (m = t.match(/(?:mam na imi[eę]|nazywam si[eę]) (\p{L}{2,20})(?: (\p{L}+))?/u))) && (!MM || MM.isName(m[1], m[2]))) {
         const n = cap(m[1]); mem.set('name', n);
         return `Miło mi, ${n}! 🐦 Zapamiętam.`;
       }

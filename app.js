@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.22.0';
+  const APP_VERSION = '3.23.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -193,6 +193,9 @@
       const rec = M.recall(text);
       // pytanie o to, co DziobSi wie o użytkowniku (imię, wiek, miasto…): odpowiedź prosto z pamięci – zawsze dokładna, bez kredytów
       if (rec) { lastSrc = 'mem'; return rec; }
+      // rozmowy z innych czatów: „o czym ostatnio rozmawialiśmy?”, „co mówiłem o piłce?”
+      { const pr = M.pastRecall(text) || M.pastAbout(text, history.filter(m => m.role === 'user' && m.text).map(m => m.text)); if (pr) { lastSrc = 'mem'; return pr; } }
+      if (!memHint && M.isMeme(lower) && !/mam na imi/.test(lower)) memHint = 'Użytkownik używa memu albo slangu z TikToka (np. „six seven”/67, skibidi, sigma, rizz) – to żart, nie imię ani prawdziwa informacja. Odpowiedz na luzie, z humorem, krótko.';
       // pytania o uczucia DziobSi do użytkownika: model ma pewność, że go lubi
       // nastrój i prośby o tekst – model sam ich często nie łapie („mam dość szkoły” → „to fajne!”)
       if (!memHint && /(mam do[sś][cć]|nudzi mi si|nudz[eę] si|nienawidz[eę]|wkurza mnie|wkurzaj[aą] mnie|smutno|jestem smutn|źle mi|zle mi|jest mi źle|jest mi zle|boj[eę] si|stresuj|zm[eę]czon|nie chce mi si|beznadziej|do dupy|chujowo|płacz|placz)/.test(lower)) memHint = 'Użytkownik ma zły nastrój (jest zmęczony, znudzony, smutny albo zły). Okaż zrozumienie i zaproponuj coś miłego – nie pisz, że to fajne ani że się cieszysz.';
@@ -201,7 +204,7 @@
       if (!memHint && /(pogod|b[eę]dzie pada|czy pada|b[eę]dzie (deszcz|[sś]nieg|ciep|zimn|s[lł]o[nń])|ile stopni|temperatur[ay]? (jutro|dzi|teraz))/.test(lower)) memHint = 'Nie znasz pogody ani prognozy i nie wolno Ci jej zgadywać. Powiedz krótko, że jej nie sprawdzisz, i poleć aplikację pogodową w telefonie albo stronę IMGW – nie zmieniaj tematu.';
       if (!memHint && /^(a )?co (teraz )?(robisz|porabiasz|tam robisz)/.test(lower)) memHint = 'Użytkownik pyta, co robisz. Jesteś DziobSi w aplikacji: teraz rozmawiasz z nim i chętnie pomożesz. Nie wymyślaj innych zajęć ani pracy.';
       if (!memHint && /^(jak (si[eę] )?(masz|czujesz|leci|tam)|co (u ciebie|s[lł]ycha[cć])|wszystko (ok|dobrze))/.test(lower)) memHint = 'Użytkownik pyta, jak się masz. Odpowiedz, że świetnie, i krótko zapytaj, co u niego.';
-      { const nm = /mam na imi[eę] (\p{L}{2,})/u.exec(text); if (!memHint && nm) memHint = `Użytkownik się przedstawił: ma na imię ${nm[1][0].toUpperCase() + nm[1].slice(1)}. Przywitaj go po imieniu, napisz, że miło go poznać, i zapytaj, co lubi robić – nie wymyślaj nic o jego szkole ani rodzinie.`; }
+      { const nm = /mam na imi[eę] (\p{L}{2,})/u.exec(text); if (!memHint && nm && M.isMeme(text)) memHint = 'Użytkownik żartuje i podaje mem z TikToka (np. „six seven”) zamiast imienia – to NIE jest imię. Zareaguj z humorem i zapytaj o prawdziwe imię.'; if (!memHint && nm) memHint = `Użytkownik się przedstawił: ma na imię ${nm[1][0].toUpperCase() + nm[1].slice(1)}. Przywitaj go po imieniu, napisz, że miło go poznać, i zapytaj, co lubi robić – nie wymyślaj nic o jego szkole ani rodzinie.`; }
       if (!memHint && /(kupi[lł]e[mś]|dosta[lł]e[mś]|mam now|wygra[lł]e[mś]|zda[lł]e[mś]|uda[lł]o mi si)/.test(lower)) memHint = 'Użytkownik dzieli się dobrą nowiną. Ciesz się razem z nim (np. „Gratulacje!”) i zapytaj o szczegóły.';
       if (!memHint && /(lubisz|kochasz|nienawidzisz|wkurzam|denerwuj[eę]) (mnie|mni)|jeste[sś]my (przyjaci|kumpl|ziomk)|b[eę]dziesz moim (przyjaciel|kumpl|ziomk)/.test(lower)) memHint = 'DziobSi bardzo lubi użytkownika i chętnie się z nim przyjaźni.';
     }
@@ -259,7 +262,7 @@
       // pogoda: urwane / szablonowe odpowiedzi → jasna informacja
       if (clean && /(pogod|b[eę]dzie pada|czy pada|ile stopni)/.test(lower) && (/^(ale|jednak|lecz|wi[eę]c)\b/i.test(clean) || /\((darmow|aplikacj|nazwa|strona)/i.test(clean))) clean = 'Nie sprawdzę prognozy pogody – zajrzyj do aplikacji pogodowej w telefonie albo na stronę IMGW. ☔';
       // przedstawienie się – DziobSi wita po imieniu
-      { const nm = /mam na imi[eę] (\p{L}{2,})/u.exec(text); if (clean && nm && !new RegExp(nm[1].slice(0, Math.max(3, nm[1].length - 2)), 'i').test(clean)) clean = `Cześć, ${nm[1][0].toUpperCase() + nm[1].slice(1)}! ` + clean.replace(/^(cze[sś][cć]|hej|witaj)[!,.]?\s*/i, ''); }
+      { const nm = /mam na imi[eę] (\p{L}{2,})/u.exec(text); if (clean && nm && !(window.DziobMemory && DziobMemory.isMeme(text)) && !new RegExp(nm[1].slice(0, Math.max(3, nm[1].length - 2)), 'i').test(clean)) clean = `Cześć, ${nm[1][0].toUpperCase() + nm[1].slice(1)}! ` + clean.replace(/^(cze[sś][cć]|hej|witaj)[!,.]?\s*/i, ''); }
       // zły nastrój, a model się cieszy („No co ty! To znaczy, że masz…”) – zaczynamy od zrozumienia
       if (clean && /(mam do[sś][cć]|nudzi mi si|smutno|jestem smutn|[zź]le mi|wkurza mnie|nienawidz[eę]|zm[eę]czon|beznadziej)/.test(lower) && /^(no co ty|to (dobrze|[sś]wietnie|super|fajnie)|super|[sś]wietnie|ciesz[eę] si[eę]|hura|wow)/i.test(clean)) {
         const ss = clean.match(/[^.!?…]+[.!?…]*\s*/g) || [clean]; let i = 1; while (i < ss.length && /^\s*(to znaczy|czyli|wi[eę]c)/i.test(ss[i])) i++;
@@ -489,19 +492,26 @@
     if (i >= 0) chats[i] = c; else chats.push(c);
     chats.sort((a, b) => b.t - a.t);
     store.set('chats', chats.slice(0, 60));
+    updatePast();
   }
-  saveChat(); // obecna rozmowa (także sprzed tej wersji) trafia do historii
+  // pamięć między czatami: tytuły i wiadomości użytkownika z innych rozmów
+  function updatePast() {
+    if (!window.DziobMemory) return;
+    const all = store.get('chats', []).filter(c => c.id !== chatId && c.history && c.history.length);
+    DziobMemory.setPast(all.slice(0, 20).map(c => ({ title: c.title, t: c.t, text: c.history.filter(m => m.role === 'user' && m.text).map(m => m.text) })));
+  }
+  saveChat(); updatePast(); // obecna rozmowa (także sprzed tej wersji) trafia do historii
   function clearChat() {
     saveChat();
     chatId = 'c' + Date.now(); store.set('chatId', chatId);
-    history = []; store.set('history', history); if (window.DziobLLM) DziobLLM.reset(); render();
+    history = []; store.set('history', history); if (window.DziobLLM) DziobLLM.reset(); updatePast(); render();
   }
   function openChat(id) {
     saveChat();
     const c = store.get('chats', []).find(x => x.id === id); if (!c) return;
     chatId = c.id; store.set('chatId', chatId);
     history = c.history || []; store.set('history', history);
-    if (window.DziobLLM) DziobLLM.reset();
+    if (window.DziobLLM) DziobLLM.reset(); updatePast();
     render(); $('#chatsDialog').hidden = true; showTab('chat');
   }
   function renderChats() {

@@ -1,6 +1,7 @@
 /* DziobSi – pamięć: fakty o użytkowniku zapamiętywane z rozmowy (zostają po zamknięciu aplikacji). */
 (function () {
   'use strict';
+  let Mem_isMeme;
 
   const KEY = 'dziobsi:memory';
   const NAME_KEY = 'dziobsi:talk:name'; // wspólne z talk.js
@@ -12,6 +13,11 @@
   // „lubię moją mamę” -> „lubi swoją mamę”
   const third = s => s.replace(/\b(mój|moja|moje|mojego|mojej|moim|moją|moich)\b/g, m => ({ mój: 'swój', moja: 'swoja', moje: 'swoje', mojego: 'swojego', mojej: 'swojej', moim: 'swoim', moją: 'swoją', moich: 'swoich' }[m]));
   const NOT_NAMES = /^(tu|tutaj|tam|zmęczon\p{L}*|głodn\p{L}*|smutn\p{L}*|szczęśliw\p{L}*|chor\p{L}*|w|we|na|z|ze|od|do|po|nie|już|juz|teraz|sam|sama|tak|ok)$/iu;
+
+  // memy i slang z TikToka – to nie są imiona („mam na imię six seven”)
+  const MEMES = /^(six|seven|sigma|skibidi|rizz|rizzler|gyatt|ohio|aura|mewing|npc|cringe|sus|slay|bruh|bro|lol|xd|noob|chad|fanum|tax|delulu|based|goat|pog|kek|yeet|amogus|sheesh|tung|sahur|bombardiro|crocodilo|tralalero|tralala|brainrot|grimace|livvy|bussin|cap|nocap|ratio|w|l|alpha|beta|bot|admin|user|test|nikt|nic|ziomek|ziom|typ|mordo|byku|essa|kox|giga|mega|chill|vibe|vibes|pro|gamer|one|two|three|four|five|eight|nine|ten|zero|jeden|dwa|trzy|cztery|pięć|sześć|siedem|osiem|dziewięć|dziesięć|hej|siema|elo|yo|haha|hahaha|xddd)$/iu;
+  const isName = (w, after) => !NOT_NAMES.test(w) && !MEMES.test(w) && !/^\d/.test(w) && !(after && MEMES.test(after));
+  Mem_isMeme = t => /(six[\s-]*seven|\b67\b|sze[sś][cć] siedem|skibidi|sigma|rizz|gyatt|ohio|mewing|fanum|tung tung|tralalero|bombardiro|brainrot)/i.test(t);
 
   let facts = load(); // [{k:'name'|'like:...', t:'tekst', ts}]
 
@@ -40,11 +46,11 @@
       let m;
 
       // imię
-      if ((m = raw.match(/(?:mam na imi[eę]|nazywam si[eę]|mów mi|mow mi|jestem)\s+([A-ZŁŚŻŹĆŃÓ]\p{L}{1,20})\b/u)) ||
-          (m = low.match(/(?:mam na imi[eę]|nazywam si[eę]|mów mi|mow mi)\s+(\p{L}{2,20})/u))) {
-        if (!NOT_NAMES.test(m[1])) add('name', `Ma na imię ${cap(m[1])}`, cap(m[1]));
+      if ((m = raw.match(/(?:mam na imi[eę]|nazywam si[eę]|mów mi|mow mi|jestem)\s+([A-ZŁŚŻŹĆŃÓ]\p{L}{1,20})(?:[\s-]+(\p{L}+))?/u)) ||
+          (m = low.match(/(?:mam na imi[eę]|nazywam si[eę]|mów mi|mow mi)\s+(\p{L}{2,20})(?:[\s-]+(\p{L}+))?/u))) {
+        if (isName(m[1], m[2])) add('name', `Ma na imię ${cap(m[1])}`, cap(m[1]));
       } else if (prevBot && /(jak (masz na imi[eę]|si[eę] nazywasz)|twoje imi[eę]|imi[eę]\?)/i.test(prevBot) &&
-                 (m = raw.match(/^(\p{L}{2,20})[.!]?$/u)) && !NOT_NAMES.test(m[1])) {
+                 (m = raw.match(/^(\p{L}{2,20})[.!]?$/u)) && isName(m[1])) {
         add('name', `Ma na imię ${cap(m[1])}`, cap(m[1]));
       }
       // wiek, miejsce
@@ -63,6 +69,9 @@
         const who = m[1].toLowerCase(), nm = m[2] ? cap(m[2]) : m[3];
         add('has:' + who, nm ? (m[2] ? `Ma ${who} o imieniu ${nm}` : `Ma ${who}: ${nm}`) : `Ma ${who}`);
       }
+      if ((m = raw.match(/(?:^|[\s,])interesuj[eę] si[eę] ([^.,!?]{2,40})/iu))) add('like:' + clean(m[1]).toLowerCase(), `Interesuje się: ${third(clean(m[1]))}`);
+      if ((m = raw.match(/(?:^|[\s,])(?:cz[eę]sto |du[zż]o )?gram w ([^.,!?]{2,30})/iu)) && !/^(to|t[eę]|co)\b/i.test(m[1])) add('play:' + clean(m[1]).toLowerCase(), `Gra w ${clean(m[1])}`);
+      if ((m = raw.match(/(m[oó]j|moja) (pies|kot|chomik|kr[oó]lik|papuga|brat|siostra|przyjaciel|przyjaci[oó][lł]ka|kumpel|dziewczyna|ch[lł]opak) (?:ma na imi[eę]|nazywa si[eę]) (\p{L}{2,20})/iu)) && isName(m[3])) { const acc = { pies: 'psa', kot: 'kota', chomik: 'chomika', królik: 'królika', krolik: 'królika', papuga: 'papugę', brat: 'brata', siostra: 'siostrę', przyjaciel: 'przyjaciela', przyjaciółka: 'przyjaciółkę', przyjacolka: 'przyjaciółkę', kumpel: 'kumpla', dziewczyna: 'dziewczynę', chłopak: 'chłopaka', chlopak: 'chłopaka' }[m[2].toLowerCase()] || m[2].toLowerCase(); add('has:' + acc, `Ma ${acc} o imieniu ${cap(m[3])}`); }
       // jawna prośba
       if (!added.length && (m = raw.match(/^zapami[eę]taj(?:\s*[,:]?\s*(?:[zż]e|to))?[,:]?\s+(.{3,100})$/iu))) add('note:' + clean(m[1]).toLowerCase(), `Prosił(a), by zapamiętać: „${clean(m[1])}”`);
       return added;
@@ -85,6 +94,27 @@
       return null;
     },
 
+    isMeme(t) { return Mem_isMeme(t); },
+    isName(w, after) { return isName(w, after); },
+    /* rozmowy z innych czatów: [{title, t, text}] – ustawia aplikacja */
+    past: [],
+    setPast(list) { this.past = list || []; },
+    pastRecall(text) {
+      const t = text.toLowerCase().replace(/[?!.]+$/, '').trim();
+      if (!/(o czym (my )?(ostatnio |wcze[sś]niej |wczoraj |ostatnim razem |poprzednio )?(rozmawiali[sś]my|gadali[sś]my|pisali[sś]my|m[oó]wili[sś]my)|pami[eę]tasz,? (nasz[aą] |poprzedni[aą] |ostatni[aą] |wcze[sś]niejsz[aą] )?(rozmow|czat)|co (ci )?(m[oó]wi[lł]e[mś]|pisa[lł]e[mś]) (wcze[sś]niej|ostatnio|wczoraj|w innym czacie))/.test(t)) return null;
+      if (!this.past.length) return 'To nasza pierwsza rozmowa – jeszcze nie mamy wspólnych wspomnień 🐦';
+      const ago = ms => { const d = Math.round((Date.now() - ms) / 864e5); return d <= 0 ? 'dziś' : d === 1 ? 'wczoraj' : `${d} dni temu`; };
+      return 'Pamiętam nasze wcześniejsze rozmowy 🐦\n' + this.past.slice(0, 5).map(c => `• ${c.title} (${ago(c.t)})`).join('\n') + '\nO czym chcesz pogadać dalej?';
+    },
+    /* fragment wcześniejszych rozmów pasujący do pytania („co mówiłem o piłce?”) */
+    pastAbout(text, current = []) {
+      const m = /(?:co (?:ci )?(?:m[oó]wi[lł]e[mś]|pisa[lł]e[mś]|opowiada[lł]e[mś])|pami[eę]tasz,? co (?:m[oó]wi[lł]e[mś]|pisa[lł]e[mś])) (?:o|na temat) (\p{L}{3,})/iu.exec(text);
+      if (!m) return null;
+      const ASK = /(co (ci )?(m[oó]wi[lł]e[mś]|pisa[lł]e[mś]|opowiada[lł]e[mś])|pami[eę]tasz)/i;
+      const stem = m[1].toLowerCase().slice(0, Math.max(3, Math.min(m[1].length - 3, 5)));
+      for (const c of [{ text: current }, ...this.past]) { const hit = (c.text || []).find(x => !ASK.test(x) && x.toLowerCase().includes(stem)); if (hit) return `Pamiętam! Pisałeś: „${hit.slice(0, 140)}” 🐦`; }
+      return 'Nie pamiętam, żebyś mi o tym pisał 🤔 Opowiesz?';
+    },
     /* tekst do instrukcji modelu */
     prompt() {
       if (!facts.length) return '';
