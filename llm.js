@@ -145,6 +145,7 @@ function tidy(text, sources, userText) {
       /w tym (pi[eę]knym |wspania[lł]ym )?(mie[sś]cie|kraju)/i,
       /w tym roku (mamy|jest|b[eę]dzie) rok/i,
       /to (bardzo )?mi[lł]a rzecz (powiedzie[cć]|do powiedzenia)/i,
+      /^\s*to (s[aą] )?pewn\p{L}* fakt\p{L}*[.!]?\s*$/iu,
     ];
     if (!/prac/.test(u)) drop.push(/\b(w|z) pracy\b/i, /jak (ci )?(tam )?w pracy/i);
     if (!/dzieci|dziecko|syn|c[oó]rk/.test(u)) drop.push(/(i )?jak (tam )?dzieci|twoje dzieci|twoich dzieci/i);
@@ -152,8 +153,12 @@ function tidy(text, sources, userText) {
     if (!/^(jak (si[eę] )?(masz|czujesz)|co s[lł]ycha)/.test(u)) drop.push(/^\s*(a )?jak si[eę] (masz|czujesz)\?\s*$/i);
     const parts = text.split(/(?<=[.!?…])[ \t]+/u);
     const kept = parts.filter(x => !drop.some(r => r.test(x)));
-    if (kept.length && kept.join(' ').replace(/[^\p{L}]/gu, '').length >= 12) text = kept.join(' ');
+    if (kept.length && kept.join(' ').replace(/[^\p{L}]/gu, '').length >= 6) text = kept.join(' ');
     if (!/dzi[eę]k/.test(u)) text = text.replace(/^dzi[eę]kuj[eę] bardzo!\s*/i, '');
+    text = text.replace(/^(dobrze ci idzie|[sś]wietnie ci idzie|brawo)!\s*/i, '');
+    // wzory z encyklopedii, które po wycięciu znaczników wyglądają jak bełkot („postaci ab”, „(a0 nie jest określone)”)
+    text = text.replace(/\s+postaci [a-z]{1,3}(?=[,.\s])/g, '').replace(/\s*\([^()]*\b[a-z]\d\b[^()]*\)/g, '');
+    text = text.replace(/(\s|^)(\d)\s+(?=\p{Lu})/gu, (m, a, d) => /\d\)/.test(text) ? `${a}${d}) ` : m);
   }
   // powtórzone zdania/wersy w jednej odpowiedzi – zostaje pierwsze wystąpienie
   { const seen = new Set(); text = text.split(/(?<=[.!?…])[ \t]+|(?<=\n)/u).filter(s => { const k = s.toLowerCase().replace(/[^\p{L}]/gu, ''); if (k.length < 8) return true; if (seen.has(k)) return false; seen.add(k); return true; }).reduce((acc, s) => acc + (acc && !acc.endsWith('\n') ? ' ' : '') + s, '').replace(/ ?\n ?/g, '\n'); }

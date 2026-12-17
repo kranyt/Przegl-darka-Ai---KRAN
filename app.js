@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.28.0';
+  const APP_VERSION = '3.29.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -165,8 +165,24 @@
     [/(jaki|kt[oó]ry) (jest )?najwy[zż]sz\p{L}* (szczyt|g[oó]r)\p{L}* (na )?(świecie|swiecie|ziemi)/u, 'najwyższy szczyt świata to Mount Everest (8849 m n.p.m.).'],
     [/(jaki|kt[oó]ry) (jest )?najwi[eę]ksz\p{L}* ocean/u, 'największy ocean to Ocean Spokojny (Pacyfik).'],
     [/(jakie|kt[oó]re) (jest )?najszybsz\p{L}* zwierz/u, 'najszybsze zwierzę lądowe to gepard (do ok. 110 km/h); najszybszy ptak to sokół wędrowny w locie nurkowym (ponad 300 km/h).'],
+    [/(czym )?(si[eę] )?r[oó][zż]ni (si[eę] )?wirus\p{L}* (od|i) bakteri|r[oó][zż]nic\p{L}* (mi[eę]dzy )?wirus\p{L}* (a|i) bakteri/u, 'bakterie to żywe, jednokomórkowe organizmy – same się rozmnażają i leczy się je antybiotykami; wirusy są dużo mniejsze, nie są komórkami, mnożą się tylko wewnątrz cudzych komórek, a antybiotyki na nie nie działają.'],
     [/temperatur\p{L}* wrzenia wody|w jakiej temperaturze (wrze|gotuje si[eę]) woda/u, 'woda wrze w 100°C (przy normalnym ciśnieniu).'],
     [/w jakiej temperaturze (zamarza|zamarznie) woda|temperatur\p{L}* zamarzania wody/u, 'woda zamarza w 0°C.'],
+  ];
+
+  /* ---------- proste przepisy (model często myli składniki) ---------- */
+  const RECIPES = [
+    [/jajeczn|jajcan/, 'Jajecznica 🍳\nSkładniki: 3 jajka, łyżka masła, sól, pieprz (może być szczypiorek).\n1. Rozgrzej masło na patelni na małym ogniu.\n2. Wbij jajka, dodaj szczyptę soli.\n3. Mieszaj łopatką, aż jajka się zetną, ale będą jeszcze wilgotne (2–3 min).\n4. Posyp pieprzem i szczypiorkiem – gotowe!'],
+    [/omlet/, 'Omlet 🍳\nSkładniki: 3 jajka, 2 łyżki mleka, sól, łyżka masła.\n1. Roztrzep jajka z mlekiem i solą.\n2. Rozgrzej masło na patelni.\n3. Wlej masę i smaż na małym ogniu pod przykryciem 3–4 min.\n4. Złóż na pół i podawaj (możesz dodać ser albo szynkę).'],
+    [/nale[sś]nik/, 'Naleśniki 🥞\nSkładniki: 1 szklanka mąki, 1 szklanka mleka, 1/2 szklanki wody, 2 jajka, szczypta soli, 2 łyżki oleju.\n1. Zmiksuj wszystko na gładkie ciasto.\n2. Rozgrzej patelnię i posmaruj ją odrobiną oleju.\n3. Wlej cienką warstwę ciasta i smaż ok. 1 min z każdej strony.\n4. Podawaj z dżemem, serem albo nutellą.'],
+    [/kanapk/, 'Kanapka 🥪\nSkładniki: 2 kromki chleba, masło, ser, szynka, pomidor, sałata.\n1. Posmaruj chleb masłem.\n2. Połóż ser i szynkę.\n3. Dodaj plasterki pomidora i liść sałaty.\n4. Przykryj drugą kromką – gotowe!'],
+    [/tost/, 'Tosty 🥪\nSkładniki: chleb tostowy, ser, szynka, masło.\n1. Posmaruj chleb masłem z zewnątrz.\n2. Do środka włóż ser i szynkę.\n3. Opiekaj w tosterze albo na patelni 2–3 min z każdej strony, aż ser się roztopi.'],
+    [/makaron|spaghett/, 'Makaron 🍝\n1. Zagotuj dużo wody w garnku i dodaj łyżeczkę soli.\n2. Wsyp makaron i gotuj tyle minut, ile jest napisane na opakowaniu (zwykle 8–10), co jakiś czas mieszając.\n3. Odcedź na sitku.\n4. Dodaj sos (np. pomidorowy) albo masło i ser.'],
+    [/herbat/, 'Herbata 🍵\n1. Zagotuj wodę.\n2. Włóż torebkę herbaty do kubka i zalej wrzątkiem.\n3. Odczekaj 3–5 minut i wyjmij torebkę.\n4. Dodaj cukier, miód albo cytrynę – jak lubisz.'],
+    [/kakao/, 'Kakao ☕\nSkładniki: kubek mleka, 1–2 łyżeczki kakao, 1–2 łyżeczki cukru.\n1. Wymieszaj kakao z cukrem i odrobiną zimnego mleka na gładko.\n2. Podgrzej resztę mleka (nie zagotuj).\n3. Wlej ciepłe mleko do kakao i dobrze wymieszaj.'],
+    [/ry[zż]/, 'Ryż 🍚\n1. Wypłucz szklankę ryżu na sitku.\n2. Wsyp do garnka z 2 szklankami osolonej wody.\n3. Gotuj pod przykryciem na małym ogniu 15–18 min, aż wchłonie wodę.\n4. Zdejmij z ognia i odstaw na 5 min.'],
+    [/frytk/, 'Frytki 🍟\nSkładniki: 4 ziemniaki, 2 łyżki oleju, sól.\n1. Obierz ziemniaki i pokrój w słupki.\n2. Wymieszaj z olejem i solą.\n3. Piecz w piekarniku w 220°C ok. 30 min, przewracając w połowie (albo w frytkownicy beztłuszczowej ok. 20 min).'],
+    [/jajk\p{L}* na (twardo|mi[eę]kko)|ugotowa[cć] jajk/u, 'Jajka na twardo / na miękko 🥚\n1. Włóż jajka do garnka z wodą i zagotuj.\n2. Od zagotowania gotuj: na miękko 4 min, na twardo 9–10 min.\n3. Przełóż do zimnej wody, żeby łatwo się obierały.'],
   ];
 
   /* ---------- powitania, pożegnania, komplementy, slang ---------- */
@@ -206,6 +222,7 @@
     // „co to znaczy sigma?”, „co znaczy rizz”, „co to jest skibidi?”
     const sl = /^(?:a )?co (?:to )?(?:znaczy|oznacza|jest|to) (?:s[lł]owo )?[„"]?(.+?)[”"]?$/.exec(t);
     if (sl && SLANG[sl[1]]) return SLANG[sl[1]];
+    if (/^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć]|zaparzy[cć]|robi)|przepis na|jak si[eę] robi) /.test(t)) { const r = RECIPES.find(x => x[0].test(t)); if (r) return r[1]; }
     if (/^(siema(nko)?|hej(ka|o)?|cze[sś][cć]|elo|elo elo|yo|witaj|witam|hello|hi|dzie[nń] dobry|dobry wiecz[oó]r|siemka|czo[lł]em|hejo|cze)( (ziom(ek|ku)?|dziobsi|stary|byku|mordo|bracie))?$/.test(t))
       return pickOne([`Siema${you}! 👋 W czym mogę pomóc?`, `Hej${you}! 🐦 Co dziś robimy?`, `Cześć${you}! 😊 O co chcesz zapytać?`]);
     if (/^(a )?(co tam|co tam u ciebie|co s[lł]ycha[cć]|co u ciebie|co tam s[lł]ycha[cć]|jak leci|jak tam|co nowego)( (ziom(ek|ku)?|dziobsi|stary))?$/.test(t))
@@ -281,7 +298,7 @@
       // pytania o uczucia DziobSi do użytkownika: model ma pewność, że go lubi
       // nastrój i prośby o tekst – model sam ich często nie łapie („mam dość szkoły” → „to fajne!”)
       if (!memHint && /(mam do[sś][cć]|nudzi mi si|nudz[eę] si|nienawidz[eę]|wkurza mnie|denerwuje mnie|wściekł|wsciekl|wkurzaj[aą] mnie|smutno|jestem smutn|źle mi|zle mi|jest mi źle|jest mi zle|boj[eę] si|stresuj|zm[eę]czon|nie chce mi si|beznadziej|do dupy|chujowo|płacz|placz)/.test(lower)) memHint = 'Użytkownik ma zły nastrój (jest zmęczony, znudzony, smutny albo zły). Okaż zrozumienie i zaproponuj coś miłego – nie pisz, że to fajne ani że się cieszysz.';
-      if (!memHint) { const f = FACTS.find(x => x[0].test(lower)); if (f) memHint = 'Pewny fakt (powiedz go wprost, nic nie dodawaj o bieżącym roku): ' + f[1]; }
+      if (!memHint) { const f = FACTS.find(x => x[0].test(lower)); if (f) memHint = 'Odpowiedz krótko, opierając się na tym (nie dodawaj nic o bieżącym roku): ' + f[1]; }
       if (!memHint && /(przet[lł]umacz|t[lł]umaczeni|po angielsku|po niemiecku|po hiszpa[nń]sku|po francusku|po w[lł]osku|po rosyjsku|po ukrai[nń]sku|na (angielski|niemiecki|hiszpa[nń]ski|francuski|w[lł]oski|rosyjski|ukrai[nń]ski|polski))/.test(lower)) memHint = 'Użytkownik prosi o tłumaczenie. Odpowiedz jednym krótkim zdaniem w stylu: „Dziękuję” po angielsku to „Thank you”. Możesz dodać jeden przykład. Nie dziękuj i nie komentuj.';
       if (!memHint && /^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć]|zaparzy[cć])|przepis na|jak si[eę] robi) .*(jajeczn|jajk|jaj|nale[sś]nik|ciast|pizz|zup|makaron|spaghett|kanapk|tost|frytk|placki|omlet|herbat|kaw|kakao|ry[zż]|ziemniak|kotlet|sa[lł]atk|deser|go[fr]+|pierogi|nale)/.test(lower)) memHint = 'Użytkownik prosi o przepis. Podaj krótki przepis: składniki w jednym zdaniu i 3–5 ponumerowanych kroków. Bez żartów i bez dopytywania.';
       if (!memHint && /(jak (si[eę] )?(nauczy[cć]|uczy[cć]|przygotowa[cć] do|pogodzi[cć]|przeprosi[cć]|poradzi[cć]|pozby[cć]|skupi[cć]|zmotywowa[cć]|zasn[aą][cć]|zaprzyja[zź]ni[cć]|pozna[cć]|zagada[cć]|nie stresowa[cć])|co (mam )?(robi[cć]|zrobi[cć])\b|co powinien(e|n)?m|pom[oó][zż] mi|pomocy|pora[dź][zź]|daj (mi )?rad|potrzebuj[eę] rady|pok[lł][oó]ci[lł](e|a)m si[eę]|k[lł][oó]c[eę] si[eę])/.test(lower) && !/(gr[eęay]|kod|program|stron[eęay]|obraz|rysun)/.test(lower)) memHint = 'Użytkownik prosi o radę. Daj 2–3 konkretne, praktyczne rady (krótko, po kolei), życzliwie. Nie zaczynaj od „No to” i nie zmieniaj tematu.';
