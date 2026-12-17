@@ -171,6 +171,8 @@ function tidy(text, sources, userText) {
     if (!/\?/.test(u)) text = text.replace(/^dzi[eę]kuj[eę] za pytanie[.!]?\s*/i, '');
     if (!/\?/.test(u)) text = text.replace(/^dobrze, [zż]e pytasz[.!]?\s*/i, '');
     text = text.replace(/^mam to[.!]\s*/i, '');
+    text = text.replace(/^(no wi[eę]c\.\.\.|tro(ch|h)[eę] si[eę] tym zainteresowa[lł]em\.\.\.|w[lł]a[sś]nie teraz czytam[^.!?]*[.!?…]+)\s*/i, '');
+    if (!/^(cze[sś][cć]|hej|siema|elo|witaj|dzie[nń] dobry|yo)/.test(u)) text = text.replace(/^(cze[sś][cć]|hej|witaj|siema)( \p{L}+)?[!,.]\s+(?=\p{L})/iu, '');
     text = text.replace(/\s*\bi tak dalej\.*\s*$/i, '');
     text = text.replace(/^(dobrze ci idzie|[sś]wietnie ci idzie|brawo)!\s*/i, '');
     text = text.replace(/\s*\((dowcip|[zż]art|kawa[lł])[^)]{0,40}\)/gi, '');

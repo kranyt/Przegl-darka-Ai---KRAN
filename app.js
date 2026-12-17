@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.33.0';
+  const APP_VERSION = '3.34.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -221,6 +221,8 @@
     [/(co to (jest )?|jak (obliczy[cć]|policzy[cć]) |wz[oó]r na )pole ko[lł]a/u, 'pole koła = π · r² (pi razy promień do kwadratu), gdzie π ≈ 3,14.'],
     [/(jak (obliczy[cć]|policzy[cć]) |wz[oó]r na )obw[oó]d ko[lł]a/u, 'obwód koła = 2 · π · r (albo π · d, gdzie d to średnica), π ≈ 3,14. Np. dla r = 5 cm: ok. 31,4 cm.'],
     [/(jak (obliczy[cć]|policzy[cć]) |wz[oó]r na )obw[oó]d (kwadratu|prostok[aą]ta)/u, 'obwód kwadratu = 4 · a, a prostokąta = 2 · a + 2 · b (suma wszystkich boków).'],
+    [/co to (jest )?sudoku|czym jest sudoku|wyt[lł]umacz (prosto )?co to sudoku/u, 'sudoku to łamigłówka liczbowa: plansza 9×9 podzielona na kwadraty 3×3. Trzeba wpisać cyfry 1–9 tak, żeby w każdym wierszu, kolumnie i kwadracie każda cyfra była tylko raz. 🧩'],
+    [/co to (jest )?pa[nń]stwo\b|czym jest pa[nń]stwo/u, 'państwo to kraj z własnym terytorium (granicami), ludźmi, którzy w nim mieszkają, i władzą, która ustala prawo – np. Polska.'],
   ];
 
   /* ---------- proste przepisy (model często myli składniki) ---------- */
@@ -235,6 +237,14 @@
     [/kakao/, 'Kakao ☕\nSkładniki: kubek mleka, 1–2 łyżeczki kakao, 1–2 łyżeczki cukru.\n1. Wymieszaj kakao z cukrem i odrobiną zimnego mleka na gładko.\n2. Podgrzej resztę mleka (nie zagotuj).\n3. Wlej ciepłe mleko do kakao i dobrze wymieszaj.'],
     [/ry[zż]/, 'Ryż 🍚\n1. Wypłucz szklankę ryżu na sitku.\n2. Wsyp do garnka z 2 szklankami osolonej wody.\n3. Gotuj pod przykryciem na małym ogniu 15–18 min, aż wchłonie wodę.\n4. Zdejmij z ognia i odstaw na 5 min.'],
     [/frytk/, 'Frytki 🍟\nSkładniki: 4 ziemniaki, 2 łyżki oleju, sól.\n1. Obierz ziemniaki i pokrój w słupki.\n2. Wymieszaj z olejem i solą.\n3. Piecz w piekarniku w 220°C ok. 30 min, przewracając w połowie (albo w frytkownicy beztłuszczowej ok. 20 min).'],
+    [/koktajl|smoothie|shake/, 'Koktajl owocowy 🥤 (bez alkoholu)\nSkładniki: 1 banan, garść truskawek lub innych owoców, 1 szklanka mleka albo jogurtu, łyżeczka miodu.\n1. Obierz i pokrój owoce.\n2. Wrzuć wszystko do blendera.\n3. Miksuj ok. 30 sekund na gładko.\n4. Przelej do szklanki – możesz dodać kostki lodu.'],
+    [/lemoniad/, 'Lemoniada 🍋\nSkładniki: 2 cytryny, 1 litr wody, 2–3 łyżki miodu lub cukru, kilka listków mięty, lód.\n1. Wyciśnij sok z cytryn.\n2. Wymieszaj go z wodą i miodem, aż się rozpuści.\n3. Dodaj miętę i lód.\n4. Wstaw na chwilę do lodówki – gotowe!'],
+    [/gofr/, 'Gofry 🧇\nSkładniki: 2 szklanki mąki, 2 szklanki mleka, 2 jajka, 4 łyżki oleju, 2 łyżki cukru, łyżeczka proszku do pieczenia, szczypta soli.\n1. Zmiksuj wszystko na gładkie ciasto.\n2. Rozgrzej gofrownicę i posmaruj olejem.\n3. Nakładaj ciasto i piecz 3–4 min, aż będą złote.\n4. Podawaj z bitą śmietaną i owocami.'],
+    [/popcorn/, 'Popcorn 🍿\n1. Wlej 2 łyżki oleju do dużego garnka i rozgrzej.\n2. Wsyp pół szklanki ziaren kukurydzy i przykryj pokrywką.\n3. Potrząsaj garnkiem, aż przestanie strzelać (2–3 min).\n4. Posól albo posyp cukrem. Uważaj – garnek jest gorący (najlepiej z dorosłym)!'],
+    [/pizz/, 'Pizza 🍕\nSkładniki: 2 szklanki mąki, 1 łyżeczka suchych drożdży, 3/4 szklanki ciepłej wody, 2 łyżki oliwy, sól, sos pomidorowy, ser mozzarella, dodatki.\n1. Wymieszaj mąkę, drożdże, wodę, oliwę i sól; zagnieć ciasto i odstaw na 1 godzinę.\n2. Rozwałkuj na blachę, posmaruj sosem.\n3. Posyp serem i ulubionymi dodatkami.\n4. Piecz 12–15 min w 230°C.'],
+    [/ciast|ciasteczk|babk|muffin/, 'Proste ciasto (babka) 🍰\nSkładniki: 4 jajka, 1 szklanka cukru, 2 szklanki mąki, 1/2 szklanki oleju, 1/2 szklanki mleka, 2 łyżeczki proszku do pieczenia.\n1. Ubij jajka z cukrem na puszysto.\n2. Dodaj olej i mleko, potem mąkę z proszkiem – wymieszaj.\n3. Przelej do formy wysmarowanej masłem.\n4. Piecz ok. 45 min w 180°C (sprawdź patyczkiem, czy suchy). Z pomocą dorosłego przy piekarniku!'],
+    [/zup\p{L}* pomidorow/u, 'Zupa pomidorowa 🍅\nSkładniki: 1,5 l bulionu, 1 słoik przecieru pomidorowego, 2 łyżki śmietany, sól, pieprz, makaron lub ryż.\n1. Zagotuj bulion.\n2. Dodaj przecier i gotuj 10 min.\n3. Wymieszaj śmietanę z odrobiną zupy i wlej do garnka.\n4. Dopraw i podawaj z makaronem albo ryżem.'],
+    [/sa[lł]atk/, 'Sałatka 🥗\nSkładniki: sałata, pomidor, ogórek, papryka, ser feta lub mozzarella, oliwa, sól, pieprz.\n1. Umyj i pokrój warzywa.\n2. Dodaj pokrojony ser.\n3. Polej oliwą, dopraw solą i pieprzem.\n4. Wymieszaj – gotowe!'],
     [/jajk\p{L}* na (twardo|mi[eę]kko)|ugotowa[cć] jajk/u, 'Jajka na twardo / na miękko 🥚\n1. Włóż jajka do garnka z wodą i zagotuj.\n2. Od zagotowania gotuj: na miękko 4 min, na twardo 9–10 min.\n3. Przełóż do zimnej wody, żeby łatwo się obierały.'],
   ];
 
@@ -301,7 +311,8 @@
     [/jak zarobi[cć] (pieni[aą]dze|kas[eę]|kieszonkowe)|jak zarobi[cć] jako dziecko/u, 'Kilka uczciwych sposobów 💰\n1. Pomoc w domu za ustalone kieszonkowe (np. sprzątanie, zmywanie).\n2. Pomoc sąsiadom: wyprowadzanie psa, grabienie liści, odśnieżanie (za zgodą rodziców).\n3. Sprzedaż rzeczy, których nie używasz (z pomocą rodziców).\n4. Oszczędzaj część – np. 1/3 każdej kwoty do skarbonki.'],
     [/jak zosta[cć] youtuberem|jak za[lł]o[zż]y[cć] kana[lł]/, 'Jak zacząć na YouTube 🎬\n1. Wybierz temat, który Cię kręci (gry, LEGO, rysowanie, eksperymenty).\n2. Załóż kanał – do 13 lat razem z rodzicami (takie są zasady YouTube).\n3. Nagrywaj krótkie filmy telefonem, ważny jest dobry dźwięk i światło.\n4. Publikuj regularnie i ucz się z komentarzy. Nie podawaj w sieci danych osobowych!'],
     [/jak oszcz[eę]dza[cć]/, 'Oszczędzanie 💰\n1. Ustal cel (np. gra, rower) i ile kosztuje.\n2. Odkładaj stałą część każdej kwoty – np. 1/3.\n3. Trzymaj oszczędności osobno (skarbonka, konto dla dzieci).\n4. Zanim coś kupisz, odczekaj dzień – często okaże się, że wcale tego nie potrzebujesz.'],
-    [/jak (si[eę] )?(nauczy[cć]|uczy[cć]) (angielskiego|j[eę]zyka|niemieckiego)/, 'Spróbuj tak 🌍\n1. Ucz się 10–15 minut codziennie – regularność jest najważniejsza.\n2. Oglądaj bajki i filmiki po angielsku z napisami.\n3. Ucz się słówek w zdaniach, nie pojedynczo.\n4. Mów na głos – nawet do siebie! Możesz też pytać mnie o tłumaczenia 🐦'],
+    [/jak (si[eę] )?(nauczy[cć]|uczy[cć])( si[eę])? (angielskiego|j[eę]zyka|niemieckiego)/, 'Spróbuj tak 🌍\n1. Ucz się 10–15 minut codziennie – regularność jest najważniejsza.\n2. Oglądaj bajki i filmiki po angielsku z napisami.\n3. Ucz się słówek w zdaniach, nie pojedynczo.\n4. Mów na głos – nawet do siebie! Możesz też pytać mnie o tłumaczenia 🐦'],
+    [/jak powiedzie[cć] (rodzicom|mamie|tacie) o (z[lł]ej ocenie|jedynce|uwadze|pa[lł]ie)/, 'Spróbuj tak 💛\n1. Powiedz sam, zanim dowiedzą się z dziennika – to pokazuje, że jesteś odpowiedzialny.\n2. Wybierz spokojny moment i powiedz wprost, co się stało.\n3. Powiedz, co zrobisz, żeby to poprawić (np. nauczysz się i poprosisz o poprawę).\n4. Możesz poprosić o pomoc w nauce – rodzice zwykle bardziej doceniają szczerość niż piątki.'],
     [/jak zapami[eę]ta[cć] daty/, 'Sposoby na daty 📅\n1. Łącz datę z obrazem lub historyjką.\n2. Rób oś czasu i wieszaj ją w pokoju.\n3. Szukaj skojarzeń z liczbami (966 – „chrzest jak 9-6-6”).\n4. Powtarzaj w odstępach: dziś, jutro, za 3 dni, za tydzień.'],
     [/jak (szybko |[lł]atwo |najlepiej )?(zasn[aą][cć]|usn[aą][cć])|nie mog[eę] (za)?sn[aą][cć]|nie mog[eę] spa[cć]/, 'Spróbuj tak 😴\n1. Odłóż telefon pół godziny przed snem (niebieskie światło przeszkadza zasnąć).\n2. Przewietrz pokój – w chłodniejszym śpi się lepiej.\n3. Kładź się codziennie o podobnej porze.\n4. Oddychaj powoli: wdech na 4, wstrzymaj na 4, wydech na 6 – kilka razy.'],
     [/jak przeprosi[cć]/, 'Spróbuj tak 💛\n1. Wybierz spokojny moment i powiedz wprost: „Przepraszam, nie powinienem był…”.\n2. Nie tłumacz się – powiedz, że rozumiesz, co poczuła druga osoba.\n3. Zaproponuj, jak to naprawisz (np. pomożesz, posprzątasz).\n4. Pokaż to też w działaniu – drobny gest (pomoc, rysunek, herbata) bardzo pomaga.'],
@@ -434,6 +445,9 @@
     const sl = /^(?:a )?co (?:to )?(?:znaczy|oznacza|jest|to) (?:s[lł]owo )?[„"]?(.+?)[”"]?$/.exec(t);
     if (sl && SLANG[sl[1]]) return SLANG[sl[1]];
     if (/^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć]|zaparzy[cć]|robi)|przepis na|jak si[eę] robi) /.test(t)) { const r = RECIPES.find(x => x[0].test(t)); if (r) return r[1]; }
+    if (/^(jeste[sś] (g[lł]upi|nudny|beznadziejny|s[lł]aby|g[lł]upia|do niczego|dziwny|wolny)|nie lubi[eę] ci[eę]|nienawidz[eę] ci[eę]|ale z ciebie (g[lł]up|nud))/.test(t)) return 'Przykro mi 😔 Staram się, jak mogę! Powiedz, co mogę zrobić lepiej – chętnie się poprawię. 🐦';
+    if (/^(ok|okej|okay|spoko|aha|acha|no|hmm+|mhm|jasne|dobra|git|elegancko)$/.test(t)) return pickOne(['Spoko! 😊 Jakby co – pytaj o cokolwiek.', 'Okej! 🐦 Jestem tu, gdy będziesz czegoś potrzebować.', 'Git! 👍 Masz jeszcze jakieś pytanie?']);
+    if (/^(xd+|lol|haha+|hehe+|hah|lmao|😂+)$/.test(t)) return pickOne(['😄 Cieszę się, że Cię rozbawiłem!', 'Haha 😂 Dobre! Coś jeszcze?']);
     if (/^(siema(nko)?|hej(ka|o)?|cze[sś][cć]|elo|elo elo|yo|witaj|witam|hello|hi|dzie[nń] dobry|dobry wiecz[oó]r|siemka|czo[lł]em|hejo|cze)( (ziom(ek|ku)?|dziobsi|stary|byku|mordo|bracie))?$/.test(t))
       return pickOne([`Siema${you}! 👋 W czym mogę pomóc?`, `Hej${you}! 🐦 Co dziś robimy?`, `Cześć${you}! 😊 O co chcesz zapytać?`]);
     if (/^(a )?(co tam|co tam u ciebie|co s[lł]ycha[cć]|co u ciebie|co tam s[lł]ycha[cć]|jak leci|jak tam|co nowego)( (ziom(ek|ku)?|dziobsi|stary))?$/.test(t))
@@ -478,7 +492,7 @@
       lastSrc = 'code';
       return `${S.title} 👇 ${DziobGames.describe(S)}\n\`\`\`html\n${code}\n\`\`\``;
     }
-    if (window.DziobCode && !/^(a )?(co to (jest|znaczy)|czym jest|(czy )?(umiesz|potrafisz)|kto |jak (si[eę] )?nauczy)/i.test(text.trim()) && (DziobCode.wants(text) || /^jak (zrobi[cć]|napisa[cć]|stworzy[cć]) (kalkulator|stron\p{L}* internetow|zegar|licznik)/iu.test(text.trim()))) {
+    if (window.DziobCode && !/^(a )?(co to (jest|znaczy)|czym jest|(czy )?(umiesz|potrafisz)|kto |jak (si[eę] )?nauczy|wyja[sś]nij|wyt[lł]umacz|po co|opowiedz o)/i.test(text.trim()) && (DziobCode.wants(text) || /^jak (zrobi[cć]|napisa[cć]|stworzy[cć]) (kalkulator|stron\p{L}* internetow|zegar|licznik)/iu.test(text.trim()))) {
       const c = DziobCode.make(text);
       lastSrc = 'code';
       return `${c.title} 👇\n\`\`\`${c.lang}\n${c.code}\n\`\`\``;
@@ -596,9 +610,10 @@
       if (clean && /z[lł]y nastr[oó]j/.test(memHint || '')) clean = clean.replace(/(^|[.!?…]\s+)(no to |to )?dobrze, [zż]e[^.!?…]*[.!?…]\s*/gi, '$1').trim();
       if (clean && /polecenie/.test(memHint || '')) clean = clean.replace(/^ostatnio (bardzo )?(mi si[eę] podoba[lł]\p{L}*|czyta[lł]em|ogl[aą]da[lł]em|gra[lł]em( w)?)\s*/iu, 'Polecam ');
       // pytanie o wiedzę, a model się wykręca („Czy masz inne pytania?”, „Ale jak się masz?”) – druga próba
-      if (clean && !memHint && /^(co|jak|dlaczego|czemu|ile|kto|gdzie|kiedy|czy|po co|z czego|sk[aą]d)\b/.test(lower) && /(czy masz (jakie[sś] )?inne pytani|porozmawia[cć] o czym[sś] innym|ale jak si[eę] (masz|czujesz)|jak si[eę] czujesz og[oó]lnie|o czym chcesz)/i.test(clean)) {
+      if (clean && !memHint && /^(co|jak|dlaczego|czemu|ile|kto|gdzie|kiedy|czy|po co|z czego|sk[aą]d)\b/.test(lower) && /(czy masz (jakie[sś] )?inne pytani|porozmawia[cć] o czym[sś] innym|ale jak si[eę] (masz|czujesz)|jak si[eę] czujesz og[oó]lnie|o czym chcesz|nie wiem, o czym m[oó]wisz|czytam artyku[lł]|^.{0,60}\.\.\.$)/i.test(clean)) {
         try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(text), () => {}, { hint: 'Odpowiedz rzeczowo i konkretnie na to pytanie w 1–3 zdaniach. Nie zadawaj pytań.' }))); if (again && !/czy masz (jakie[sś] )?inne pytani|ale jak si[eę] masz/i.test(again)) clean = again; } catch (e) { /* zostaw */ }
       }
+      if (clean && /(w[oó]dk|alkohol|piwo|piwa|wino\b|wina\b|rum\b|whisk|drink)/i.test(clean) && !/(alkohol|piw|win|w[oó]dk)/i.test(lower)) clean = clean.split(/(?<=[.!?…])\s+/).filter(x => !/(w[oó]dk|alkohol|piwo|piwa|wino\b|wina\b|rum\b|whisk|drink)/i.test(x)).join(' ') || 'Tego nie polecę 🙂 Zapytaj mnie o coś innego!';
       // wiersz / rap / rymowanka bez wersów – druga próba
       if (clean && /(wiersz|rym|rap|piosenk|limeryk)/.test(lower) && /tekst/.test(memHint || '') && !/\n/.test(clean)) {
         try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(text), () => {}, { hint: 'Napisz 4–6 krótkich rymowanych wersów, KAŻDY w nowej linii. Bez wstępu i bez komentarza.' }))); if (again && /\n/.test(again)) clean = again; } catch (e) { /* zostaw */ }
