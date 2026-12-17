@@ -360,3 +360,7 @@ body.on-chat .top .credit-chip:not([hidden]) { display: inline-block; }
 
 /* ---------- pasek reklamy (strona internetowa) ---------- */
 #adBar { position: fixed; z-index: 19; left: 0; right: 0; bottom: env(safe-area-inset-bottom); height: 60px; overflow: hidden; background: var(--bg, #f5f4ed); }
+#adSide { position: relative; }
+body > #adSide { position: fixed; z-index: 19; right: 12px; top: 50%; transform: translateY(-50%); }
+.ad-chats { display: flex; justify-content: center; padding: 12px 0 4px; }
+.ad-x { position: absolute; top: -10px; right: -10px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 14px; line-height: 22px; cursor: pointer; z-index: 1; }

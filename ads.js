@@ -31,12 +31,38 @@
   }
 
   function adsterra() {
-    if (!C.adsterraCode || !C.adsterraCode.trim()) return false;
-    const bar = document.createElement('div'); bar.id = 'adBar';
-    const f = document.createElement('iframe');
-    f.setAttribute('scrolling', 'no'); f.style.cssText = 'border:0;width:320px;height:50px;display:block;margin:5px auto';
-    f.srcdoc = '<!doctype html><html><body style="margin:0;overflow:hidden">' + C.adsterraCode + '</body></html>';
-    bar.appendChild(f); document.body.appendChild(bar); setH(60);
+    const code = (C.adsterraCode || '').trim();
+    if (!code) return false;
+    const w = +(code.match(/'width'\s*:\s*(\d+)/) || [])[1] || 320;
+    const h = +(code.match(/'height'\s*:\s*(\d+)/) || [])[1] || 50;
+    const frame = () => {
+      const f = document.createElement('iframe');
+      f.setAttribute('scrolling', 'no'); f.title = 'Reklama';
+      f.style.cssText = `border:0;width:${w}px;height:${h}px;display:block;margin:0 auto`;
+      f.srcdoc = '<!doctype html><html><body style="margin:0;overflow:hidden">' + code + '</body></html>';
+      return f;
+    };
+    if (h <= 100) { // niski pasek – na dole ekranu
+      const bar = document.createElement('div'); bar.id = 'adBar'; bar.style.height = (h + 10) + 'px'; bar.style.paddingTop = '5px';
+      bar.appendChild(frame()); document.body.appendChild(bar); setH(h + 10);
+      return true;
+    }
+    // wysoki baner – z boku na dużym ekranie, a na telefonie w oknie „Czaty” (nie zasłania rozmowy)
+    const side = document.createElement('div'); side.id = 'adSide'; side.style.width = w + 'px';
+    const close = document.createElement('button'); close.className = 'ad-x'; close.textContent = '×'; close.title = 'Zamknij reklamę';
+    let closed = false;
+    close.onclick = () => { closed = true; side.remove(); };
+    side.append(close, frame());
+    let inChats = null;
+    const place = () => {
+      if (closed) return;
+      if (innerWidth >= 900) { if (side.parentNode !== document.body) document.body.appendChild(side); }
+      else {
+        const list = document.getElementById('chatsList');
+        if (list && side.parentNode !== list.parentNode) { inChats = inChats || document.createElement('div'); inChats.className = 'ad-chats'; inChats.appendChild(side); list.after(inChats); }
+      }
+    };
+    place(); addEventListener('resize', place);
     return true;
   }
 

@@ -7,6 +7,15 @@ window.DZIOBSI_ADS = {
   admobBanner: '',
   adsenseClient: '',
   adsenseSlot: '',
-  // Adsterra: wklej cały kod baneru 320x50 z panelu Adsterra (Get code) między ` `
-  adsterraCode: ``,
+  // Adsterra: cały kod baneru z panelu Adsterra (Get code) między ` `
+  adsterraCode: `<script>
+  atOptions = {
+    'key' : 'f5b7145aa6528140469050c691fba8a5',
+    'format' : 'iframe',
+    'height' : 300,
+    'width' : 160,
+    'params' : {}
+  };
+</script>
+<script data-cfasync="false" src="https://bellnewyork.org/22/f5b7145aa6528140469050c691fba8a5"></script>`,
 };
