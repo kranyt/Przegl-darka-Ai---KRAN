@@ -75,33 +75,50 @@
     return true;
   }
 
-  // ---------- reklama pełnoekranowa co 10 wiadomości: 5 s + 3 s ----------
-  const KEY = 'dziobsi-ad-count';
+  // ---------- reklamy pełnoekranowe ----------
+  // co 10 wiadomości: 5 s + 3 s · wiadomość > 220 znaków: 5 s + 5 s · > 500 słów: 30 s + 15 s
+  // co 4. wiadomość w rozmowie głosowej: 3 s · wejście do Słownika: 10 s + 10 s
+  const KEY = 'dziobsi-ad-count', KEY_LIVE = 'dziobsi-ad-live';
   let showing = false;
-  function fullscreen() {
-    if (!code || showing) return;
+  const queue = [];
+  function fullscreen(times) {
+    if (!code) return;
+    if (showing) { queue.push(times); return; }
     showing = true;
     const ov = document.createElement('div'); ov.className = 'ad-full';
     const top = document.createElement('div'); top.className = 'ad-full-top';
     const slot = document.createElement('div'); slot.className = 'ad-full-slot';
     ov.append(top, slot); document.body.appendChild(ov);
     const scale = () => Math.max(1, Math.min((innerWidth - 32) / AW, (innerHeight - 120) / AH, 3));
-    const show = (n, secs, next) => {
+    const show = i => {
+      if (i >= times.length) { ov.remove(); showing = false; if (queue.length) fullscreen(queue.shift()); return; }
       slot.replaceChildren(frame(scale()));
-      let left = secs;
-      const upd = () => { top.textContent = `Reklama ${n}/2 · ${left} s`; };
+      let left = times[i];
+      const upd = () => { top.textContent = `Reklama ${i + 1}/${times.length} · ${left} s`; };
       upd();
-      const iv = setInterval(() => { left--; if (left > 0) upd(); else { clearInterval(iv); next(); } }, 1000);
+      const iv = setInterval(() => { left--; if (left > 0) upd(); else { clearInterval(iv); show(i + 1); } }, 1000);
     };
-    show(1, 5, () => show(2, 3, () => { ov.remove(); showing = false; }));
+    show(0);
   }
+  const bump = (key, every) => {
+    const n = (+localStorage.getItem(key) || 0) + 1;
+    if (n >= every) { localStorage.setItem(key, '0'); return true; }
+    localStorage.setItem(key, String(n)); return false;
+  };
   window.DziobAds = {
-    onSend() {
+    onSend(text, live) {
       if (!code) return;
-      const n = (+localStorage.getItem(KEY) || 0) + 1;
-      if (n >= 10) { localStorage.setItem(KEY, '0'); setTimeout(fullscreen, 400); }
-      else localStorage.setItem(KEY, String(n));
+      text = text || '';
+      const words = (text.match(/\S+/g) || []).length;
+      const tenth = bump(KEY, 10);
+      let times = null;
+      if (words > 500) times = [30, 15];
+      else if (text.length > 220) times = [5, 5];
+      else if (tenth) times = [5, 3];
+      if (live && bump(KEY_LIVE, 4) && !times) times = [3];
+      if (times) setTimeout(() => fullscreen(times), 400);
     },
+    onDict() { if (code) fullscreen([10, 10]); },
   };
 
   if (native) { if (C.admobBanner) admob(); else adsterra(); }

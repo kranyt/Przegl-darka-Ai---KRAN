@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.26.0';
+  const APP_VERSION = '3.27.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -33,10 +33,13 @@
   let busy = false;
 
   /* ---------- zakładki ---------- */
+  let curTab = 'chat';
   function showTab(name) {
     document.querySelectorAll('.tabbar button').forEach(x => x.classList.toggle('active', x.dataset.tab === name));
     document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.id === 'tab-' + name));
     document.body.classList.toggle('on-chat', name === 'chat');
+    if (name === 'dict' && curTab !== 'dict' && window.DziobAds) window.DziobAds.onDict();
+    curTab = name;
     $('#btnNew').style.visibility = name === 'chat' ? 'visible' : 'hidden';
   }
   document.querySelectorAll('.tabbar button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
@@ -298,7 +301,7 @@
     if ((!text && !att) || busy) return;
     if (att === pending) clearPending();
     busy = true; setSendMode(true);
-    if (window.DziobAds) window.DziobAds.onSend();
+    if (window.DziobAds) window.DziobAds.onSend(text, live);
     const hello = box.querySelector('.hello'); if (hello) hello.remove();
 
     // Przekleństwa: DziobSi odpowiada normalnie, jakby nic się nie stało (wulgarne słowa po cichu pomija)

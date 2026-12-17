@@ -224,7 +224,7 @@
     /* nieznane słowo → najpodobniejsze znane (literówki: „kotk” → „kotek”, „samohód” → „samochód”) */
     nearest(w) {
       const lw = w.toLowerCase();
-      if (lw.length < 3) return w;
+      if (lw.length < 3 || lw.length > 30) return w; // bardzo długi ciąg liter (np. „aaaa…”) – nie szukamy, bo zawiesza aplikację
       const own = this.rank.get(lw) || 1e9;
       if (own < 150000) return w; // znane słowo (także slang: „matmą”, „elo”, „spoko”) – zostaw
       const big = this.big(), inBig = !!(big && big.has(lw));
