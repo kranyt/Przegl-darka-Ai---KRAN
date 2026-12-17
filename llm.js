@@ -137,7 +137,7 @@ function tidy(text, sources, userText) {
   // słowa z pytania / źródeł przekręcone przez model („Fotosnteza” → „Fotosynteza”)
   const src = new Map(); for (const w of (sources.match(/\p{L}{5,}/gu) || [])) src.set(w.toLowerCase(), w.toLowerCase());
   const near1 = (a, b) => { if (Math.abs(a.length - b.length) > 1 || a === b) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; if (i >= Math.min(a.length, b.length) - 2) return false; /* inna końcówka = odmiana, nie literówka */ return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i); };
-  text = text.replace(/\p{L}{5,}/gu, w => { const lw = w.toLowerCase(); if (src.has(lw) || (window.Brain && window.Brain.ready && window.Brain.has(lw))) return w; for (const s of src.keys()) if (near1(lw, s)) return w[0] !== lw[0] ? s[0].toUpperCase() + s.slice(1) : s; if (lw.length >= 7 && window.Brain && window.Brain.ready) { const dd = x => { const o = []; for (let i = 1; i < x.length; i++) if (x[i] === x[i - 1]) o.push(x.slice(0, i) + x.slice(i + 1)); return o; }; for (const a of dd(lw)) { if (window.Brain.has(a)) return a; for (const b of dd(a)) if (window.Brain.has(b)) return b; } for (const a of dd(lw)) for (const b of [a, ...dd(a)]) { const n = window.Brain.nearest ? window.Brain.nearest(b) : b; if (n !== b && window.Brain.has(n.toLowerCase())) return n; } } /* podwojone litery („nieoorgannicznej”) */ if (lw.length >= 7 && window.Brain && window.Brain.ready && window.Brain.nearest && !(window.Brain.big && window.Brain.big() && window.Brain.big().has(lw))) return window.Brain.nearest(w); return w; });
+  text = text.replace(/\p{L}{5,}/gu, w => { const lw = w.toLowerCase(); if (src.has(lw) || (window.Brain && window.Brain.ready && window.Brain.has(lw))) return w; for (const s of src.keys()) if (near1(lw, s)) return w[0] !== lw[0] ? s[0].toUpperCase() + s.slice(1) : s; if (lw.length >= 7 && window.Brain && window.Brain.ready) { const dd = x => { const o = []; for (let i = 1; i < x.length; i++) if (x[i] === x[i - 1]) o.push(x.slice(0, i) + x.slice(i + 1)); return o; }; for (const a of dd(lw)) { if (window.Brain.has(a)) return a; for (const b of dd(a)) if (window.Brain.has(b)) return b; } for (const a of dd(lw)) for (const b of [a, ...dd(a)]) { const n = window.Brain.nearest ? window.Brain.nearest(b) : b; if (n !== b && window.Brain.has(n.toLowerCase())) return n; } } /* podwojone litery („nieoorgannicznej”) */ if (lw.length >= 7 && window.Brain && window.Brain.ready && window.Brain.nearest && window.Brain.big && window.Brain.big() && !window.Brain.big().has(lw)) return window.Brain.nearest(w); return w; });
   // zmyślone szczegóły o użytkowniku i zbędne doczepki („Jak tam w pracy? I jak dzieci?”, „…w tym pięknym kraju”)
   { const u = (userText || '').toLowerCase();
     const drop = [
@@ -151,7 +151,9 @@ function tidy(text, sources, userText) {
       /zadzwoni[cć]/i,
       /i dodaj co[sś] ciekawego|dodaj co[sś] ciekawego:/i,
       /^\s*(a(le)? )?jak si[eę] (masz|czujesz)( og[oó]lnie)?[ ,]*\p{L}*\?\s*$/iu,
-      /^\s*ostatnio (odkry[lł]em|czyta[lł]em)/i,
+      /^\s*ostatnio (odkry[lł]em|czyta[lł]em|obejrza[lł]em|ogl[aą]da[lł]em)/i,
+      /ostatnio obejrza[lł]em/i,
+      /temperatura jest (obecnie|teraz) \d/i,
       /^\s*\p{L}+ (zosta[lł]a|zosta[lł]|zosta[lł]o|by[lł]a|by[lł])\.\s*$/iu,
       /w nowym (miejscu|roku|mieszkaniu|domu|mie[sś]cie)/i,
       /^\s*i tak dalej\.*\s*$/i,
@@ -174,6 +176,7 @@ function tidy(text, sources, userText) {
     text = text.replace(/^(no wi[eę]c\.\.\.|tro(ch|h)[eę] si[eę] tym zainteresowa[lł]em\.\.\.|w[lł]a[sś]nie teraz czytam[^.!?]*[.!?…]+)\s*/i, '');
     if (!/^(cze[sś][cć]|hej|siema|elo|witaj|dzie[nń] dobry|yo)/.test(u)) text = text.replace(/^(cze[sś][cć]|hej|witaj|siema)( \p{L}+)?[!,.]\s+(?=\p{L})/iu, '');
     text = text.replace(/\s*\bi tak dalej\.*\s*$/i, '');
+    text = text.replace(/\s*\(\s*[.!?]?\s*$/, '.').replace(/\(\s*\.\s*/g, '');
     text = text.replace(/^(dobrze ci idzie|[sś]wietnie ci idzie|brawo)!\s*/i, '');
     text = text.replace(/\s*\((dowcip|[zż]art|kawa[lł])[^)]{0,40}\)/gi, '');
     text = text.replace(/^niestety,?\s+nie pami[eę]tam dok[lł]adnie,?\s+ale\s+(mog[eę] ci powiedzie[cć],?\s+(?:[zż]e\s+)?)?/i, '');

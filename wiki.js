@@ -64,7 +64,13 @@
       const findTitle = async (s, strict) => {
         const d = await get(`${API}?action=query&format=json&origin=*&list=search&srlimit=5&srsearch=${encodeURIComponent(s)}`, ctrl.signal);
         const hits = ((d.query && d.query.search) || []).map(h => h.title);
-        return strict ? hits.find(fits) || null : hits[0] || null;
+        if (strict) return hits.find(fits) || null;
+        // hasła-pułapki: film, miasto, album… o tej samej nazwie (np. „Symetria” – film, „Edison” – miasto)
+        const BAD = /\((film|serial|album|singel|piosenka|miasto|wie[sś]|gmina|miejscowo[sś][cć]|powie[sś][cć]|gra komputerowa|zesp[oó][lł]|ujednoznacznienie|stacja|statek|okr[eę]t)[^)]*\)/i;
+        const tw = (s.toLowerCase().match(/\p{L}{3,}/gu) || []).map(stem);
+        const all = h => tw.length > 0 && tw.every(w => h.toLowerCase().includes(w));
+        const wantsMedia = /film|serial|album|piosenk|miasto|miejscowo/i.test(q.full);
+        return hits.find(h => all(h) && (wantsMedia || !BAD.test(h))) || hits.find(h => wantsMedia || !BAD.test(h)) || hits[0] || null;
       };
       // najpierw sam temat (np. „fotosynteza”), a dla „kiedy/ile/jak…” – całe pytanie
       let title = await findTitle(direct ? q.full : q.topic, direct || q.loose);
@@ -74,6 +80,7 @@
       const page = Object.values((d.query && d.query.pages) || {})[0];
       let ext = page && page.extract ? page.extract.replace(/\[[a-z0-9 ]{1,6}\]/gi, '').replace(/\s*\([^()]*\)/g, '').replace(/\s+/g, ' ').trim() : '';
       if (!ext || /może odnosić się do|może oznaczać:|ujednoznacznienie/i.test(ext)) return null;
+      if (!/film|serial|album|piosenk|miasto|miejscowo|wie[sś]/i.test(q.full) && /^[^.]{0,120}\b(dramat filmowy|film (fabularny|animowany|z \d{4})|serial telewizyjny|album studyjny|miejscowo[sś][cć] w|miasto w hrabstwie|wie[sś] w)/i.test(ext)) return null;
       // usuń obcojęzyczne nazwy („łac. …, niem. …”) i dziel na zdania, nie tnąc na skrótach (ur., m.in., r.)
       ext = ext.replace(/,?\s*(?:łac|niem|ang|gr|fr|ros|wł|hiszp|cz|ukr|lit|biał|słow|węg|jid|hebr|arab|port|niderl|szw|dun|norw|fiń|jap|chiń|kor|tur|stgr|stpol)\.\s[^,–—]*[^,–—\s](?=\s*[,–—])/g, '').replace(/\s+,/g, ',').replace(/,\s*([–—])/g, ' $1');
       const ABBR = /(?:^|\s)(?:ur|zm|ok|tzw|np|m\.in|r|w|św|im|gen|płk|ks|dr|prof|tj|ang|łac|niem|wg|ul|pl|al|tys|mln|mld|nr|godz|min|km|cm|kg|pn|pd|wsch|zach|p\.n\.e|n\.e|[A-ZŁŚŻŹ])\.$/i;

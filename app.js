@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.34.0';
+  const APP_VERSION = '3.35.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -442,7 +442,7 @@
     { const ph = PHYS.exec(t); if (ph) { const v = ph[4]; return /[sś]piewa/.test(v) ? 'Nie mam głosu do śpiewania 😄, ale mogę napisać Ci tekst piosenki albo rap – i przeczytać go na głos przyciskiem 🔊!' : /gra[cć] w/.test(v) ? `Nie mam ciała, więc nie zagram 😄, ale znam zasady i chętnie podpowiem, jak grać lepiej – albo pogadam o meczach!` : `Nie mam ciała, więc tego nie zrobię 😄, ale chętnie podpowiem, jak to robić, albo pogadam o tym!`; } }
     if (/^(czy )?(ty )?jeste[sś] (cz[lł]owiekiem|robotem|botem|ai|sztuczn\p{L}* inteligencj\p{L}*|prawdziw\p{L}*|[zż]yw\p{L}*)$/u.test(t)) return 'Nie jestem człowiekiem 🙂 Jestem DziobSi – sztuczna inteligencja w tej aplikacji, stworzona przez Karola (KRAN). Ale rozmawiam jak kumpel! 🐦';
     if (/^(jak (si[eę] )?nazywasz|jak masz na imi[eę]|kim jeste[sś]|co to za (apka|aplikacja|bot)|jak ci na imi[eę])$/.test(t)) return 'Jestem DziobSi 🐦 (Dziob Inteligence) – Twój asystent AI. Pytaj, o co chcesz!';
-    const sl = /^(?:a )?co (?:to )?(?:znaczy|oznacza|jest|to) (?:s[lł]owo )?[„"]?(.+?)[”"]?$/.exec(t);
+    const sl = /^(?:a )?(?:co (?:to )?(?:znaczy|oznacza|jest|to)|wyja[sś]nij(?: mi)?(?: co to)?(?: (?:znaczy|jest))?|wyt[lł]umacz(?: mi)?(?: prosto)?(?: co to)?(?: (?:znaczy|jest))?) (?:s[lł]owo )?[„"]?(.+?)[”"]?$/.exec(t);
     if (sl && SLANG[sl[1]]) return SLANG[sl[1]];
     if (/^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć]|zaparzy[cć]|robi)|przepis na|jak si[eę] robi) /.test(t)) { const r = RECIPES.find(x => x[0].test(t)); if (r) return r[1]; }
     if (/^(jeste[sś] (g[lł]upi|nudny|beznadziejny|s[lł]aby|g[lł]upia|do niczego|dziwny|wolny)|nie lubi[eę] ci[eę]|nienawidz[eę] ci[eę]|ale z ciebie (g[lł]up|nud))/.test(t)) return 'Przykro mi 😔 Staram się, jak mogę! Powiedz, co mogę zrobić lepiej – chętnie się poprawię. 🐦';
@@ -452,13 +452,13 @@
       return pickOne([`Siema${you}! 👋 W czym mogę pomóc?`, `Hej${you}! 🐦 Co dziś robimy?`, `Cześć${you}! 😊 O co chcesz zapytać?`]);
     if (/^(a )?(co tam|co tam u ciebie|co s[lł]ycha[cć]|co u ciebie|co tam s[lł]ycha[cć]|jak leci|jak tam|co nowego)( (ziom(ek|ku)?|dziobsi|stary))?$/.test(t))
       return pickOne(['Wszystko dobrze, dzięki! 😊 A u Ciebie co słychać?', 'U mnie super – gotowy do pomocy! 🐦 A co u Ciebie?', 'Spoko, dzięki że pytasz! 😄 Co u Ciebie?']);
-    if (/^(dzi[eę]ki |dzi[eę]kuj[eę] )?(dobranoc|branoc|dobrej nocy|kolorowych sn[oó]w|id[eę] spa[cć]|spadam spa[cć])( (ziom(ek|ku)?|dziobsi))?$/.test(t))
+    if (/^(dzi[eę]ki |dzi[eę]kuj[eę] )?(dobranoc|branoc|dobrej nocy|kolorowych sn[oó]w|id[eę] spa[cć]|spadam spa[cć])( (ziom(ek|ku)?|dziobsi|kolego|kole[zż]anko|przyjacielu|stary|mordo|bracie))?$/.test(t))
       return pickOne([`Dobranoc${you}! 🌙 Śpij dobrze!`, `Dobranoc${you}! 😴 Kolorowych snów!`]);
     if (/^(dzi[eę]ki |dzi[eę]kuj[eę] |ok |okej )?(pa+|papa|nara|narka|do (zobaczenia|jutra|widzenia|us[lł]yszenia)|na razie|bye|baj|trzymaj si[eę]|lecę|spadam)( (ziom(ek|ku)?|dziobsi))?$/.test(t))
       return pickOne([`Pa${you}! 👋 Wpadaj, kiedy chcesz!`, `Na razie${you}! 🐦 Do usłyszenia!`, `Trzymaj się${you}! 👋`]);
     if (/^(dzi[eę]ki|dzi[eę]kuj[eę]|dzi[eę]kuj[eę] bardzo|dzi[eę]ki wielkie|thx|thanks|dzi[eę]ks|dzi[eę]ki ziom(ek|ku)?)( (za (pomoc|wszystko|odpowied[zź]|rad[eęy])|bardzo|wielkie))?$/.test(t))
       return pickOne(['Nie ma sprawy! 😊 Pytaj śmiało, jak będziesz czegoś potrzebować.', 'Proszę bardzo! 🐦', 'Spoko, zawsze chętnie pomogę! 😄']);
-    if (/(fajn\p{L}*|super|zajebist\p{L}*|spoko|dobr\p{L}*|naj\p{L}*|kozack\p{L}*|sztos\p{L}*) (apk\p{L}*|aplikacj\p{L}*|apl\p{L}*|bot\p{L}*|ai)|(jeste[sś]|ale z ciebie|ale jeste[sś]) (super|fajn\p{L}*|najlepsz\p{L}*|kozak|sztos|mistrz|zajebist\p{L}*|m[aą]dr\p{L}*|spoko)|(apka|aplikacja|dziobsi) (jest )?(super|sztos|fajna|kozacka|najlepsza|zajebista)/u.test(t) && t.split(' ').length <= 9 && !/\?|czy |nie (jest|jeste)/.test(lower))
+    if (/(fajn\p{L}*|super|zajebist\p{L}*|spoko|dobr\p{L}*|naj\p{L}*|kozack\p{L}*|sztos\p{L}*) (apk\p{L}*|aplikacj\p{L}*|apl\p{L}*|bot\p{L}*|ai)|(jeste[sś]|ale z ciebie|ale jeste[sś]) (super|fajn\p{L}*|najlepsz\p{L}*|kozak|sztos|mistrz|zajebist\p{L}*|m[aą]dr\p{L}*|spoko)|(apka|aplikacja|dziobsi) (jest )?(super|sztos|fajna|kozacka|najlepsza|zajebista)|^(kocham|uwielbiam|lubi[eę]) (t[eę] |twoj[aą] )?(apk\p{L}*|aplikacj\p{L}*|dziobsi)/u.test(t) && t.split(' ').length <= 9 && !/\?|czy |nie (jest|jeste)/.test(lower))
       return pickOne([`Dzięki${you}! 😄 Cieszę się, że Ci się podoba. W czym mogę pomóc?`, 'Wielkie dzięki! 🐦 Robię, co mogę. O co chcesz zapytać?', 'Ale miło! 😊 Dzięki! Pytaj, o co chcesz.']);
     return null;
   }
@@ -497,6 +497,8 @@
       lastSrc = 'code';
       return `${c.title} 👇\n\`\`\`${c.lang}\n${c.code}\n\`\`\``;
     }
+    // „wyjaśnij mi potęga”, „wytłumacz prosto co to mapa”, „po co jest X” → zwykłe pytanie „co to jest X?” (model lepiej rozumie)
+    { const ex = /^(?:wyja[sś]nij|wyt[lł]umacz|om[oó]w)(?: mi)?(?: prosto| kr[oó]tko)?(?: co to(?: jest)?| czym jest)?\s+(.{2,60}?)[?.!]*$/iu.exec(text.trim()) || /^po co (?:jest|s[aą]) (.{2,60}?)[?.!]*$/iu.exec(text.trim()); if (ex && !/(zadani|lekcj|temat|to\b|mi\b)/i.test(ex[1])) text = `co to jest ${ex[1]}?`; }
     const llm = window.DziobLLM;
     lastSrc = 'basic';
     const lower = text.toLowerCase().trim();
@@ -535,7 +537,7 @@
       if (!memHint && /^(a )?(czy )?(umiesz|potrafisz|znasz si[eę] na|grasz w|lubisz gra[cć] w)\b/.test(lower)) memHint = 'Użytkownik pyta, czy coś umiesz. Jesteś DziobSi – asystentem w aplikacji: nie masz ciała, ale znasz zasady i chętnie pomożesz albo wytłumaczysz. Odpowiedz wprost (np. „Znam zasady szachów i mogę Ci pomóc w nauce!”), nie pytaj, co to jest.';
       if (!memHint && /(napisz|wymy[sś]l|u[lł][oó][zż]|stw[oó]rz|zr[oó]b|opowiedz)\b.{0,25}(wiersz|wierszyk|rym|opowiadani|bajk|histori|piosenk|rap|list|limeryk|życzeni|zyczeni)/.test(lower)) memHint = 'Użytkownik prosi o tekst – napisz go od razu (krótki: 4–6 wersów albo zdań), bez dopytywania.';
       if (!memHint && /^(dzi[eę]ki|dzi[eę]kuj[eę]|thx)?[ ,!.]*(pa+|papa|nara|narka|do (zobaczenia|jutra|widzenia|usłyszenia)|dobranoc|na razie|bye|cze[sś][cć] na razie)[ !.🐦👋]*$/u.test(lower)) memHint = 'Użytkownik się żegna – pożegnaj się krótko i ciepło (1 zdanie), bez pytań.';
-      if (!memHint && /(pogod|b[eę]dzie pada|czy pada|b[eę]dzie (deszcz|[sś]nieg|ciep|zimn|s[lł]o[nń])|ile stopni|temperatur[ay]? (jutro|dzi|teraz))/.test(lower)) memHint = 'Nie znasz pogody ani prognozy i nie wolno Ci jej zgadywać. Powiedz krótko, że jej nie sprawdzisz, i poleć aplikację pogodową w telefonie albo stronę IMGW – nie zmieniaj tematu.';
+      if (!memHint && !/^(co to (jest )?|czym jest |wyja[sś]nij( mi)? |wyt[lł]umacz( mi)?( prosto)?( co to)? )(pogod|temperatur|klimat)/.test(lower) && /(pogod|b[eę]dzie pada|czy pada|b[eę]dzie (deszcz|[sś]nieg|ciep|zimn|s[lł]o[nń])|ile stopni|temperatur[ay]? (jutro|dzi|teraz))/.test(lower)) memHint = 'Nie znasz pogody ani prognozy i nie wolno Ci jej zgadywać. Powiedz krótko, że jej nie sprawdzisz, i poleć aplikację pogodową w telefonie albo stronę IMGW – nie zmieniaj tematu.';
       if (!memHint && /^(a )?co (teraz )?(robisz|porabiasz|tam robisz)/.test(lower)) memHint = 'Użytkownik pyta, co robisz. Jesteś DziobSi w aplikacji: teraz rozmawiasz z nim i chętnie pomożesz. Nie wymyślaj innych zajęć ani pracy.';
       if (!memHint && /^(jak (si[eę] )?(masz|czujesz|leci|tam)|co (u ciebie|s[lł]ycha[cć])|wszystko (ok|dobrze))/.test(lower)) memHint = 'Użytkownik pyta, jak się masz. Odpowiedz, że świetnie, i krótko zapytaj, co u niego.';
       { const nm = /mam na imi[eę] (\p{L}{2,})/u.exec(text); if (!memHint && nm && M.isMeme(text)) memHint = 'Użytkownik żartuje i podaje mem z TikToka (np. „six seven”) zamiast imienia – to NIE jest imię. Zareaguj z humorem i zapytaj o prawdziwe imię.'; if (!memHint && nm) memHint = `Użytkownik się przedstawił: ma na imię ${nm[1][0].toUpperCase() + nm[1].slice(1)}. Przywitaj go po imieniu, napisz, że miło go poznać, i zapytaj, co lubi robić – nie wymyślaj nic o jego szkole ani rodzinie.`; }
@@ -627,7 +629,7 @@
         clean = `Nie mam rąk 😄, ale ${/^gra[cć] w /.test(what) ? 'znam zasady gry w ' + what.slice(7) : 'wiem sporo o tym: ' + what} i chętnie Ci pomogę albo wszystko wytłumaczę!`;
       }
       // dowcip: model często pisze pół żartu albo dziwny tekst – wtedy żart z zapasu DziobSi
-      if (clean && /(dowcip|[zż]art|kawa[lł])/.test(lower) && !/\?["”]?\s*[-–—]?\s*["„]?\s*\p{L}[^?]{7,}/u.test(clean)) clean = Brain.joke();
+      if (clean && /(?<!\p{L})(dowcip|[zż]art|kawa[lł])/u.test(lower) && !/\?["”]?\s*[-–—]?\s*["„]?\s*\p{L}[^?]{7,}/u.test(clean)) clean = Brain.joke();
       // pogoda: urwane / szablonowe odpowiedzi → jasna informacja
       if (clean && /(pogod|b[eę]dzie pada|czy pada|ile stopni)/.test(lower) && (/^(ale|jednak|lecz|wi[eę]c)\b/i.test(clean) || /\((darmow|aplikacj|nazwa|strona)/i.test(clean))) clean = 'Nie sprawdzę prognozy pogody – zajrzyj do aplikacji pogodowej w telefonie albo na stronę IMGW. ☔';
       // przedstawienie się – DziobSi wita po imieniu

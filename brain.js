@@ -372,7 +372,7 @@
       if (/co robisz/.test(t)) return 'Czekam na Twoje pytanie 🐦';
       if (/(dzi[eę]kuj[eę]|dzi[eę]ki|thx)/.test(t)) return 'Proszę! 🐦';
       if (/^(ok|okej|spoko|dobrze|super|fajnie|git|xd|haha)\b/.test(t)) return pick(['👍', 'Spoko! 🐦', 'Super!']);
-      if (/(opowiedz )?(dowcip|żart|zart|kawa[lł])/.test(t)) return joke();
+      if (/(?<!\p{L})(opowiedz )?(dowcip|żart|zart|kawa[lł])/u.test(t)) return joke();
 
       if (/(kt[oó]ra (jest )?godzina|jaka godzina)/.test(t))
         return `${new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })} 🕐`;

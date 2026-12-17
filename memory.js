@@ -91,7 +91,7 @@
         const sp = (t.match(/m[oó]j (pies|kot|chomik|kr[oó]lik|brat)|moja (siostra|papuga|świnka)/) || [])[0] || '';
         const acc = { pies: 'psa', kot: 'kota', chomik: 'chomika', królik: 'królika', krolik: 'królika', brat: 'brata', siostra: 'siostr', papuga: 'papug', świnka: 'śwink' }[sp.split(' ')[1]] || '';
         const f = facts.find(x => /o imieniu|: /.test(x.t) && x.k.startsWith('has:' + acc)) || facts.find(x => /o imieniu|: /.test(x.t) && x.k.startsWith('has:'));
-        return f ? f.t.replace(/^Ma /, 'Masz ') + ' 🐾' : null;
+        return f ? f.t.replace(/^Ma /, 'Masz ') + ' 🐾' : 'Jeszcze mi nie mówiłeś, jak ma na imię 🙂 Powiesz?';
       }
       if (/^(a )?(co (ja )?(lubi[eę]|lubi[eę] robi[cć]|lubi[eę] je[sś][cć]|kocham|uwielbiam)|w co (ja )?(lubi[eę] )?gram|czym (ja )?si[eę] interesuj[eę]|co wiesz o moich (zainteresowaniach|hobby))$/.test(t)) {
         const l = facts.filter(f => /^(like|play|fav):/.test(f.k)).map(f => f.t.replace(/^Lubi: /, '').replace(/^Gra w /, 'granie w ').replace(/^Interesuje się: /, '').replace(/^Kocha: |^Uwielbia: /, ''));
