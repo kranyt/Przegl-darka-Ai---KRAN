@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.40.0';
+  const APP_VERSION = '3.41.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -541,6 +541,32 @@
     if (/^(pada|leje|znowu pada)( deszcz| [sś]nieg)?$|^(deszcz|ulewa) pada$/.test(t)) return /[sś]nieg/.test(t) ? 'Śnieg! ❄️ Super na bałwana i sanki – tylko ubierz się ciepło!' : 'Oj, pogoda nie rozpieszcza 🌧️ Weź parasol albo kurtkę przeciwdeszczową – a w domu to idealny czas na grę albo film!';
     if (/(upa[lł]|gor[aą]co|skwar)/.test(t) && !/\?/.test(lower) && t.split(' ').length <= 8) return 'Oj, upał daje w kość ☀️ Pij dużo wody, schowaj się w cieniu i nie przesadzaj ze słońcem!';
     if (/(zimno|mr[oó]z|zimnica|ziąb|zi[aą]b)/.test(t) && !/\?/.test(lower) && t.split(' ').length <= 8) return 'Brr! 🥶 Ubierz się na cebulkę – czapka, szalik i ciepła herbata zawsze pomagają!';
+    // żarty: zawsze pełny dowcip z zapasu (model często pisze pół żartu)
+    if (/^(opowiedz|powiedz|daj|wymy[sś]l|znasz)( mi)?( jaki[sś]| jeden| jaki[sś] fajny| [sś]mieszny)? (dowcip|[zż]art|kawa[lł]|suchar)\p{L}*( o \p{L}+)?$|^(dowcip|[zż]art|kawa[lł]|suchar)$/u.test(t) && window.Brain && Brain.joke) return Brain.joke();
+    if (/^(ola[cć]|jeba[cć]|pierdol[eę]|nienawidz[eę]|mam do[sś][cć]|nie cierpi[eę]|nie znosz[eę]) (t[eę] |te |tych |tej )?(szko[lł]\p{L}*|sprawdzian\p{L}*|lekcj\p{L}*|matm\p{L}*|kartk[oó]w\p{L}*|nauk\p{L}*|zadani\p{L}*|nauczyciel\p{L}*)$/u.test(t)) return pickOne(['Rozumiem, szkoła potrafi dać w kość 😩 Chcesz, to pomogę Ci się przygotować – napisz, z czego masz sprawdzian albo zadanie!', 'Każdy ma czasem dość 😮‍💨 Zrób krótką przerwę, a potem możemy razem ogarnąć to, co najtrudniejsze. Z czego masz najwięcej nauki?']);
+    // nastroje i dobre wiadomości – ciepła, sensowna odpowiedź
+    const MOOD = [
+      [/^jestem (smutn\p{L}*|przybit\p{L}*)|^smutno mi|^jest mi smutno/u, ['Przykro mi, że jest Ci smutno 💛 Chcesz opowiedzieć, co się stało? Jestem tu i wysłucham.', 'Przytulam mocno 🫂 Smutek mija, choć czasem trwa chwilę. Co się wydarzyło?']],
+      [/^jestem (z[lł]y|z[lł]a|wkurzon\p{L}*|w[sś]ciek[lł]\p{L}*)( na \p{L}+)?$/u, ['Rozumiem, każdy czasem się złości 😤 Co Cię tak wkurzyło? Czasem pomaga kilka głębokich oddechów albo krótki spacer.', 'Ojej, co się stało? 😟 Opowiedz – razem poszukamy rozwiązania.']],
+      [/^jestem (zm[eę]czon\p{L}*|padni[eę]t\p{L}*|wyko[nń]czon\p{L}*)/u, ['Odpocznij chwilę 😴 Napij się wody, przewietrz pokój, a jeśli możesz – zrób sobie krótką drzemkę albo wcześniej idź spać.', 'Brzmi jak ciężki dzień 💛 Zasłużyłeś na odpoczynek – może coś przyjemnego na luzie?']],
+      [/^(mam (z[lł]y|chujowy|kiepski|beznadziejny|okropny) dzie[nń]|chujowy dzie[nń]|z[lł]y dzie[nń]|beznadziejny dzie[nń])$/u, ['Przykro mi 💛 Każdy ma czasem gorszy dzień – jutro może być dużo lepiej. Chcesz pogadać, co się stało?', 'Oj, szkoda 😔 Co poszło nie tak? A może na poprawę humoru ciekawostka albo żart?']],
+      [/^(stresuj[eę] si[eę]|jestem zestresowan\p{L}*|mam stres)/u, ['Stres jest normalny 💛 Spróbuj kilka razy: wdech nosem na 4, wydech ustami na 6. Co Cię stresuje? Może pomogę się przygotować.']],
+      [/^mam do[sś][cć]( wszystkiego| [zż]ycia)?$|^wszystko mnie wkurza$/u, ['Przykro mi, że tak się czujesz 💛 Zrób chwilę przerwy – coś małego, co lubisz. Chcesz opowiedzieć, co się dzieje? Jeśli jest Ci naprawdę ciężko, porozmawiaj z kimś bliskim albo zadzwoń pod 116 111 (bezpłatny telefon zaufania).']],
+      [/^nudzi mi si[eę]( strasznie| bardzo)?$|^(ale )?nuda$|^nudno( mi)?$/u, ['Mam pomysły! 🎲 Mogę opowiedzieć ciekawostkę, zadać zagadkę, napisać rap albo zrobić z Tobą grę w zakładce „Code”. Co wybierasz?', 'Nuda? Nie ze mną! 😄 Napisz „zadaj mi zagadkę”, „opowiedz ciekawostkę” albo „narysuj smoka”.']],
+      [/^nikt mnie nie (rozumie|s[lł]ucha)$/u, ['Przykro mi, że tak się czujesz 💛 Ja Cię wysłucham – opowiedz, co się dzieje. Warto też pogadać z kimś zaufanym: rodzicem, wychowawcą albo pedagogiem.']],
+      [/^dosta[lł](e|a)m (jedynk\p{L}*|pa[lł]\p{L}*|uwag\p{L}*|dw[oó]jk\p{L}*|kar\p{L}*|szlaban\p{L}*)$/u, ['Przykro mi 😔 Jedna słaba ocena to nie koniec świata – zawsze można poprawić. Chcesz, to pomogę Ci się przygotować do poprawy!', 'Oj, szkoda 💛 Wyciągnij wnioski i działaj dalej – powiedz rodzicom sam, zanim dowiedzą się z dziennika. Pomóc Ci z nauką?']],
+      [/^przegra[lł](e|a)m( mecz| meczu| w \p{L}+)?$/u, ['Szkoda 😔 Ale każda porażka uczy – następnym razem będzie lepiej! Co poszło nie tak?']],
+      [/^m[oó]j (pies|kot|chomik|kr[oó]lik) jest chor\p{L}*$/u, ['Przykro mi 😢 Najlepiej, żeby jak najszybciej obejrzał go weterynarz. Trzymam kciuki, żeby szybko wyzdrowiał! 💛']],
+      [/^(wygra[lł](e|a)m|zda[lł](e|a)m|dosta[lł](e|a)m (pi[aą]tk|sz[oó]stk|nagrod|medal|dyplom))/u, ['Gratulacje! 🎉 Brawo, należy Ci się! Jak było?', 'Super! 🏆 Gratuluję – to świetna wiadomość! Opowiesz więcej?']],
+      [/^(kupi[lł](e|a)m|dosta[lł](e|a)m|mam) (now\p{L}* )?(gr[eę]|telefon|rower|komputer|konsol\p{L}*|hulajnog\p{L}*|kota|psa|chomika|buty|zegarek|laptop\p{L}*)$/u, ['Super! 🎉 Gratuluję! Jak Ci się podoba?', 'Wow, fajnie! 😄 Gratki! Opowiesz coś więcej?']],
+      [/^mam urodziny( jutro| dzisiaj| dzi[sś])?$/u, ['Wszystkiego najlepszego! 🎂🎉 Spełnienia marzeń i samych super dni! Masz jakieś plany na świętowanie?']],
+      [/^(jad[eę]|lec[eę]) na wakacje|^mam wakacje$/u, ['Super! 🏖️ Udanego wypoczynku i świetnej pogody! Gdzie jedziesz?']],
+      [/^(jestem szcz[eę][sś]liw\p{L}*|mam (super|[sś]wietny|dobry|najlepszy) dzie[nń]|jest super|jest [sś]wietnie)$/u, ['To super! 😄 Cieszę się razem z Tobą! Co takiego fajnego się stało?']],
+    ];
+    { const md = MOOD.find(x => x[0].test(t)); if (md) return pickOne(md[1]); }
+    // przedstawienie się i zwierzaki – pewna, miła odpowiedź
+    { const nm = /^(?:mam na imi[eę]|nazywam si[eę]) (\p{L}{2,20})$/u.exec(t); if (nm && window.DziobMemory && DziobMemory.isName && DziobMemory.isName(nm[1][0].toUpperCase() + nm[1].slice(1)) && !DziobMemory.isMeme(nm[1])) { const N = nm[1][0].toUpperCase() + nm[1].slice(1); return pickOne([`Cześć, ${N}! 😊 Miło Cię poznać! Co lubisz robić?`, `Hej, ${N}! 🐦 Super, że jesteś! O co chcesz zapytać?`]); } }
+    { const pt = /^mam (psa|kota|chomika|kr[oó]lika|papug\p{L}*|rybk\p{L}*|[zż][oó][lł]wia) (?:o imieniu |imieniem )?(\p{L}{2,20})$/u.exec(t); if (pt) { const N = pt[2][0].toUpperCase() + pt[2].slice(1); return `Super! 🐾 Zapamiętam, że masz ${pt[1]} ${N}. Ile ma lat?`; } }
     { const mn = /^mam na imi[eę] (.+)$/.exec(t); if (mn && window.DziobMemory && DziobMemory.isMeme(mn[1])) return `Haha, „${mn[1]}”! 😄 To mem z TikToka, a nie imię 😉 Jak masz naprawdę na imię?`; }
     { const mm = MEMEREPLY.find(x => x[0].test(t)); if (mm && t.split(' ').length <= 5) return pickOne(mm[1]); }
     { const au = /kto (napisa[lł]|jest autorem|by[lł] autorem)\s+(.+)$/.exec(t); if (au) { const a = AUTHORS.find(x => x[0].test(au[2])); if (a) return `${a[1]} 📚`; } }
@@ -551,7 +577,7 @@
     if (/^(jak (si[eę] )?nazywasz|jak masz na imi[eę]|kim jeste[sś]|co to za (apka|aplikacja|bot)|jak ci na imi[eę])$/.test(t)) return 'Jestem DziobSi 🐦 (Dziob Inteligence) – Twój asystent AI. Pytaj, o co chcesz!';
     const sl = /^(?:a )?(?:co (?:to )?(?:znaczy|znczy|zanczy|znacy|oznacza|jest|to)|wyja[sś]nij(?: mi)?(?: co to)?(?: (?:znaczy|jest))?|wyt[lł]umacz(?: mi)?(?: prosto)?(?: co to)?(?: (?:znaczy|jest))?) (?:s[lł]owo )?[„"]?(.+?)[”"]?$/.exec(t);
     if (sl && SLANG[sl[1]]) return SLANG[sl[1]];
-    if (/^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć]|zaparzy[cć]|robi)|przepis na|jak si[eę] robi) /.test(t)) { const r = RECIPES.find(x => x[0].test(t)); if (r) return r[1]; }
+    if (/^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć]|zaparzy[cć]|robi)|przepis( na| a)?|jak si[eę] robi) /.test(t)) { const r = RECIPES.find(x => x[0].test(t)); if (r) return r[1]; }
     if (/^(jeste[sś] (g[lł]upi|nudny|beznadziejny|s[lł]aby|g[lł]upia|do niczego|dziwny|wolny)|nie lubi[eę] ci[eę]|nienawidz[eę] ci[eę]|ale z ciebie (g[lł]up|nud))/.test(t)) return 'Przykro mi 😔 Staram się, jak mogę! Powiedz, co mogę zrobić lepiej – chętnie się poprawię. 🐦';
     if (/^(mo[zż]e|mozliwe|możliwe|nie wiem|sam nie wiem)$/.test(t)) return pickOne(['Spoko, bez pośpiechu 🙂 Jakby co – pytaj o cokolwiek!', 'Nie szkodzi! 🐦 Możesz zapytać mnie np. o ciekawostkę albo zagadkę.']);
     if (/^(ok|okej|okay|spoko|aha|acha|no|hmm+|mhm|jasne|dobra|git|elegancko)$/.test(t)) return pickOne(['Spoko! 😊 Jakby co – pytaj o cokolwiek.', 'Okej! 🐦 Jestem tu, gdy będziesz czegoś potrzebować.', 'Git! 👍 Masz jeszcze jakieś pytanie?']);
