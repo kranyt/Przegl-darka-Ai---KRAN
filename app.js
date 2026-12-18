@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.45.0';
+  const APP_VERSION = '3.46.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -360,7 +360,7 @@
       }
       return best ? { v: best, add: bs >= 300 } : null;
     };
-    const split = f => { for (let i = 2; i <= f.length - 2; i++) { const a = VOC.get(f.slice(0, i)), b = VOC.get(f.slice(i)); if (a && b) return a + ' ' + b; } return null; };
+    const split = f => { for (let i = 2; i <= f.length - 2; i++) { const a = VOC.get(f.slice(0, i)), b = VOC.get(f.slice(i)); if (a && b) return a + ' ' + b; } if (f.length >= 5 && /[owzia]$/.test(f) && VOC.get(f.slice(0, -1))) return VOC.get(f.slice(0, -1)) + ' ' + f.slice(-1); return null; };
     return text.split(/\s+/).map(tok => {
       const m = /^(.*?)([?!.,…:;()]*)$/.exec(tok); const w = m[1].toLowerCase(), tail = m[2];
       if (!w || /\d/.test(w) || /^(i{1,3}|iv|v|vi{1,3}|ix|x)$/.test(w)) return tok;
@@ -435,8 +435,8 @@
     muzyka: ['Dawid Podsiadło – polski pop z dobrymi tekstami', 'Imagine Dragons – energiczny rock', 'sanah – lekki, polski pop', 'Ed Sheeran – wpadające w ucho piosenki', 'Daft Punk – elektronika do tańca'],
   };
   function recommend(t) {
-    if (!/(polec|polecisz|poleci[lł]by[sś]|zaproponuj|co (mam |warto )?(obejrze[cć]|przeczyta[cć]|pos[lł]ucha[cć])|w co (mam |warto )?zagra[cć])/.test(t)) return null;
-    const k = /anime/.test(t) ? 'anime' : /seria[lł]/.test(t) ? 'serial' : /film|obejrze/.test(t) ? 'film' : /ksi[aą][zż]k|przeczyta/.test(t) ? 'książka' : /muzyk|piosenk|pos[lł]ucha/.test(t) ? 'muzyka' : /(gr[eęy]|gier|zagra)/.test(t) ? (/telefon|kom[oó]rk|androi|iphone/.test(t) ? 'gra na telefon' : /\bpc\b|komputer|laptop/.test(t) ? 'gra na pc' : 'gra') : null;
+    if (!/(polec|polecisz|poleci[lł]by[sś]|zaproponuj|co (mam |warto )?(obejrze[cć]|przeczyta[cć]|pos[lł]ucha[cć])|w co (mam |warto )?zagra[cć]|co[sś] do (czytania|obejrzenia|s[lł]uchania))/.test(t)) return null;
+    const k = /anime/.test(t) ? 'anime' : /seria[lł]/.test(t) ? 'serial' : /film|obejrze/.test(t) ? 'film' : /ksi[aą][zż]k|czyta/.test(t) ? 'książka' : /muzyk|piosenk|pos[lł]ucha/.test(t) ? 'muzyka' : /(gr[eęy]|gier|zagra)/.test(t) ? (/telefon|kom[oó]rk|androi|iphone/.test(t) ? 'gra na telefon' : /\bpc\b|komputer|laptop/.test(t) ? 'gra na pc' : 'gra') : null;
     if (!k) return null;
     const list = [...RECS[k]].sort(() => Math.random() - 0.5).slice(0, 3);
     return `Polecam 👇\n• ${list.join('\n• ')}\n\nDaj znać, co lubisz, to dobiorę coś jeszcze lepiej! 🐦`;
@@ -587,6 +587,9 @@
       [/^(jestem szcz[eę][sś]liw\p{L}*|mam (super|[sś]wietny|dobry|najlepszy) dzie[nń]|jest super|jest [sś]wietnie|(super|[sś]wietnie|zajebi[sś]cie|ekstra|bosko) (dzisiaj|dzi[sś])( jest)?)$/u, ['To super! 😄 Cieszę się razem z Tobą! Co takiego fajnego się stało?']],
     ];
     { const md = MOOD.find(x => x[0].test(t)); if (md) return pickOne(md[1]); }
+    if (/^(tak|nie|no tak|no nie|raczej tak|raczej nie|jasne [zż]e tak)$/.test(t)) return pickOne(['Okej! 🙂 Opowiesz coś więcej?', 'Rozumiem! 🐦 Jakby co – pytaj o cokolwiek.']);
+    { const mi = /^mieszkam (?:w|we|na) ([\p{L} -]{2,30})$/u.exec(t); if (mi) { const C = mi[1].trim().replace(/(^|[ -])\p{L}/gu, x => x.toUpperCase()); return `Fajnie! 🏙️ Zapamiętam, że mieszkasz w ${C}. Co lubisz tam robić?`; } }
+    { const lu = /^(?:bardzo |naprawd[eę] )?(lubi[eę]|kocham|uwielbiam) ([\p{L} ]{2,40})$/u.exec(t); if (lu && !/^(ci[eę]|ciebie|t[eę] (apk|aplikacj)|dziobsi|twoj)/.test(lu[2])) return pickOne([`Super! 😊 Zapamiętam, że lubisz: ${lu[2]}. Opowiesz, co w tym najfajniejsze?`, `Ekstra! 🐦 ${lu[2][0].toUpperCase() + lu[2].slice(1)} to świetna sprawa – zapamiętam!`]); }
     // przedstawienie się i zwierzaki – pewna, miła odpowiedź
     { const nm = /^(?:mam na imi[eę]|nazywam si[eę]) (\p{L}{2,20})$/u.exec(t); if (nm && window.DziobMemory && DziobMemory.isName && DziobMemory.isName(nm[1][0].toUpperCase() + nm[1].slice(1)) && !DziobMemory.isMeme(nm[1])) { const N = nm[1][0].toUpperCase() + nm[1].slice(1); return pickOne([`Cześć, ${N}! 😊 Miło Cię poznać! Co lubisz robić?`, `Hej, ${N}! 🐦 Super, że jesteś! O co chcesz zapytać?`]); } }
     { const ag = /^mam (\d{1,2}) (lat|lata|rok)$/.exec(t); if (ag && +ag[1] > 0 && +ag[1] < 100) return pickOne([`Super wiek! 😊 Zapamiętam, że masz ${ag[1]} lat. O co chcesz zapytać?`, `Fajnie! 🐦 ${ag[1]} lat – zapamiętam. Co dziś robimy?`]); }
@@ -616,7 +619,7 @@
       return pickOne([`Pa${you}! 👋 Wpadaj, kiedy chcesz!`, `Na razie${you}! 🐦 Do usłyszenia!`, `Trzymaj się${you}! 👋`]);
     if (/^(dzi[eę]ki|dzi[eę]kuj[eę]|dzi[eę]kuj[eę] bardzo|dzi[eę]ki wielkie|thx|thanks|dzi[eę]ks|dzi[eę]ki ziom(ek|ku)?)( ((za|z) (pomoc|wszystko|odpowied[zź]|rad[eęy])|bardzo|wielkie))?$/.test(t))
       return pickOne(['Nie ma sprawy! 😊 Pytaj śmiało, jak będziesz czegoś potrzebować.', 'Proszę bardzo! 🐦', 'Spoko, zawsze chętnie pomogę! 😄']);
-    if (/(fajn\p{L}*|super|zajebist\p{L}*|spoko|dobr\p{L}*|naj\p{L}*|kozack\p{L}*|sztos\p{L}*) (apk\p{L}*|aplikacj\p{L}*|apl\p{L}*|bot\p{L}*|ai)|(jeste[sś]|ale z ciebie|ale ciebie|alez ciebie|ale jeste[sś]) (super|fajn\p{L}*|najlepsz\p{L}*|kozak|sztos|mistrz|zajebist\p{L}*|m[aą]dr\p{L}*|spoko)|(apka|aplikacja|dziobsi) (jest )?(super|sztos|fajna|kozacka|najlepsza|zajebista)|^(kocham|uwielbiam|lubi[eę]) (t[eę] |twoj[aą] )?(apk\p{L}*|aplikacj\p{L}*|dziobsi)/u.test(t) && t.split(' ').length <= 9 && !/\?|czy |nie (jest|jeste)/.test(lower))
+    if (/(fajn\p{L}*|super|zajebist\p{L}*|spoko|dobr\p{L}*|naj\p{L}*|kozack\p{L}*|sztos\p{L}*) (apk\p{L}*|aplikacj\p{L}*|apl\p{L}*|bot\p{L}*|ai)|(jeste[sś]|ale z ciebie|ale ciebie|alez ciebie|ale jeste[sś]) (super|fajn\p{L}*|najlepsz\p{L}*|kozak|sztos|mistrz|zajebist\p{L}*|m[aą]dr\p{L}*|spoko)|(apka|aplikacja|dziobsi) (jest )?(super|sztos|fajna|kozacka|najlepsza|zajebista)|^(kocham|uwielbiam|lubi[eę]) (t[eę] |twoj[aą] )?(apk\p{L}*|aplikacj\p{L}*|dziobsi)/u.test(t) && t.split(' ').length <= 9 && !/czy |nie (jest|jeste)/.test(lower))
       return pickOne([`Dzięki${you}! 😄 Cieszę się, że Ci się podoba. W czym mogę pomóc?`, 'Wielkie dzięki! 🐦 Robię, co mogę. O co chcesz zapytać?', 'Ale miło! 😊 Dzięki! Pytaj, o co chcesz.']);
     return null;
   }
@@ -637,7 +640,9 @@
       }
       return DziobMedia.quickReply(att, text);
     }
-    const drawM = text.match(/^(?:narysuj|namaluj|wygeneruj|stw[oó]rz|zr[oó]b|wymy[sś]l)\s+(?:mi\s+)?(?:obraz(?:ek)?\s+|rysunek\s+)?(.+)$/iu);
+    const drawRe = /^(?:narysuj|namaluj|wygeneruj|stw[oó]rz|zr[oó]b|wymy[sś]l)\s+(?:mi\s+)?(?:obraz(?:ek)?\s+|rysunek\s+)?(.+)$/iu;
+    let drawM = text.match(drawRe);
+    if (!drawM && /^(narysuj|namaluj)/i.test(text)) { const vf = vocabFix(text.toLowerCase()); if (vf !== text.toLowerCase()) { drawM = vf.match(drawRe); if (drawM) text = vf; } }
     if (drawM && (/^(narysuj|namaluj)/i.test(text) || /obraz|rysun/i.test(text))) {
       const what = drawM[1].replace(/^(obraz(ek)?|rysunek)\s*/i, '').trim() || 'obraz';
       $('#paintPrompt').value = what; showTab('paint'); askSize(what);
