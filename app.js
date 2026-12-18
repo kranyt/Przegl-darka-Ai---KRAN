@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.44.0';
+  const APP_VERSION = '3.45.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -544,6 +544,20 @@
     if (/^(pada|leje|znowu pada)( deszcz| [sś]nieg)?$|^(deszcz|ulewa) pada$/.test(t)) return /[sś]nieg/.test(t) ? 'Śnieg! ❄️ Super na bałwana i sanki – tylko ubierz się ciepło!' : 'Oj, pogoda nie rozpieszcza 🌧️ Weź parasol albo kurtkę przeciwdeszczową – a w domu to idealny czas na grę albo film!';
     if (/(upa[lł]|gor[aą]co|skwar)/.test(t) && !/\?/.test(lower) && t.split(' ').length <= 8) return 'Oj, upał daje w kość ☀️ Pij dużo wody, schowaj się w cieniu i nie przesadzaj ze słońcem!';
     if (/(zimno|mr[oó]z|zimnica|ziąb|zi[aą]b)/.test(t) && !/\?/.test(lower) && t.split(' ').length <= 8) return 'Brr! 🥶 Ubierz się na cebulkę – czapka, szalik i ciepła herbata zawsze pomagają!';
+    // życzenia: gotowy, ładny tekst (model często urywa albo pisze dziwnie)
+    { const wz = /(napisz|u[lł][oó][zż]|wymy[sś]l|daj|zr[oó]b)( mi)? (kr[oó]tkie |[lł]adne |fajne )?[zż]yczeni\p{L}*/u.exec(t);
+      if (wz) {
+        const kind = t, who = ((/(?:dla|do) (\p{L}+)/u.exec(t) || [])[1] || '').toLowerCase();
+        const to = /^mam/.test(who) ? 'Kochana Mamo' : /^tat/.test(who) ? 'Kochany Tato' : /^babc/.test(who) ? 'Kochana Babciu' : /^dziad/.test(who) ? 'Kochany Dziadku' : /^(pani|nauczyc)/.test(who) ? 'Droga Pani' : /^(siostr|kole[zż]ank|przyjaci[oó][lł]k)/.test(who) ? 'Kochana' : /^(brat|koleg|przyjaciel|kumpl)/.test(who) ? 'Drogi' : 'Kochany/Kochana';
+        if (/[sś]wi[eę]t|[sś]wi[aą]teczn|bo[zż]e narodzenie/.test(kind)) return `${to}! 🎄 Z okazji Świąt Bożego Narodzenia życzę Ci zdrowia, radości, spokoju i mnóstwa uśmiechu. Niech te Święta będą pełne ciepła, pysznych pierników i wymarzonych prezentów, a Nowy Rok przyniesie same dobre chwile! ✨`;
+        if (/wielkanoc/.test(kind)) return `${to}! 🐣 Z okazji Wielkanocy życzę Ci zdrowia, radości i wiosennego słońca. Smacznego jajka i mokrego Dyngusa! 🌷`;
+        if (/imienin/.test(kind)) return `${to}! 🌸 Z okazji imienin życzę Ci zdrowia, uśmiechu na każdy dzień i spełnienia wszystkich marzeń! 💐`;
+        if (/dzie[nń] matki/.test(kind)) return 'Kochana Mamo! 💐 Dziękuję Ci za Twoją miłość, cierpliwość i każdy uśmiech. Życzę Ci zdrowia, spokoju i samych pięknych dni – jesteś najlepsza! ❤️';
+        if (/dzie[nń] ojca/.test(kind)) return 'Kochany Tato! 👔 Dziękuję, że zawsze jesteś obok. Życzę Ci zdrowia, siły i mnóstwa powodów do radości – jesteś najlepszy! 💙';
+        if (/dzie[nń] (babci|dziadka)/.test(kind)) return `${/babci/.test(kind) ? 'Kochana Babciu' : 'Kochany Dziadku'}! 🌷 Z okazji Twojego święta życzę Ci zdrowia, radości i wielu wspólnych chwil. Kocham Cię! ❤️`;
+        if (/nauczyciel/.test(kind)) return 'Droga Pani / Drogi Panie! 🍎 Z okazji Dnia Nauczyciela dziękujemy za cierpliwość i serce. Życzymy zdrowia, satysfakcji z pracy i samych grzecznych uczniów! 😄';
+        return `${to}! 🎂 Z okazji urodzin życzę Ci zdrowia, szczęścia, mnóstwa uśmiechu i spełnienia wszystkich marzeń. Sto lat! 🎉`;
+      } }
     // żarty: zawsze pełny dowcip z zapasu (model często pisze pół żartu)
     if (/^(opowiedz|powiedz|daj|wymy[sś]l|znasz)( mi)?( jaki[sś]| jeden| jaki[sś] fajny| [sś]mieszny)? (dowcip|[zż]art|kawa[lł]|suchar)\p{L}*( o \p{L}+)?$|^(dowcip|[zż]art|kawa[lł]|suchar)$/u.test(t) && window.Brain && Brain.joke) return Brain.joke();
     if (/^(ola[cć]|jeba[cć]|pierdol[eę]|nienawidz[eę]|mam do[sś][cć]|nie cierpi[eę]|nie znosz[eę]) (t[eę] |te |tych |tej )?(szko[lł]\p{L}*|sprawdzian\p{L}*|lekcj\p{L}*|matm\p{L}*|kartk[oó]w\p{L}*|nauk\p{L}*|zadani\p{L}*|nauczyciel\p{L}*)$/u.test(t)) return pickOne(['Rozumiem, szkoła potrafi dać w kość 😩 Chcesz, to pomogę Ci się przygotować – napisz, z czego masz sprawdzian albo zadanie!', 'Każdy ma czasem dość 😮‍💨 Zrób krótką przerwę, a potem możemy razem ogarnąć to, co najtrudniejsze. Z czego masz najwięcej nauki?']);
@@ -602,7 +616,7 @@
       return pickOne([`Pa${you}! 👋 Wpadaj, kiedy chcesz!`, `Na razie${you}! 🐦 Do usłyszenia!`, `Trzymaj się${you}! 👋`]);
     if (/^(dzi[eę]ki|dzi[eę]kuj[eę]|dzi[eę]kuj[eę] bardzo|dzi[eę]ki wielkie|thx|thanks|dzi[eę]ks|dzi[eę]ki ziom(ek|ku)?)( ((za|z) (pomoc|wszystko|odpowied[zź]|rad[eęy])|bardzo|wielkie))?$/.test(t))
       return pickOne(['Nie ma sprawy! 😊 Pytaj śmiało, jak będziesz czegoś potrzebować.', 'Proszę bardzo! 🐦', 'Spoko, zawsze chętnie pomogę! 😄']);
-    if (/(fajn\p{L}*|super|zajebist\p{L}*|spoko|dobr\p{L}*|naj\p{L}*|kozack\p{L}*|sztos\p{L}*) (apk\p{L}*|aplikacj\p{L}*|apl\p{L}*|bot\p{L}*|ai)|(jeste[sś]|ale z ciebie|ale jeste[sś]) (super|fajn\p{L}*|najlepsz\p{L}*|kozak|sztos|mistrz|zajebist\p{L}*|m[aą]dr\p{L}*|spoko)|(apka|aplikacja|dziobsi) (jest )?(super|sztos|fajna|kozacka|najlepsza|zajebista)|^(kocham|uwielbiam|lubi[eę]) (t[eę] |twoj[aą] )?(apk\p{L}*|aplikacj\p{L}*|dziobsi)/u.test(t) && t.split(' ').length <= 9 && !/\?|czy |nie (jest|jeste)/.test(lower))
+    if (/(fajn\p{L}*|super|zajebist\p{L}*|spoko|dobr\p{L}*|naj\p{L}*|kozack\p{L}*|sztos\p{L}*) (apk\p{L}*|aplikacj\p{L}*|apl\p{L}*|bot\p{L}*|ai)|(jeste[sś]|ale z ciebie|ale ciebie|alez ciebie|ale jeste[sś]) (super|fajn\p{L}*|najlepsz\p{L}*|kozak|sztos|mistrz|zajebist\p{L}*|m[aą]dr\p{L}*|spoko)|(apka|aplikacja|dziobsi) (jest )?(super|sztos|fajna|kozacka|najlepsza|zajebista)|^(kocham|uwielbiam|lubi[eę]) (t[eę] |twoj[aą] )?(apk\p{L}*|aplikacj\p{L}*|dziobsi)/u.test(t) && t.split(' ').length <= 9 && !/\?|czy |nie (jest|jeste)/.test(lower))
       return pickOne([`Dzięki${you}! 😄 Cieszę się, że Ci się podoba. W czym mogę pomóc?`, 'Wielkie dzięki! 🐦 Robię, co mogę. O co chcesz zapytać?', 'Ale miło! 😊 Dzięki! Pytaj, o co chcesz.']);
     return null;
   }
