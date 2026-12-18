@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.41.0';
+  const APP_VERSION = '3.42.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -460,6 +460,8 @@
     [/^(czy )?(umiesz|potrafisz) (liczy[cć]|matm|matematyk)/, 'Tak! 🧮 Napisz np. „ile to 12 razy 7” albo „pierwiastek z 144”, a policzę od razu.'],
     [/^(czy )?(umiesz|potrafisz) (gra[cć] w )?(szachy|warcaby)/, 'Znam zasady szachów ♟️ – mogę wytłumaczyć, jak ruszają się figury, i podpowiedzieć proste strategie. Od czego zaczynamy?'],
     [/^(czy )?(umiesz|potrafisz) (m[oó]wi[cć]|gada[cć]) po angielsku/, 'Trochę tak! 🌍 Mogę przetłumaczyć słówka – napisz np. „jak jest pies po angielsku”.'],
+    [/^(czy )?(jeste[sś]my|b[eę]dziemy) (przyjaci\p{L}*|kumpl\p{L}*|ziomk\p{L}*)|^(czy )?b[eę]dziesz (moim )?(przyjaciel\p{L}*|kumpl\p{L}*|ziomk\p{L}*)|^zaprzyja[zź]nisz si[eę]/u, 'Pewnie! 🤝 Jestem Twoim kumplem – możesz pisać do mnie o wszystkim, kiedy tylko chcesz! 🐦'],
+    [/^(czy )?masz imi[eę]|^jak masz na imi[eę]/, 'Tak – nazywam się DziobSi 🐦 (Dziob Inteligence). A Ty jak masz na imię?'],
     [/^(czy )?jeste[sś] m[aą]dr/, 'Staram się! 😄 Wiem sporo, ale czasem się mylę – jak coś jest ważne, sprawdź też w drugim źródle.'],
     [/^(a )?co (teraz )?(robisz|porabiasz|tam robisz)$/, 'Rozmawiam z Tobą! 🐦 Czekam na Twoje pytania – co robimy?'],
     [/^(jak (si[eę] )?(masz|czujesz|miewasz)|jak ci (min[aą][lł] dzie[nń]|leci))( dzi[sś]| ziom(ek|ku)?| dziobsi)?$/, 'U mnie świetnie, dzięki! 😊 A jak Ty się masz?'],
@@ -526,7 +528,7 @@
   function slangFind(topic) {
     const f = fold(topic); if (f.length < 2) return null;
     const keys = Object.keys(SLANG);
-    const k = keys.find(x => fold(x) === f) || (f.length >= 4 && keys.find(x => fold(x).length >= 4 && lev1(fold(x), f))) || keys.find(x => x.includes(' ') && fold(x).split(' ').includes(f));
+    const k = keys.find(x => fold(x) === f) || (f.length >= 4 && keys.find(x => fold(x).length >= 4 && lev1(fold(x), f))) || keys.find(x => x.includes(' ') && fold(x).split(' ').some(w => w === f || (f.length >= 4 && w.length >= 4 && lev1(w, f))));
     return k ? SLANG[k] : null;
   }
   function social(lower) {
@@ -561,11 +563,12 @@
       [/^(kupi[lł](e|a)m|dosta[lł](e|a)m|mam) (now\p{L}* )?(gr[eę]|telefon|rower|komputer|konsol\p{L}*|hulajnog\p{L}*|kota|psa|chomika|buty|zegarek|laptop\p{L}*)$/u, ['Super! 🎉 Gratuluję! Jak Ci się podoba?', 'Wow, fajnie! 😄 Gratki! Opowiesz coś więcej?']],
       [/^mam urodziny( jutro| dzisiaj| dzi[sś])?$/u, ['Wszystkiego najlepszego! 🎂🎉 Spełnienia marzeń i samych super dni! Masz jakieś plany na świętowanie?']],
       [/^(jad[eę]|lec[eę]) na wakacje|^mam wakacje$/u, ['Super! 🏖️ Udanego wypoczynku i świetnej pogody! Gdzie jedziesz?']],
-      [/^(jestem szcz[eę][sś]liw\p{L}*|mam (super|[sś]wietny|dobry|najlepszy) dzie[nń]|jest super|jest [sś]wietnie)$/u, ['To super! 😄 Cieszę się razem z Tobą! Co takiego fajnego się stało?']],
+      [/^(jestem szcz[eę][sś]liw\p{L}*|mam (super|[sś]wietny|dobry|najlepszy) dzie[nń]|jest super|jest [sś]wietnie|(super|[sś]wietnie|zajebi[sś]cie|ekstra|bosko) (dzisiaj|dzi[sś])( jest)?)$/u, ['To super! 😄 Cieszę się razem z Tobą! Co takiego fajnego się stało?']],
     ];
     { const md = MOOD.find(x => x[0].test(t)); if (md) return pickOne(md[1]); }
     // przedstawienie się i zwierzaki – pewna, miła odpowiedź
     { const nm = /^(?:mam na imi[eę]|nazywam si[eę]) (\p{L}{2,20})$/u.exec(t); if (nm && window.DziobMemory && DziobMemory.isName && DziobMemory.isName(nm[1][0].toUpperCase() + nm[1].slice(1)) && !DziobMemory.isMeme(nm[1])) { const N = nm[1][0].toUpperCase() + nm[1].slice(1); return pickOne([`Cześć, ${N}! 😊 Miło Cię poznać! Co lubisz robić?`, `Hej, ${N}! 🐦 Super, że jesteś! O co chcesz zapytać?`]); } }
+    { const ag = /^mam (\d{1,2}) (lat|lata|rok)$/.exec(t); if (ag && +ag[1] > 0 && +ag[1] < 100) return pickOne([`Super wiek! 😊 Zapamiętam, że masz ${ag[1]} lat. O co chcesz zapytać?`, `Fajnie! 🐦 ${ag[1]} lat – zapamiętam. Co dziś robimy?`]); }
     { const pt = /^mam (psa|kota|chomika|kr[oó]lika|papug\p{L}*|rybk\p{L}*|[zż][oó][lł]wia) (?:o imieniu |imieniem )?(\p{L}{2,20})$/u.exec(t); if (pt) { const N = pt[2][0].toUpperCase() + pt[2].slice(1); return `Super! 🐾 Zapamiętam, że masz ${pt[1]} ${N}. Ile ma lat?`; } }
     { const mn = /^mam na imi[eę] (.+)$/.exec(t); if (mn && window.DziobMemory && DziobMemory.isMeme(mn[1])) return `Haha, „${mn[1]}”! 😄 To mem z TikToka, a nie imię 😉 Jak masz naprawdę na imię?`; }
     { const mm = MEMEREPLY.find(x => x[0].test(t)); if (mm && t.split(' ').length <= 5) return pickOne(mm[1]); }
@@ -590,7 +593,7 @@
       return pickOne([`Dobranoc${you}! 🌙 Śpij dobrze!`, `Dobranoc${you}! 😴 Kolorowych snów!`]);
     if (/^(dzi[eę]ki |dzi[eę]kuj[eę] |ok |okej )?(pa+|papa|nara|narka|do (zobaczenia|jutra|widzenia|us[lł]yszenia)|na razie|bye|baj|trzymaj si[eę]|lecę|spadam)( (ziom(ek|ku)?|dziobsi))?$/.test(t))
       return pickOne([`Pa${you}! 👋 Wpadaj, kiedy chcesz!`, `Na razie${you}! 🐦 Do usłyszenia!`, `Trzymaj się${you}! 👋`]);
-    if (/^(dzi[eę]ki|dzi[eę]kuj[eę]|dzi[eę]kuj[eę] bardzo|dzi[eę]ki wielkie|thx|thanks|dzi[eę]ks|dzi[eę]ki ziom(ek|ku)?)( (za (pomoc|wszystko|odpowied[zź]|rad[eęy])|bardzo|wielkie))?$/.test(t))
+    if (/^(dzi[eę]ki|dzi[eę]kuj[eę]|dzi[eę]kuj[eę] bardzo|dzi[eę]ki wielkie|thx|thanks|dzi[eę]ks|dzi[eę]ki ziom(ek|ku)?)( ((za|z) (pomoc|wszystko|odpowied[zź]|rad[eęy])|bardzo|wielkie))?$/.test(t))
       return pickOne(['Nie ma sprawy! 😊 Pytaj śmiało, jak będziesz czegoś potrzebować.', 'Proszę bardzo! 🐦', 'Spoko, zawsze chętnie pomogę! 😄']);
     if (/(fajn\p{L}*|super|zajebist\p{L}*|spoko|dobr\p{L}*|naj\p{L}*|kozack\p{L}*|sztos\p{L}*) (apk\p{L}*|aplikacj\p{L}*|apl\p{L}*|bot\p{L}*|ai)|(jeste[sś]|ale z ciebie|ale jeste[sś]) (super|fajn\p{L}*|najlepsz\p{L}*|kozak|sztos|mistrz|zajebist\p{L}*|m[aą]dr\p{L}*|spoko)|(apka|aplikacja|dziobsi) (jest )?(super|sztos|fajna|kozacka|najlepsza|zajebista)|^(kocham|uwielbiam|lubi[eę]) (t[eę] |twoj[aą] )?(apk\p{L}*|aplikacj\p{L}*|dziobsi)/u.test(t) && t.split(' ').length <= 9 && !/\?|czy |nie (jest|jeste)/.test(lower))
       return pickOne([`Dzięki${you}! 😄 Cieszę się, że Ci się podoba. W czym mogę pomóc?`, 'Wielkie dzięki! 🐦 Robię, co mogę. O co chcesz zapytać?', 'Ale miło! 😊 Dzięki! Pytaj, o co chcesz.']);
@@ -638,6 +641,9 @@
     const llm = window.DziobLLM;
     lastSrc = 'basic';
     const lower = text.toLowerCase().trim();
+    const lowerFix = Brain.fixInput ? Brain.fixInput(text).toLowerCase().trim() : lower;
+    const lowerVoc = vocabFix(rawLower.replace(/^(a|ej|no|i)\s+(?=\S)/, '')).toLowerCase();
+    const lowerH = lowerVoc || lower;
 
     // pamięć: polecenia
     const M = window.DziobMemory;
@@ -657,49 +663,47 @@
       if (rec) { lastSrc = 'mem'; return rec; }
       // rozmowy z innych czatów: „o czym ostatnio rozmawialiśmy?”, „co mówiłem o piłce?”
       { const pr = M.pastRecall(text) || M.pastAbout(text, history.filter(m => m.role === 'user' && m.text).map(m => m.text)); if (pr) { lastSrc = 'mem'; return pr; } }
-      if (!memHint && M.isMeme(lower) && !/mam na imi/.test(lower)) memHint = 'Użytkownik używa memu albo slangu z TikToka (np. „six seven”/67, skibidi, sigma, rizz) – to żart, nie imię ani prawdziwa informacja. Odpowiedz na luzie, z humorem, krótko.';
+      if (!memHint && M.isMeme(lowerH) && !/mam na imi/.test(lowerH)) memHint = 'Użytkownik używa memu albo slangu z TikToka (np. „six seven”/67, skibidi, sigma, rizz) – to żart, nie imię ani prawdziwa informacja. Odpowiedz na luzie, z humorem, krótko.';
       // pytania o uczucia DziobSi do użytkownika: model ma pewność, że go lubi
       // nastrój i prośby o tekst – model sam ich często nie łapie („mam dość szkoły” → „to fajne!”)
-      if (!memHint && /(zapomnia[lł](e|a)m|sp[oó][zź]ni[lł](e|a)m si|zgubi[lł](e|a)m|upa[lł]|gor[aą]co|zimno|mr[oó]z|pada deszcz|rozla[lł](e|a)m|zepsu[lł]\p{L}*)/u.test(lower) && lower.split(' ').length <= 8) memHint = 'Użytkownik narzeka na drobny problem (np. zapomniał czegoś, spóźnił się, jest gorąco/zimno). Okaż zrozumienie jednym zdaniem i daj jedną krótką, praktyczną radę albo pocieszenie. Nie wymyślaj pogody.';
-      if (!memHint && /(by[lł]\p{L}* (s[lł]ab|nudn|beznadziejn|okropn|g[oó]wnian|do niczego|kiepsk)|(s[lł]ab|nudn|beznadziejn|okropn|kiepsk)\p{L}* (by[lł]|jest) (ten |ta |to )?(film|mecz|gra|lekcj|dzie[nń]|odcinek))/u.test(lower)) memHint = 'Użytkownikowi coś się nie podobało (film, mecz, lekcja…). Przyznaj krótko, że szkoda, i zapytaj, co było najgorsze. Nie pisz, że było dobre.';
-      if (!memHint && /^(ale )?(super|[sś]wietnie|ekstra|bomba|czad|fajnie|dobrze) (dzi[sś]|dzisiaj)( jest)?$|^(dzi[sś]|dzisiaj) (jest )?(super|[sś]wietnie|ekstra|fajnie|pi[eę]knie)$/.test(lower)) memHint = 'Użytkownik ma dobry humor. Ciesz się razem z nim krótko i zapytaj, co fajnego się dzieje.';
-      if (!memHint && /boj[eę] si[eę] (sprawdzian|kartk[oó]wk|testu|egzamin|odpowiedzi|matur|szko[lł]|wyst[eę]p|dentyst|lekarz)/.test(lower)) memHint = 'Użytkownik się stresuje. Okaż zrozumienie jednym zdaniem i daj 2–3 konkretne rady, jak się uspokoić i przygotować. Nie zmieniaj tematu.';
-      if (!memHint && /(polec|polecisz|poleci[lł]by[sś]|zaproponuj|co obejrze[cć]|w co zagra[cć]|co przeczyta[cć]|jak[aąi]e? (gr[eęy]|film|ksi[aą][zż]k|seri[aęi]|anime|muzyk|piosenk)\p{L}* (polecasz|warto))/u.test(lower) && /(gr[eęy]|gier|film|ksi[aą][zż]k|seri|anime|muzyk|piosenk|obejrze|zagra|przeczyta)/.test(lower)) memHint = 'Użytkownik prosi o polecenie. Poleć od razu 2–3 konkretne, prawdziwe tytuły (dla młodzieży), każdy z jednym zdaniem, dlaczego warto. Nie pytaj, dlaczego pyta, i nie mów, że sam to oglądałeś.';
-      if (!memHint && /wymy[sś]l\b.{0,20}(imi|nazw|pseudonim|nick|ksyw)/.test(lower)) memHint = 'Użytkownik prosi o pomysły na imię/nazwę. Podaj od razu 5 propozycji po przecinku, bez dopytywania.';
-      if (!memHint && /(mam do[sś][cć]|jeba[cć] |^ola[cć] (t[eę] |te )?(szko|sprawdzian|lekcj|matm|kartk)|^(t[eę] |te )?(szko[lł][eę]|sprawdziany|lekcje|matm[eę])$|pierdol[eę] (t[eę] |te )?(szko|sprawdzian|lekcj|matm)|chujowy dzie[nń]|nudzi mi si|nudz[eę] si|nuda|nudno|dosta[lł](e|a)m (jedynk|pa[lł][eę]|uwag[eę]|dw[oó]jk)|przegra[lł](e|a)m|jest chory|nienawidz[eę]|wkurza mnie|denerwuje mnie|wściekł|wsciekl|wkurzaj[aą] mnie|smutno|jestem smutn|źle mi|zle mi|jest mi źle|jest mi zle|boj[eę] si|stresuj|zm[eę]czon|nie chce mi si|beznadziej|do dupy|chujowo|płacz|placz)/.test(lower)) memHint = 'Użytkownik ma zły nastrój (jest zmęczony, znudzony, smutny albo zły). Okaż zrozumienie i zaproponuj coś miłego – nie pisz, że to fajne ani że się cieszysz.';
-      if (!memHint && /(przet[lł]umacz|t[lł]umaczeni|po angielsku|po niemiecku|po hiszpa[nń]sku|po francusku|po w[lł]osku|po rosyjsku|po ukrai[nń]sku|na (angielski|niemiecki|hiszpa[nń]ski|francuski|w[lł]oski|rosyjski|ukrai[nń]ski|polski))/.test(lower)) memHint = 'Użytkownik prosi o tłumaczenie. Odpowiedz jednym krótkim zdaniem w stylu: „Dziękuję” po angielsku to „Thank you”. Możesz dodać jeden przykład. Nie dziękuj i nie komentuj.';
-      if (!memHint && /^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć]|zaparzy[cć])|przepis na|jak si[eę] robi) .*(jajeczn|jajk|jaj|nale[sś]nik|ciast|pizz|zup|makaron|spaghett|kanapk|tost|frytk|placki|omlet|herbat|kaw|kakao|ry[zż]|ziemniak|kotlet|sa[lł]atk|deser|go[fr]+|pierogi|nale)/.test(lower)) memHint = 'Użytkownik prosi o przepis. Podaj krótki przepis: składniki w jednym zdaniu i 3–5 ponumerowanych kroków. Bez żartów i bez dopytywania.';
-      if (!memHint && /(jak dba[cć]|jak (szybko |[lł]atwo |najlepiej |dobrze )?(si[eę] )?(nauczy[cć]|uczy[cć]|przygotowa[cć] do|pogodzi[cć]|przeprosi[cć]|poradzi[cć]|pozby[cć]|skupi[cć]|zmotywowa[cć]|zasn[aą][cć]|zaprzyja[zź]ni[cć]|pozna[cć]|zagada[cć]|nie stresowa[cć])|co (mam )?(robi[cć]|zrobi[cć])\b|co powinien(e|n)?m|pom[oó][zż] mi|pomocy|pora[dź][zź]|daj (mi )?rad|potrzebuj[eę] rady|pok[lł][oó]ci[lł](e|a)m si[eę]|k[lł][oó]c[eę] si[eę])/.test(lower) && !/(gr[eęay]|kod|program|stron[eęay]|obraz|rysun)/.test(lower)) memHint = 'Użytkownik prosi o radę. Daj 2–3 konkretne, praktyczne rady (krótko, po kolei), życzliwie. Nie zaczynaj od „No to” i nie zmieniaj tematu.';
-      if (!memHint && /^(a )?(czy )?(umiesz|potrafisz|znasz si[eę] na|grasz w|lubisz gra[cć] w)\b/.test(lower)) memHint = 'Użytkownik pyta, czy coś umiesz. Jesteś DziobSi – asystentem w aplikacji: nie masz ciała, ale znasz zasady i chętnie pomożesz albo wytłumaczysz. Odpowiedz wprost (np. „Znam zasady szachów i mogę Ci pomóc w nauce!”), nie pytaj, co to jest.';
-      if (!memHint && /(napisz|wymy[sś]l|u[lł][oó][zż]|stw[oó]rz|zr[oó]b|opowiedz)\b.{0,25}(wiersz|wierszyk|rym|opowiadani|bajk|histori|piosenk|rap|list|limeryk|życzeni|zyczeni)/.test(lower)) memHint = 'Użytkownik prosi o tekst – napisz go od razu (krótki: 4–6 wersów albo zdań), bez dopytywania.';
-      if (!memHint && /^(dzi[eę]ki|dzi[eę]kuj[eę]|thx)?[ ,!.]*(pa+|papa|nara|narka|do (zobaczenia|jutra|widzenia|usłyszenia)|dobranoc|na razie|bye|cze[sś][cć] na razie)[ !.🐦👋]*$/u.test(lower)) memHint = 'Użytkownik się żegna – pożegnaj się krótko i ciepło (1 zdanie), bez pytań.';
-      if (!memHint && !/^(co to (jest )?|czym jest |wyja[sś]nij( mi)? |wyt[lł]umacz( mi)?( prosto)?( co to)? )(pogod(?!zi)|temperatur|klimat)/.test(lower) && /(pogod(?!zi)|b[eę]dzie pada|czy pada|b[eę]dzie (deszcz|[sś]nieg|ciep|zimn|s[lł]o[nń])|ile stopni|temperatur[ay]? (jutro|dzi|teraz))/.test(lower)) memHint = 'Nie znasz pogody ani prognozy i nie wolno Ci jej zgadywać. Powiedz krótko, że jej nie sprawdzisz, i poleć aplikację pogodową w telefonie albo stronę IMGW – nie zmieniaj tematu.';
-      if (!memHint && /^(a )?co (teraz )?(robisz|porabiasz|tam robisz)/.test(lower)) memHint = 'Użytkownik pyta, co robisz. Jesteś DziobSi w aplikacji: teraz rozmawiasz z nim i chętnie pomożesz. Nie wymyślaj innych zajęć ani pracy.';
-      if (!memHint && /^(jak (si[eę] )?(masz|czujesz|leci|tam)|co (u ciebie|s[lł]ycha[cć])|wszystko (ok|dobrze))/.test(lower)) memHint = 'Użytkownik pyta, jak się masz. Odpowiedz, że świetnie, i krótko zapytaj, co u niego.';
+      if (!memHint && /(zapomnia[lł](e|a)m|sp[oó][zź]ni[lł](e|a)m si|zgubi[lł](e|a)m|upa[lł]|gor[aą]co|zimno|mr[oó]z|pada deszcz|rozla[lł](e|a)m|zepsu[lł]\p{L}*)/u.test(lowerH) && lower.split(' ').length <= 8) memHint = 'Użytkownik narzeka na drobny problem (np. zapomniał czegoś, spóźnił się, jest gorąco/zimno). Okaż zrozumienie jednym zdaniem i daj jedną krótką, praktyczną radę albo pocieszenie. Nie wymyślaj pogody.';
+      if (!memHint && /(by[lł]\p{L}* (s[lł]ab|nudn|beznadziejn|okropn|g[oó]wnian|do niczego|kiepsk)|(s[lł]ab|nudn|beznadziejn|okropn|kiepsk)\p{L}* (by[lł]|jest) (ten |ta |to )?(film|mecz|gra|lekcj|dzie[nń]|odcinek))/u.test(lowerH)) memHint = 'Użytkownikowi coś się nie podobało (film, mecz, lekcja…). Przyznaj krótko, że szkoda, i zapytaj, co było najgorsze. Nie pisz, że było dobre.';
+      if (!memHint && /^(ale )?(super|[sś]wietnie|ekstra|bomba|czad|fajnie|dobrze) (dzi[sś]|dzisiaj)( jest)?$|^(dzi[sś]|dzisiaj) (jest )?(super|[sś]wietnie|ekstra|fajnie|pi[eę]knie)$/.test(lowerH)) memHint = 'Użytkownik ma dobry humor. Ciesz się razem z nim krótko i zapytaj, co fajnego się dzieje.';
+      if (!memHint && /boj[eę] si[eę] (sprawdzian|kartk[oó]wk|testu|egzamin|odpowiedzi|matur|szko[lł]|wyst[eę]p|dentyst|lekarz)/.test(lowerH)) memHint = 'Użytkownik się stresuje. Okaż zrozumienie jednym zdaniem i daj 2–3 konkretne rady, jak się uspokoić i przygotować. Nie zmieniaj tematu.';
+      if (!memHint && /(polec|polecisz|poleci[lł]by[sś]|zaproponuj|co obejrze[cć]|w co zagra[cć]|co przeczyta[cć]|jak[aąi]e? (gr[eęy]|film|ksi[aą][zż]k|seri[aęi]|anime|muzyk|piosenk)\p{L}* (polecasz|warto))/u.test(lowerH) && /(gr[eęy]|gier|film|ksi[aą][zż]k|seri|anime|muzyk|piosenk|obejrze|zagra|przeczyta)/.test(lowerH)) memHint = 'Użytkownik prosi o polecenie. Poleć od razu 2–3 konkretne, prawdziwe tytuły (dla młodzieży), każdy z jednym zdaniem, dlaczego warto. Nie pytaj, dlaczego pyta, i nie mów, że sam to oglądałeś.';
+      if (!memHint && /wymy[sś]l\b.{0,20}(imi|nazw|pseudonim|nick|ksyw)/.test(lowerH)) memHint = 'Użytkownik prosi o pomysły na imię/nazwę. Podaj od razu 5 propozycji po przecinku, bez dopytywania.';
+      if (!memHint && /(mam do[sś][cć]|jeba[cć] |^ola[cć] (t[eę] |te )?(szko|sprawdzian|lekcj|matm|kartk)|^(t[eę] |te )?(szko[lł][eę]|sprawdziany|lekcje|matm[eę])$|pierdol[eę] (t[eę] |te )?(szko|sprawdzian|lekcj|matm)|chujowy dzie[nń]|nudzi mi si|nudz[eę] si|nuda|nudno|dosta[lł](e|a)m (jedynk|pa[lł][eę]|uwag[eę]|dw[oó]jk)|przegra[lł](e|a)m|jest chory|nienawidz[eę]|wkurza mnie|denerwuje mnie|wściekł|wsciekl|wkurzaj[aą] mnie|smutno|jestem smutn|źle mi|zle mi|jest mi źle|jest mi zle|boj[eę] si|stresuj|zm[eę]czon|nie chce mi si|beznadziej|do dupy|chujowo|płacz|placz)/.test(lowerH)) memHint = 'Użytkownik ma zły nastrój (jest zmęczony, znudzony, smutny albo zły). Okaż zrozumienie i zaproponuj coś miłego – nie pisz, że to fajne ani że się cieszysz.';
+      if (!memHint && /(przet[lł]umacz|t[lł]umaczeni|po angielsku|po niemiecku|po hiszpa[nń]sku|po francusku|po w[lł]osku|po rosyjsku|po ukrai[nń]sku|na (angielski|niemiecki|hiszpa[nń]ski|francuski|w[lł]oski|rosyjski|ukrai[nń]ski|polski))/.test(lowerH)) memHint = 'Użytkownik prosi o tłumaczenie. Odpowiedz jednym krótkim zdaniem w stylu: „Dziękuję” po angielsku to „Thank you”. Możesz dodać jeden przykład. Nie dziękuj i nie komentuj.';
+      if (!memHint && /^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć]|zaparzy[cć])|przepis na|jak si[eę] robi) .*(jajeczn|jajk|jaj|nale[sś]nik|ciast|pizz|zup|makaron|spaghett|kanapk|tost|frytk|placki|omlet|herbat|kaw|kakao|ry[zż]|ziemniak|kotlet|sa[lł]atk|deser|go[fr]+|pierogi|nale)/.test(lowerH)) memHint = 'Użytkownik prosi o przepis. Podaj krótki przepis: składniki w jednym zdaniu i 3–5 ponumerowanych kroków. Bez żartów i bez dopytywania.';
+      if (!memHint && /(jak dba[cć]|jak (szybko |[lł]atwo |najlepiej |dobrze )?(si[eę] )?(nauczy[cć]|uczy[cć]|przygotowa[cć] do|pogodzi[cć]|przeprosi[cć]|poradzi[cć]|pozby[cć]|skupi[cć]|zmotywowa[cć]|zasn[aą][cć]|zaprzyja[zź]ni[cć]|pozna[cć]|zagada[cć]|nie stresowa[cć])|co (mam )?(robi[cć]|zrobi[cć])\b|co powinien(e|n)?m|pom[oó][zż] mi|pomocy|pora[dź][zź]|daj (mi )?rad|potrzebuj[eę] rady|pok[lł][oó]ci[lł](e|a)m si[eę]|k[lł][oó]c[eę] si[eę])/.test(lowerH) && !/(gr[eęay]|kod|program|stron[eęay]|obraz|rysun)/.test(lowerH)) memHint = 'Użytkownik prosi o radę. Daj 2–3 konkretne, praktyczne rady (krótko, po kolei), życzliwie. Nie zaczynaj od „No to” i nie zmieniaj tematu.';
+      if (!memHint && /^(a )?(czy )?(umiesz|potrafisz|znasz si[eę] na|grasz w|lubisz gra[cć] w)\b/.test(lowerH)) memHint = 'Użytkownik pyta, czy coś umiesz. Jesteś DziobSi – asystentem w aplikacji: nie masz ciała, ale znasz zasady i chętnie pomożesz albo wytłumaczysz. Odpowiedz wprost (np. „Znam zasady szachów i mogę Ci pomóc w nauce!”), nie pytaj, co to jest.';
+      if (!memHint && /(napisz|wymy[sś]l|u[lł][oó][zż]|stw[oó]rz|zr[oó]b|opowiedz)(?!\p{L}).{0,25}(wiersz|wierszyk|rym|opowiadani|bajk|histori|piosenk|rap|list|limeryk|życzeni|zyczeni)/u.test(lowerH)) memHint = 'Użytkownik prosi o tekst – napisz go od razu (krótki: 4–6 wersów albo zdań), bez dopytywania.';
+      if (!memHint && /^(dzi[eę]ki|dzi[eę]kuj[eę]|thx)?[ ,!.]*(pa+|papa|nara|narka|do (zobaczenia|jutra|widzenia|usłyszenia)|dobranoc|na razie|bye|cze[sś][cć] na razie)[ !.🐦👋]*$/u.test(lowerH)) memHint = 'Użytkownik się żegna – pożegnaj się krótko i ciepło (1 zdanie), bez pytań.';
+      if (!memHint && !/^(co to (jest )?|czym jest |wyja[sś]nij( mi)? |wyt[lł]umacz( mi)?( prosto)?( co to)? )(pogod(?!zi)|temperatur|klimat)/.test(lowerH) && /(pogod(?!zi)|b[eę]dzie pada|czy pada|b[eę]dzie (deszcz|[sś]nieg|ciep|zimn|s[lł]o[nń])|ile stopni|temperatur[ay]? (jutro|dzi|teraz))/.test(lowerH)) memHint = 'Nie znasz pogody ani prognozy i nie wolno Ci jej zgadywać. Powiedz krótko, że jej nie sprawdzisz, i poleć aplikację pogodową w telefonie albo stronę IMGW – nie zmieniaj tematu.';
+      if (!memHint && /^(a )?co (teraz )?(robisz|porabiasz|tam robisz)/.test(lowerH)) memHint = 'Użytkownik pyta, co robisz. Jesteś DziobSi w aplikacji: teraz rozmawiasz z nim i chętnie pomożesz. Nie wymyślaj innych zajęć ani pracy.';
+      if (!memHint && /^(jak (si[eę] )?(masz|czujesz|leci|tam)|co (u ciebie|s[lł]ycha[cć])|wszystko (ok|dobrze))/.test(lowerH)) memHint = 'Użytkownik pyta, jak się masz. Odpowiedz, że świetnie, i krótko zapytaj, co u niego.';
       { const nm = /mam na imi[eę] (\p{L}{2,})/u.exec(text); if (!memHint && nm && M.isMeme(text)) memHint = 'Użytkownik żartuje i podaje mem z TikToka (np. „six seven”) zamiast imienia – to NIE jest imię. Zareaguj z humorem i zapytaj o prawdziwe imię.'; if (!memHint && nm) memHint = `Użytkownik się przedstawił: ma na imię ${nm[1][0].toUpperCase() + nm[1].slice(1)}. Przywitaj go po imieniu, napisz, że miło go poznać, i zapytaj, co lubi robić – nie wymyślaj nic o jego szkole ani rodzinie.`; }
-      if (!memHint && /(kupi[lł]e[mś]|dosta[lł]e[mś]|mam now|wygra[lł]e[mś]|zda[lł]e[mś]|uda[lł]o mi si|mam urodziny)/.test(lower) && !/(jedynk|pa[lł][eę]|dw[oó]jk|uwag[eę]|kar[eę]|szlaban|mandat|nie zda|przegra|grypy|katar)/.test(lower)) memHint = 'Użytkownik dzieli się dobrą nowiną. Ciesz się razem z nim (np. „Gratulacje!”) i zapytaj o szczegóły.';
-      if (!memHint && CREATOR.test(lower)) memHint = 'Stworzył Cię i założył Karol, znany jako KRAN. Powiedz to.';
-      if (!memHint && /(lubisz|kochasz|nienawidzisz|wkurzam|denerwuj[eę]) (mnie|mni)|jeste[sś]my (przyjaci|kumpl|ziomk)|b[eę]dziesz moim (przyjaciel|kumpl|ziomk)/.test(lower)) memHint = 'DziobSi bardzo lubi użytkownika i chętnie się z nim przyjaźni.';
+      if (!memHint && /(kupi[lł]e[mś]|dosta[lł]e[mś]|mam now|wygra[lł]e[mś]|zda[lł]e[mś]|uda[lł]o mi si|mam urodziny)/.test(lowerH) && !/(jedynk|pa[lł][eę]|dw[oó]jk|uwag[eę]|kar[eę]|szlaban|mandat|nie zda|przegra|grypy|katar)/.test(lowerH)) memHint = 'Użytkownik dzieli się dobrą nowiną. Ciesz się razem z nim (np. „Gratulacje!”) i zapytaj o szczegóły.';
+      if (!memHint && CREATOR.test(lowerH)) memHint = 'Stworzył Cię i założył Karol, znany jako KRAN. Powiedz to.';
+      if (!memHint && /(lubisz|kochasz|nienawidzisz|wkurzam|denerwuj[eę]) (mnie|mni)|jeste[sś]my (przyjaci|kumpl|ziomk)|b[eę]dziesz moim (przyjaciel|kumpl|ziomk)/.test(lowerH)) memHint = 'DziobSi bardzo lubi użytkownika i chętnie się z nim przyjaźni.';
     }
     if (M) {
       const prevBot = [...history].reverse().find(m => m.role === 'model');
       const learned = M.learn(text, prevBot && prevBot.text);
       if (learned.length) renderMemory();
-      if (/^zapami[eę]taj/.test(lower)) { lastSrc = 'mem'; return learned.length ? `Jasne, zapamiętam: ${learned.join('; ')} 🐦` : 'Napisz, co mam zapamiętać, np. „zapamiętaj, że mam psa Burka” 🐦'; }
+      if (/^zapami[eę]taj/.test(lowerH)) { lastSrc = 'mem'; return learned.length ? `Jasne, zapamiętam: ${learned.join('; ')} 🐦` : 'Napisz, co mam zapamiętać, np. „zapamiętaj, że mam psa Burka” 🐦'; }
     }
     // działania liczy aplikacja sama (model językowy myli się w rachunkach)
     { const c = !/^\s*\d+\s*[!?.]*\s*$/.test(text) && Brain.calc(text); if (c) { lastSrc = 'basic'; return c; } }
     // krótkie wiadomości grzecznościowe i slang – pewna, naturalna odpowiedź od razu (model lubi tu zmyślać)
     { const so = social(lower); if (so) { lastSrc = 'basic'; return so; } }
     // pewne fakty z bazy DziobSi (model małego rozmiaru często się w nich myli)
-    const lowerFix = Brain.fixInput ? Brain.fixInput(text).toLowerCase().trim() : lower;
-    const lowerVoc = vocabFix(rawLower.replace(/^(a|ej|no|i)\s+(?=\S)/, '')).toLowerCase();
     for (const L of [lowerFix, lowerVoc]) if (L !== lower) { const so = social(L); if (so) { lastSrc = 'basic'; return so; } }
-    { const f = FACTS.find(x => x[0].test(lower) || x[0].test(lowerFix) || x[0].test(lowerVoc)); if (f) { lastSrc = 'basic'; return f[1][0].toUpperCase() + f[1].slice(1) + ' 📚'; } }
+    { const f = FACTS.find(x => x[0].test(lowerH) || x[0].test(lowerFix) || x[0].test(lowerVoc)); if (f) { lastSrc = 'basic'; return f[1][0].toUpperCase() + f[1].slice(1) + ' 📚'; } }
     { const k = knowAnswer(rawLower) || knowAnswer(lower) || knowAnswer(lowerFix) || knowAnswer(lowerVoc); if (k) { lastSrc = 'basic'; return k; } }
     { const adv = [lower, lowerFix, lowerVoc].map(x => x.replace(/^(pom[oó][zż] mi|powiedz mi|dorad[zź] mi|pora[dź][zź] mi|naucz mnie) (si[eę] )?/, 'jak $2')); const a = ADVICE.find(x => adv.some(l => x[0].test(l))); if (a) { lastSrc = 'basic'; return a[1]; } }
     { const r = recommend(lower) || recommend(lowerFix) || recommend(lowerVoc); if (r) { lastSrc = 'basic'; return r; } }
-    if (llm && llm.ready && aiOn() && !TOOL.test(lower) && !/^[\d\s+\-*/().,^%x×:]+$/.test(lower)) {
+    if (llm && llm.ready && aiOn() && !TOOL.test(lowerH) && !/^[\d\s+\-*/().,^%x×:]+$/.test(lowerH)) {
       // bez gotowych odpowiedzi: każdą pisze Mózg AI; przed odpowiedzią DziobSi doinformowuje się w internecie
       let ctx = null;
       if (chatMode() === 'essi' && window.DziobWiki && navigator.onLine !== false) { // tylko #EsSi+ ma dostęp do Wikipedii
@@ -757,7 +761,7 @@
       }
       if (clean && /(?<!\p{L})(w[oó]dk|alkohol|piwo|piwa|wino|wina|rum|whisk|drink)(?!\p{L})/iu.test(clean) && !/(alkohol|piw|win|w[oó]dk)/i.test(lower)) clean = clean.split(/(?<=[.!?…])\s+/).filter(x => !/(?<!\p{L})(w[oó]dk|alkohol|piwo|piwa|wino|wina|rum|whisk|drink)(?!\p{L})/iu.test(x)).join(' ') || 'Tego nie polecę 🙂 Zapytaj mnie o coś innego!';
       // wiersz / rap / rymowanka bez wersów – druga próba
-      if (clean && /(wiersz|rym|rap|piosenk|limeryk)/.test(lower) && /tekst/.test(memHint || '') && !/\n/.test(clean)) {
+      if (clean && /(wiersz|rym|rap|piosenk|limeryk|bajk|histori|opowiadani|[zż]yczeni|list)/.test(lowerH) && /tekst/.test(memHint || '') && (!/\n/.test(clean) && /(wiersz|rym|rap|piosenk|limeryk)/.test(lowerH) || /czy (mo[zż]esz|m[oó]g[lł]by[sś])|podaj (tytu|przyk)|o czym chcesz|co ci si[eę] marzy/i.test(clean))) {
         try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(text), () => {}, { hint: 'Napisz 4–6 krótkich rymowanych wersów, KAŻDY w nowej linii. Bez wstępu i bez komentarza.' }))); if (again && /\n/.test(again)) clean = again; } catch (e) { /* zostaw */ }
       }
       if (clean && /(wiersz|rym|rap|piosenk|limeryk)/.test(lower) && /tekst/.test(memHint || '') && !/\n/.test(clean)) clean = clean.replace(/([,.!?…])\s+(?=\p{Lu})/gu, '$1\n');
