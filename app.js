@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.37.0';
+  const APP_VERSION = '3.37.1';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -543,7 +543,7 @@
       lastSrc = 'code';
       return `${S.title} 👇 ${DziobGames.describe(S)}\n\`\`\`html\n${code}\n\`\`\``;
     }
-    if (window.DziobCode && !/^(a )?(co to (jest|znaczy)|czym jest|(czy )?(umiesz|potrafisz)|kto |jak (si[eę] )?nauczy|wyja[sś]nij|wyt[lł]umacz|po co|opowiedz o)/i.test(text.trim()) && (DziobCode.wants(text) || /^jak (zrobi[cć]|napisa[cć]|stworzy[cć]) (kalkulator|stron\p{L}* internetow|zegar|licznik)/iu.test(text.trim()))) {
+    if (window.DziobCode && !/^(a )?(co to (jest|znaczy)|czym jest|(czy )?(umiesz|potrafisz)|kto |jak (si[eę] )?nauczy|wyja[sś]nij|wyt[lł]umacz|po co|opowiedz|powiedz|do czego|czym)/i.test(text.trim()) && (DziobCode.wants(text) || /^jak (zrobi[cć]|napisa[cć]|stworzy[cć]) (kalkulator|stron\p{L}* internetow|zegar|licznik)/iu.test(text.trim()))) {
       const c = DziobCode.make(text);
       lastSrc = 'code';
       return `${c.title} 👇\n\`\`\`${c.lang}\n${c.code}\n\`\`\``;

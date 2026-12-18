@@ -170,6 +170,7 @@ function tidy(text, sources, userText) {
     if (!/prac/.test(u)) drop.push(/\b(w|z) pracy\b/i, /jak (ci )?(tam )?w pracy/i);
     if (!/dzieci|dziecko|syn|c[oó]rk/.test(u)) drop.push(/(i )?jak (tam )?dzieci|twoje dzieci|twoich dzieci/i);
     if (!/szko[lł]/.test(u)) drop.push(/w nowej szkole/i);
+    if (!/(dziobsi|\bty\b|ci[eę]\b|tob|twoj|tw[oó]j|jeste[sś]|umiesz|lubisz|masz\b|potrafisz|stworzy|nazywasz)/.test(u)) drop.push(/\bDziobSi\b|opowiem ci histori[eę] o pewnym ptaku/i);
     if (!/[zż]on|m[eę][zż]/.test(u)) drop.push(/twoja [zż]ona|tw[oó]j m[aą][zż]/i);
     if (!/^(jak (si[eę] )?(masz|czujesz)|co s[lł]ycha)/.test(u)) drop.push(/^\s*(a )?jak si[eę] (masz|czujesz)\?\s*$/i);
     const parts = text.split(/(?<=[.!?…])[ \t]+/u);
