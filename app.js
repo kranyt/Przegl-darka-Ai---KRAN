@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.42.0';
+  const APP_VERSION = '3.43.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -379,7 +379,7 @@
   function knowAnswer(t) {
     const q = t.replace(/[?!.…:(]+$/, '').replace(/\s+/g, ' ').trim();
     // pytania z literówkami i sklejonymi słowami („co topiorun”, „czym est szachy”, „opowiedz cs o rzeka”)
-    { const fq = fold(q); const m2 = /^(?:a )?(?:co ?(?:to|t|o|tp|ot)? ?(?:je?s?t?|jst)? ?|czym ?e?j?s?t? ?|wyja?s?n?i?j? ?(?:mi?|i)? ?(?:co ?to)? ?|wyt?l?u?m?a?c?z ?(?:mi)? ?(?:prosto)? ?(?:co ?to)? ?|opowi?e?d?z ?(?:mi)? ?(?:co[s]?|cs|os)? ?o? ?|do ?czego ?s\w* ?|po ?co ?(?:jest)? ?|co ?ozn?a?c?z\w* ?|co ?zn\w*czy ?)(\S.{1,50})$/.exec(fq);
+    { const fq = fold(q); const m2 = /^(?:a )?(?:kim ?by\w* ?|kto ?(?:to|t|o)? ?(?:jest|jes|byl\w*)? ?|co ?wiesz ?o ?|czym ?si?e? ?zas\w* ?|co ?(?:to|t|o|tp|ot)? ?(?:je?s?t?|jst)? ?|czym ?e?j?s?t? ?|wyja?s?n?i?j? ?(?:mi?|i)? ?(?:co ?to)? ?|wyt?l?u?m?a?c?z ?(?:mi)? ?(?:prosto)? ?(?:c?o ?to)? ?|opowi?e?d?z ?(?:mi)? ?(?:co[s]?|cs|os)? ?o? ?|do ?czego ?s\w* ?|po ?co ?(?:jest)? ?|co ?ozn?a?c?z\w* ?|co ?zn\w*czy ?)(\S.{1,50})$/.exec(fq);
       if (m2 && !/^(jest|to|mi|o)$/.test(m2[1])) { const sl = slangFind(m2[1]); if (sl) return sl; const e = knowFind(m2[1], null); if (e) return e.person ? e.v : `${/^(dna|nato|onz|html)$/.test(e.k) ? e.k.toUpperCase() : e.k[0].toUpperCase() + e.k.slice(1)} to ${e.v}`; } }
     let m = /^(?:a )?(?:kim (?:by[lł]a?|jest)|kto to (?:jest|by[lł]a?)|czym si[eę] zas[lł]u[zż]y[lł]a?|co wiesz o|opowiedz (?:mi )?(?:co[sś] )?o) (.{2,60})$/.exec(q);
     if (m) { const e = knowFind(m[1], /^(kim|kto|czym si)/.test(q) ? true : null); if (e) return e.person ? e.v : `${e.k[0].toUpperCase() + e.k.slice(1)} to ${e.v}`; }
@@ -561,8 +561,13 @@
       [/^m[oó]j (pies|kot|chomik|kr[oó]lik) jest chor\p{L}*$/u, ['Przykro mi 😢 Najlepiej, żeby jak najszybciej obejrzał go weterynarz. Trzymam kciuki, żeby szybko wyzdrowiał! 💛']],
       [/^(wygra[lł](e|a)m|zda[lł](e|a)m|dosta[lł](e|a)m (pi[aą]tk|sz[oó]stk|nagrod|medal|dyplom))/u, ['Gratulacje! 🎉 Brawo, należy Ci się! Jak było?', 'Super! 🏆 Gratuluję – to świetna wiadomość! Opowiesz więcej?']],
       [/^(kupi[lł](e|a)m|dosta[lł](e|a)m|mam) (now\p{L}* )?(gr[eę]|telefon|rower|komputer|konsol\p{L}*|hulajnog\p{L}*|kota|psa|chomika|buty|zegarek|laptop\p{L}*)$/u, ['Super! 🎉 Gratuluję! Jak Ci się podoba?', 'Wow, fajnie! 😄 Gratki! Opowiesz coś więcej?']],
+      [/^zgubi[lł](e|a)m (klucz\p{L}*|telefon\p{L}*|portfel\p{L}*|plecak\p{L}*|\p{L}+)$/u, ['Ojej 😟 Spokojnie – przypomnij sobie, gdzie miałeś to ostatnio, i sprawdź kieszenie, plecak i miejsca, gdzie byłeś. Jeśli nie znajdziesz, powiedz rodzicom – razem coś wymyślicie.']],
+      [/^zapomnia[lł](e|a)m( (zeszyt\p{L}*|ksi[aą][zż]k\p{L}*|pracy domowej|zadania|\p{L}+))?$/u, ['Zdarza się każdemu 🙂 Powiedz nauczycielowi szczerze na początku lekcji i nadrób to jak najszybciej. Na przyszłość pomaga pakowanie plecaka wieczorem!']],
+      [/^sp[oó][zź]ni[lł](e|a)m si[eę]( na \p{L}+)?$/u, ['Zdarza się 🙂 Przeproś i powiedz krótko, co się stało. Na przyszłość – budzik 10 minut wcześniej i plecak spakowany wieczorem.']],
+      [/^(ten |ta |to |dzisiejsz\p{L}* )?(lekcja|film|mecz|gra|dzie[nń]|szko[lł]a|wycieczka|odcinek|ksi[aą][zż]ka) (by[lł]\p{L}*|jest) (nudn|s[lł]ab|beznadziejn|chujow|kiepsk|okropn|g[lł]upi)\p{L}*$/u, ['Szkoda 😕 Co było najgorsze? Może następnym razem będzie lepiej!']],
+      [/^(ten |ta |to |dzisiejsz\p{L}* )?(lekcja|film|mecz|gra|dzie[nń]|wycieczka|odcinek|ksi[aą][zż]ka|koncert) (by[lł]\p{L}*|jest) (zajebist|super|[sś]wietn|fajn|najlepsz|genialn|ekstra|sztos)\p{L}*$|^(zajebist|super|[sś]wietn|fajn)\p{L}* (film|mecz|gra|dzie[nń]|lekcja)$/u, ['Super! 😄 Co Ci się najbardziej podobało?', 'Ekstra! 🔥 Opowiesz, co było najlepsze?']],
       [/^mam urodziny( jutro| dzisiaj| dzi[sś])?$/u, ['Wszystkiego najlepszego! 🎂🎉 Spełnienia marzeń i samych super dni! Masz jakieś plany na świętowanie?']],
-      [/^(jad[eę]|lec[eę]) na wakacje|^mam wakacje$/u, ['Super! 🏖️ Udanego wypoczynku i świetnej pogody! Gdzie jedziesz?']],
+      [/^(jad[eę]|lec[eę]) (na|a) wakacje|^mam wakacje$/u, ['Super! 🏖️ Udanego wypoczynku i świetnej pogody! Gdzie jedziesz?']],
       [/^(jestem szcz[eę][sś]liw\p{L}*|mam (super|[sś]wietny|dobry|najlepszy) dzie[nń]|jest super|jest [sś]wietnie|(super|[sś]wietnie|zajebi[sś]cie|ekstra|bosko) (dzisiaj|dzi[sś])( jest)?)$/u, ['To super! 😄 Cieszę się razem z Tobą! Co takiego fajnego się stało?']],
     ];
     { const md = MOOD.find(x => x[0].test(t)); if (md) return pickOne(md[1]); }
