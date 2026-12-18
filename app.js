@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.39.0';
+  const APP_VERSION = '3.40.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -366,9 +366,9 @@
       if (!w || /\d/.test(w)) return tok;
       const f = fold(w);
       if (VOC.has(f)) return VOC.get(f) + tail;
-      if (f.length >= 7) { const sp = split(f); if (sp) return sp + tail; }
+      if (f.length >= 5) { const sp = split(f); if (sp) return sp + tail; }
       const c = f.length >= 2 ? cand(f) : null;
-      const inBrain = window.Brain && Brain.ready && Brain.has(w);
+      const inBrain = !!(window.Brain && Brain.ready && Brain.rank && (Brain.rank.get(w) || 1e9) < 150000); // częste, prawdziwe słowo
       if (c && (!inBrain || c.add)) return c.v + tail;   // słowo ze słownika poprawiamy tylko, gdy brakuje mu litery
       if (!inBrain) { const sp = split(f); if (sp) return sp + tail; }
       return tok;
@@ -379,7 +379,7 @@
   function knowAnswer(t) {
     const q = t.replace(/[?!.…:(]+$/, '').replace(/\s+/g, ' ').trim();
     // pytania z literówkami i sklejonymi słowami („co topiorun”, „czym est szachy”, „opowiedz cs o rzeka”)
-    { const fq = fold(q); const m2 = /^(?:a )?(?:co ?t[op]? ?(?:je?s?t?|jst)? ?|czym ?e?j?s?t? ?|wyja?s?n?i?j? ?(?:m?i)? ?(?:co ?to)? ?|wyt?l?u?m?a?c?z ?(?:mi)? ?(?:prosto)? ?(?:co ?to)? ?|opowi?e?d?z ?(?:mi)? ?(?:co[s]?|cs)? ?o? ?|do ?czego ?s\w* ?|po ?co ?(?:jest)? ?|co ?ozn?a?c?z\w* ?|co ?zn\w*czy ?)(\S.{1,50})$/.exec(fq);
+    { const fq = fold(q); const m2 = /^(?:a )?(?:co ?(?:to|t|o|tp|ot)? ?(?:je?s?t?|jst)? ?|czym ?e?j?s?t? ?|wyja?s?n?i?j? ?(?:mi?|i)? ?(?:co ?to)? ?|wyt?l?u?m?a?c?z ?(?:mi)? ?(?:prosto)? ?(?:co ?to)? ?|opowi?e?d?z ?(?:mi)? ?(?:co[s]?|cs|os)? ?o? ?|do ?czego ?s\w* ?|po ?co ?(?:jest)? ?|co ?ozn?a?c?z\w* ?|co ?zn\w*czy ?)(\S.{1,50})$/.exec(fq);
       if (m2 && !/^(jest|to|mi|o)$/.test(m2[1])) { const sl = slangFind(m2[1]); if (sl) return sl; const e = knowFind(m2[1], null); if (e) return e.person ? e.v : `${/^(dna|nato|onz|html)$/.test(e.k) ? e.k.toUpperCase() : e.k[0].toUpperCase() + e.k.slice(1)} to ${e.v}`; } }
     let m = /^(?:a )?(?:kim (?:by[lł]a?|jest)|kto to (?:jest|by[lł]a?)|czym si[eę] zas[lł]u[zż]y[lł]a?|co wiesz o|opowiedz (?:mi )?(?:co[sś] )?o) (.{2,60})$/.exec(q);
     if (m) { const e = knowFind(m[1], /^(kim|kto|czym si)/.test(q) ? true : null); if (e) return e.person ? e.v : `${e.k[0].toUpperCase() + e.k.slice(1)} to ${e.v}`; }
@@ -400,6 +400,15 @@
     [/jak zosta[cć] youtuberem|jak za[lł]o[zż]y[cć] kana[lł]/, 'Jak zacząć na YouTube 🎬\n1. Wybierz temat, który Cię kręci (gry, LEGO, rysowanie, eksperymenty).\n2. Załóż kanał – do 13 lat razem z rodzicami (takie są zasady YouTube).\n3. Nagrywaj krótkie filmy telefonem, ważny jest dobry dźwięk i światło.\n4. Publikuj regularnie i ucz się z komentarzy. Nie podawaj w sieci danych osobowych!'],
     [/jak oszcz[eę]dza[cć]/, 'Oszczędzanie 💰\n1. Ustal cel (np. gra, rower) i ile kosztuje.\n2. Odkładaj stałą część każdej kwoty – np. 1/3.\n3. Trzymaj oszczędności osobno (skarbonka, konto dla dzieci).\n4. Zanim coś kupisz, odczekaj dzień – często okaże się, że wcale tego nie potrzebujesz.'],
     [/jak (si[eę] )?(nauczy[cć]|uczy[cć])( si[eę])? (angielskiego|j[eę]zyka|niemieckiego)/, 'Spróbuj tak 🌍\n1. Ucz się 10–15 minut codziennie – regularność jest najważniejsza.\n2. Oglądaj bajki i filmiki po angielsku z napisami.\n3. Ucz się słówek w zdaniach, nie pojedynczo.\n4. Mów na głos – nawet do siebie! Możesz też pytać mnie o tłumaczenia 🐦'],
+    [/(wy[sś]miewa|dokucza|przezywa|hejtuj|nęka|neka|bij[aą] mnie|zaczepia)/, 'Przykro mi, że tak się dzieje 💛 Nikt nie ma prawa Cię wyśmiewać.\n1. Nie odpowiadaj tym samym – spokojnie powiedz „Przestań” i odejdź.\n2. Trzymaj się blisko kolegów, którym ufasz.\n3. Koniecznie powiedz o tym rodzicom, wychowawcy albo pedagogowi szkolnemu – to nie jest skarżenie, tylko szukanie pomocy.\n4. Możesz też zadzwonić na bezpłatny Telefon Zaufania dla Dzieci i Młodzieży: 116 111.'],
+    [/bo(j[eę]|ję) si[eę] ciemno|ba[cć] si[eę] ciemno|przesta[cć] si[eę] ba[cć] ciemno/, 'To bardzo częsty strach – wielu ludzi go ma 💛 Spróbuj tak:\n1. Zostaw małą lampkę nocną albo uchylone drzwi.\n2. Przed snem pomyśl o czymś miłym albo posłuchaj spokojnej muzyki.\n3. Oddychaj powoli: wdech na 4, wydech na 6.\n4. Powiedz rodzicom – mogą pomóc, np. sprawdzić z Tobą pokój przed snem.'],
+    [/jak mie[cć] (wi[eę]cej )?energi|brak mi energii|nie mam energii/, 'Spróbuj tak ⚡\n1. Wysypiaj się – nastolatki potrzebują 8–10 godzin snu.\n2. Jedz śniadanie i pij wodę.\n3. Ruszaj się codziennie: spacer, rower, piłka.\n4. Rób przerwy od ekranu.'],
+    [/przesta[cć] (gra[cć]|tyle gra[cć])|za du[zż]o gram|jak mniej gra[cć]/, 'Spróbuj tak 🎮\n1. Ustal limit, np. 1 godzina dziennie, i nastaw minutnik.\n2. Najpierw lekcje i obowiązki, potem gra – jako nagroda.\n3. Znajdź inne fajne zajęcie: sport, rysowanie, spotkania z kumplami.\n4. Wyłączaj gry na godzinę przed snem.'],
+    [/nie mam z kim si[eę] bawi[cć]|z kim si[eę] bawi[cć]/, 'Rozumiem, to smutne 💛 Kilka pomysłów:\n1. Zaproś kogoś z klasy albo z podwórka na wspólną grę.\n2. Zapisz się na zajęcia: sport, harcerstwo, kółko plastyczne – tam łatwo poznać ludzi.\n3. Zagraj z rodzeństwem albo rodzicami w planszówkę.\n4. A teraz możesz pogadać ze mną albo zrobić własną grę w zakładce „Code”! 🐦'],
+    [/jak (si[eę] )?nauczy[cć] p[lł]ywa[cć]/, 'Spróbuj tak 🏊\n1. Zapisz się na lekcje pływania z instruktorem – to najbezpieczniej.\n2. Zacznij od oswojenia się z wodą i leżenia na wodzie z deską.\n3. Ćwicz nogi przy brzegu basenu, potem ręce.\n4. Pływaj tylko tam, gdzie jest ratownik!'],
+    [/jak (si[eę] )?(nauczy[cć] )?je[zź]dzi[cć] na rowerze/, 'Spróbuj tak 🚲\n1. Zacznij na płaskim, miękkim terenie (np. trawa) i w kasku.\n2. Obniż siodełko, żeby dosięgać ziemi stopami, i odpychaj się nogami jak na hulajnodze.\n3. Gdy złapiesz równowagę, zacznij pedałować, patrząc przed siebie.\n4. Niech ktoś na początku przytrzymuje Cię za ramię.'],
+    [/jak dba[cć] o (psa|pieska)/, 'Pies 🐶\n1. Spacery kilka razy dziennie.\n2. Dobra karma dla psów i zawsze świeża woda (bez czekolady, winogron i cebuli!).\n3. Szczepienia i wizyty u weterynarza.\n4. Zabawa, czesanie i dużo uwagi – pies to członek rodziny.'],
+    [/jak dba[cć] o (kota|kotka)/, 'Kot 🐱\n1. Karma dla kotów i świeża woda.\n2. Czysta kuweta codziennie.\n3. Drapak i zabawki.\n4. Szczepienia i wizyty u weterynarza.'],
     [/jak powiedzie[cć] (rodzicom|mamie|tacie) o (z[lł]ej ocenie|jedynce|uwadze|pa[lł]ie)/, 'Spróbuj tak 💛\n1. Powiedz sam, zanim dowiedzą się z dziennika – to pokazuje, że jesteś odpowiedzialny.\n2. Wybierz spokojny moment i powiedz wprost, co się stało.\n3. Powiedz, co zrobisz, żeby to poprawić (np. nauczysz się i poprosisz o poprawę).\n4. Możesz poprosić o pomoc w nauce – rodzice zwykle bardziej doceniają szczerość niż piątki.'],
     [/jak zapami[eę]ta[cć] daty/, 'Sposoby na daty 📅\n1. Łącz datę z obrazem lub historyjką.\n2. Rób oś czasu i wieszaj ją w pokoju.\n3. Szukaj skojarzeń z liczbami (966 – „chrzest jak 9-6-6”).\n4. Powtarzaj w odstępach: dziś, jutro, za 3 dni, za tydzień.'],
     [/jak (szybko |[lł]atwo |najlepiej )?(zasn[aą][cć]|usn[aą][cć])|nie mog[eę] (za)?sn[aą][cć]|nie mog[eę] spa[cć]/, 'Spróbuj tak 😴\n1. Odłóż telefon pół godziny przed snem (niebieskie światło przeszkadza zasnąć).\n2. Przewietrz pokój – w chłodniejszym śpi się lepiej.\n3. Kładź się codziennie o podobnej porze.\n4. Oddychaj powoli: wdech na 4, wstrzymaj na 4, wydech na 6 – kilka razy.'],
@@ -521,7 +530,7 @@
     return k ? SLANG[k] : null;
   }
   function social(lower) {
-    const t = lower.replace(/[:;]-?[()DPp/\\]+|<3/g, ' ').replace(/[!?.,…🐦👋😊🙂😄😢😭😡]+/gu, ' ').replace(/\s+/g, ' ').trim();
+    const t = lower.replace(/^(a|ej|no|i|hej|dobra|to)\s+(?=\S)/, '').replace(/[:;]-?[()DPp/\\]+|<3/g, ' ').replace(/[!?.,…🐦👋😊🙂😄😢😭😡]+/gu, ' ').replace(/\s+/g, ' ').trim();
     const nm = window.DziobMemory && DziobMemory.name && DziobMemory.name();
     const you = nm ? ', ' + nm : '';
     // „co to znaczy sigma?”, „co znaczy rizz”, „co to jest skibidi?”
@@ -544,6 +553,7 @@
     if (sl && SLANG[sl[1]]) return SLANG[sl[1]];
     if (/^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć]|zaparzy[cć]|robi)|przepis na|jak si[eę] robi) /.test(t)) { const r = RECIPES.find(x => x[0].test(t)); if (r) return r[1]; }
     if (/^(jeste[sś] (g[lł]upi|nudny|beznadziejny|s[lł]aby|g[lł]upia|do niczego|dziwny|wolny)|nie lubi[eę] ci[eę]|nienawidz[eę] ci[eę]|ale z ciebie (g[lł]up|nud))/.test(t)) return 'Przykro mi 😔 Staram się, jak mogę! Powiedz, co mogę zrobić lepiej – chętnie się poprawię. 🐦';
+    if (/^(mo[zż]e|mozliwe|możliwe|nie wiem|sam nie wiem)$/.test(t)) return pickOne(['Spoko, bez pośpiechu 🙂 Jakby co – pytaj o cokolwiek!', 'Nie szkodzi! 🐦 Możesz zapytać mnie np. o ciekawostkę albo zagadkę.']);
     if (/^(ok|okej|okay|spoko|aha|acha|no|hmm+|mhm|jasne|dobra|git|elegancko)$/.test(t)) return pickOne(['Spoko! 😊 Jakby co – pytaj o cokolwiek.', 'Okej! 🐦 Jestem tu, gdy będziesz czegoś potrzebować.', 'Git! 👍 Masz jeszcze jakieś pytanie?']);
     if (/^(xd+|lol|haha+|hehe+|hah|lmao|😂+)$/.test(t)) return pickOne(['😄 Cieszę się, że Cię rozbawiłem!', 'Haha 😂 Dobre! Coś jeszcze?']);
     if (/^(siema(nko)?|hej(ka|o)?|cze[sś][cć]|elo|elo elo|yo|witaj|witam|hello|hi|dzie[nń] dobry|dobry wiecz[oó]r|siemka|czo[lł]em|hejo|cze)( (ziom(ek|ku)?|dziobsi|stary|byku|mordo|bracie))?$/.test(t))
@@ -657,7 +667,7 @@
     { const so = social(lower); if (so) { lastSrc = 'basic'; return so; } }
     // pewne fakty z bazy DziobSi (model małego rozmiaru często się w nich myli)
     const lowerFix = Brain.fixInput ? Brain.fixInput(text).toLowerCase().trim() : lower;
-    const lowerVoc = vocabFix(rawLower).toLowerCase();
+    const lowerVoc = vocabFix(rawLower.replace(/^(a|ej|no|i)\s+(?=\S)/, '')).toLowerCase();
     for (const L of [lowerFix, lowerVoc]) if (L !== lower) { const so = social(L); if (so) { lastSrc = 'basic'; return so; } }
     { const f = FACTS.find(x => x[0].test(lower) || x[0].test(lowerFix) || x[0].test(lowerVoc)); if (f) { lastSrc = 'basic'; return f[1][0].toUpperCase() + f[1].slice(1) + ' 📚'; } }
     { const k = knowAnswer(rawLower) || knowAnswer(lower) || knowAnswer(lowerFix) || knowAnswer(lowerVoc); if (k) { lastSrc = 'basic'; return k; } }

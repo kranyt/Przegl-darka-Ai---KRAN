@@ -3,7 +3,7 @@
 Polska sztuczna inteligencja na telefon: rozmowa z pamięcią, tworzenie obrazów, własne gry z opisu i słownik
 5 000 000 słów.
 
-Aktualna wersja: **3.39.0**
+Aktualna wersja: **3.40.0**
 
 ## Pobierz
 Najnowsze **DziobSi.apk** (Android) jest w zakładce **Releases** tego repozytorium.
