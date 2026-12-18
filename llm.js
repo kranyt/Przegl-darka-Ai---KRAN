@@ -170,6 +170,8 @@ function tidy(text, sources, userText) {
     if (!/prac/.test(u)) drop.push(/\b(w|z) pracy\b/i, /jak (ci )?(tam )?w pracy/i);
     if (!/dzieci|dziecko|syn|c[oó]rk/.test(u)) drop.push(/(i )?jak (tam )?dzieci|twoje dzieci|twoich dzieci/i);
     if (!/szko[lł]/.test(u)) drop.push(/w nowej szkole/i);
+    if (!/(napisz|wymy[sś]l|u[lł][oó][zż]|bajk|histori|opowiadani|rap|wiersz|piosenk|dziobsi|\bty\b|ci[eę]\b|tob|tw[oó]j|twoj)/.test(u)) drop.push(/(^|\s)(ostatnio |w zesz[lł]ym roku |kiedy[sś] )?(biega[lł]em|by[lł]em|sp[eę]dzi[lł]em|gra[lł]em|ogl[aą]da[lł]em|czyta[lł]em|pokona[lł]em|jecha[lł]em|pojecha[lł]em|odwiedzi[lł]em|zjad[lł]em|p[lł]ywa[lł]em|obejrza[lł]em|przeczyta[lł]em)(\s|[.,!?])/i, /m[oó]j przyjaciel|razem stworzyli[sś]my|nasz\p{L}* wsp[oó]ln\p{L}* hobby|ja lubi[eę] p[lł]ywa[cć]/iu);
+    if (!/(mieszk|miast|kraj|[zż]yje)/.test(u)) drop.push(/jak ci si[eę] (tam )?([zż]yje|mieszka)|jak ci si[eę] podoba (pozna|warszaw|krak|gda|wroc|w tym)/i);
     if (!/(dziobsi|\bty\b|ci[eę]\b|tob|twoj|tw[oó]j|jeste[sś]|umiesz|lubisz|masz\b|potrafisz|stworzy|nazywasz)/.test(u)) drop.push(/\bDziobSi\b|opowiem ci histori[eę] o pewnym ptaku/i);
     if (!/[zż]on|m[eę][zż]/.test(u)) drop.push(/twoja [zż]ona|tw[oó]j m[aą][zż]/i);
     if (!/^(jak (si[eę] )?(masz|czujesz)|co s[lł]ycha)/.test(u)) drop.push(/^\s*(a )?jak si[eę] (masz|czujesz)\?\s*$/i);

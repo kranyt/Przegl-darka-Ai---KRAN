@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.37.1';
+  const APP_VERSION = '3.38.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -335,12 +335,16 @@
     if (!e) { // odmiana: „o Józefie Piłsudskim”, „o fotosyntezie”, „kalorie” – porównanie początków słów
       const tw = f.split(' ');
       e = pool.find(x => { const kw = x.f.split(' '); return kw.length === tw.length && kw.every((w, i) => w.length <= 3 ? w === tw[i] : stemEq(w, tw[i]) || (w.length >= 5 && lev1(w, tw[i]))); });
+      if (!e && tw.length === 1 && tw[0].length >= 4) e = pool.filter(x => !x.person && x.f.includes(' ')).find(x => x.f.split(' ').some(w => w.length >= 4 && (stemEq(w, tw[0]) || (w.length >= 5 && lev1(w, tw[0])))));
       if (!e && wantPerson !== false && tw.length === 1 && tw[0].length >= 5) e = idx.filter(x => x.person).find(x => { const last = x.f.split(' ').pop(); return last.length >= 5 && (stemEq(last, tw[0]) || lev1(last, tw[0])); });
     }
     return e || null;
   }
   function knowAnswer(t) {
-    const q = t.replace(/[?!.…]+$/, '').trim();
+    const q = t.replace(/[?!.…:(]+$/, '').replace(/\s+/g, ' ').trim();
+    // pytania z literówkami i sklejonymi słowami („co topiorun”, „czym est szachy”, „opowiedz cs o rzeka”)
+    { const fq = fold(q); const m2 = /^(?:a )?(?:co ?t[op]? ?(?:je?s?t?|jst)? ?|czym ?e?j?s?t? ?|wyja?s?n?i?j? ?(?:mi)? ?(?:co ?to)? ?|wyt?l?u?m?a?c?z ?(?:mi)? ?(?:prosto)? ?(?:co ?to)? ?|opowi?e?d?z ?(?:mi)? ?(?:co[s]?|cs)? ?o? ?|do ?czego ?s\w* ?|po ?co ?(?:jest)? ?|co ?ozn?a?c?z\w* ?|co ?zn\w*czy ?)(\S.{1,50})$/.exec(fq);
+      if (m2 && !/^(jest|to|mi|o)$/.test(m2[1])) { const sl = slangFind(m2[1]); if (sl) return sl; const e = knowFind(m2[1], null); if (e) return e.person ? e.v : `${/^(dna|nato|onz|html)$/.test(e.k) ? e.k.toUpperCase() : e.k[0].toUpperCase() + e.k.slice(1)} to ${e.v}`; } }
     let m = /^(?:a )?(?:kim (?:by[lł]a?|jest)|kto to (?:jest|by[lł]a?)|czym si[eę] zas[lł]u[zż]y[lł]a?|co wiesz o|opowiedz (?:mi )?(?:co[sś] )?o) (.{2,60})$/.exec(q);
     if (m) { const e = knowFind(m[1], /^(kim|kto|czym si)/.test(q) ? true : null); if (e) return e.person ? e.v : `${e.k[0].toUpperCase() + e.k.slice(1)} to ${e.v}`; }
     m = /^(?:a )?(?:co (?:to|t|tp|ot) (?:jest|jst|jes|je|s[aą]|by[lł]o?)?|czym (?:jest|jes|jst|s[aą])|wyja[sś]nij(?: mi)?(?: co to(?: jest)?)?|wyt[lł]umacz(?: mi)?(?: prosto)?(?: co to(?: jest)?)?|do czego s[lł]u[zż](?:y|[aą])|po co (?:jest|s[aą])|co oznacza|definicja) (.{2,60})$/.exec(q);
@@ -474,8 +478,14 @@
   }
   const PHYS = /^(a )?(czy )?(umiesz|potrafisz) (gra[cć] w (pi[lł]k\p{L}*|kosza|koszyk[oó]wk\p{L}*|siatk[oó]wk\p{L}*|tenisa|hokeja)|p[lł]ywa[cć]|ta[nń]czy[cć]|[sś]piewa[cć]|biega[cć]|je[zź]dzi[cć]\p{L}*|gotowa[cć]|skaka[cć]|lata[cć]|chodzi[cć]|je[sś][cć]|spa[cć])/u;
 
+  function slangFind(topic) {
+    const f = fold(topic); if (f.length < 2) return null;
+    const keys = Object.keys(SLANG);
+    const k = keys.find(x => fold(x) === f) || (f.length >= 4 && keys.find(x => fold(x).length >= 4 && lev1(fold(x), f))) || keys.find(x => x.includes(' ') && fold(x).split(' ').includes(f));
+    return k ? SLANG[k] : null;
+  }
   function social(lower) {
-    const t = lower.replace(/[!?.,…🐦👋😊🙂😄]+/gu, ' ').replace(/\s+/g, ' ').trim();
+    const t = lower.replace(/[:;]-?[()DPp/\\]+|<3/g, ' ').replace(/[!?.,…🐦👋😊🙂😄😢😭😡]+/gu, ' ').replace(/\s+/g, ' ').trim();
     const nm = window.DziobMemory && DziobMemory.name && DziobMemory.name();
     const you = nm ? ', ' + nm : '';
     // „co to znaczy sigma?”, „co znaczy rizz”, „co to jest skibidi?”
@@ -483,6 +493,7 @@
     { const ta = timeAnswer(t); if (ta) return ta; }
     { const cu = curio(t); if (cu) return cu; }
     if (/(wymy[sś]l|zadaj|powiedz|daj)( mi)? (jak[aą][sś] )?zagadk|^zagadka$/.test(t)) { const r = RIDDLES[Math.floor(Math.random() * RIDDLES.length)]; return `Zagadka 🤔 ${r[0]}\n\n(Odpowiedź – nie podglądaj! 👀: ${r[1]})`; }
+    if (/^(pada|leje|znowu pada)( deszcz| [sś]nieg)?$|^(deszcz|ulewa) pada$/.test(t)) return /[sś]nieg/.test(t) ? 'Śnieg! ❄️ Super na bałwana i sanki – tylko ubierz się ciepło!' : 'Oj, pogoda nie rozpieszcza 🌧️ Weź parasol albo kurtkę przeciwdeszczową – a w domu to idealny czas na grę albo film!';
     if (/(upa[lł]|gor[aą]co|skwar)/.test(t) && !/\?/.test(lower) && t.split(' ').length <= 8) return 'Oj, upał daje w kość ☀️ Pij dużo wody, schowaj się w cieniu i nie przesadzaj ze słońcem!';
     if (/(zimno|mr[oó]z|zimnica|ziąb|zi[aą]b)/.test(t) && !/\?/.test(lower) && t.split(' ').length <= 8) return 'Brr! 🥶 Ubierz się na cebulkę – czapka, szalik i ciepła herbata zawsze pomagają!';
     { const mn = /^mam na imi[eę] (.+)$/.exec(t); if (mn && window.DziobMemory && DziobMemory.isMeme(mn[1])) return `Haha, „${mn[1]}”! 😄 To mem z TikToka, a nie imię 😉 Jak masz naprawdę na imię?`; }
@@ -549,6 +560,7 @@
       return `${c.title} 👇\n\`\`\`${c.lang}\n${c.code}\n\`\`\``;
     }
     // „wyjaśnij mi potęga”, „wytłumacz prosto co to mapa”, „po co jest X” → zwykłe pytanie „co to jest X?” (model lepiej rozumie)
+    const rawLower = text.toLowerCase().trim();
     { const c2 = /^(?:a )?co to (?!jest|zn|za|s[aą]|by[lł]|oznacz)(.{2,40}?)[?.!]*$/iu.exec(text.trim()); if (c2) text = `co to jest ${c2[1]}?`; }
     { const ex = /^(?:wyja[sś]nij|wyt[lł]umacz|om[oó]w)(?: mi)?(?: prosto| kr[oó]tko)?(?: co to(?: jest)?| czym jest)?\s+(.{2,60}?)[?.!]*$/iu.exec(text.trim()) || /^po co (?:jest|s[aą]) (.{2,60}?)[?.!]*$/iu.exec(text.trim()); if (ex && !/(zadani|lekcj|temat|to\b|mi\b)/i.test(ex[1])) text = `co to jest ${ex[1]}?`; }
     const llm = window.DziobLLM;
@@ -611,7 +623,7 @@
     const lowerFix = Brain.fixInput ? Brain.fixInput(text).toLowerCase().trim() : lower;
     if (lowerFix !== lower) { const so = social(lowerFix); if (so) { lastSrc = 'basic'; return so; } }
     { const f = FACTS.find(x => x[0].test(lower) || x[0].test(lowerFix)); if (f) { lastSrc = 'basic'; return f[1][0].toUpperCase() + f[1].slice(1) + ' 📚'; } }
-    { const k = knowAnswer(lower) || knowAnswer(lowerFix); if (k) { lastSrc = 'basic'; return k; } }
+    { const k = knowAnswer(rawLower) || knowAnswer(lower) || knowAnswer(lowerFix); if (k) { lastSrc = 'basic'; return k; } }
     { const adv = [lower, lowerFix].map(x => x.replace(/^(pom[oó][zż] mi|powiedz mi|dorad[zź] mi|pora[dź][zź] mi|naucz mnie) (si[eę] )?/, 'jak $2')); const a = ADVICE.find(x => adv.some(l => x[0].test(l))); if (a) { lastSrc = 'basic'; return a[1]; } }
     { const r = recommend(lower) || recommend(lowerFix); if (r) { lastSrc = 'basic'; return r; } }
     if (llm && llm.ready && aiOn() && !TOOL.test(lower) && !/^[\d\s+\-*/().,^%x×:]+$/.test(lower)) {

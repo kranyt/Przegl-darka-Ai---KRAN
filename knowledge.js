@@ -228,7 +228,17 @@ window.DziobKnow = {
 "energia wiatrowa": "energia z wiatru, zamieniana na prąd przez wiatraki (turbiny wiatrowe). Jest odnawialna. 🌬️",
 "gra komputerowa": "program do grania na komputerze, konsoli albo telefonie, np. Minecraft czy FIFA. 🎮",
 "układ krwionośny": "serce i naczynia krwionośne (tętnice, żyły, naczynia włosowate), którymi krew krąży po całym ciele. ❤️",
-"układ nerwowy": "mózg, rdzeń kręgowy i nerwy. Odbiera sygnały ze zmysłów i steruje całym ciałem. 🧠"
+"układ nerwowy": "mózg, rdzeń kręgowy i nerwy. Odbiera sygnały ze zmysłów i steruje całym ciałem. 🧠",
+"gad": "zwierzę zmiennocieplne pokryte łuskami, które zwykle składa jaja na lądzie – np. jaszczurka, wąż, żółw i krokodyl. 🦎",
+"ssak": "zwierzę, które karmi młode mlekiem, zwykle ma sierść i jest stałocieplne – np. pies, wieloryb, nietoperz i człowiek. 🐕",
+"płaz": "zwierzę, które żyje i w wodzie, i na lądzie, ma wilgotną skórę, a młode (kijanki) rozwijają się w wodzie – np. żaba, ropucha, traszka. 🐸",
+"ptak": "zwierzę z piórami, dziobem i skrzydłami, które składa jaja. Większość ptaków lata, ale np. pingwin i struś nie. 🐦",
+"ryba": "zwierzę żyjące w wodzie, oddychające skrzelami, z płetwami i zwykle łuskami. 🐟",
+"owad": "małe zwierzę z sześcioma nogami i ciałem z trzech części (głowa, tułów, odwłok), np. mrówka, pszczoła, motyl. 🐞",
+"maraton": "bieg na dystansie 42,195 km. Nazwa pochodzi od greckiego miasta Maraton – według legendy posłaniec przybiegł stamtąd do Aten z wieścią o zwycięstwie. 🏃",
+"inteligencja": "zdolność do myślenia, uczenia się, rozumienia i rozwiązywania problemów.",
+"słownik": "książka albo aplikacja, w której są słowa z wyjaśnieniami albo tłumaczeniami. Ja mam w zakładce „Słownik” miliony polskich słów! 📖",
+"origami": "japońska sztuka składania papieru – bez klejenia i cięcia robi się z kartki zwierzęta, kwiaty czy samolociki. 🦢"
 },
   people: {
 "józef piłsudski": "Józef Piłsudski (1867–1935) – polski działacz niepodległościowy i marszałek. Po I wojnie światowej, w 1918 roku, stanął na czele odrodzonej Polski jako Naczelnik Państwa, a w 1920 r. dowodził w zwycięskiej wojnie z bolszewikami. 🇵🇱",
