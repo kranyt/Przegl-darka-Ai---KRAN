@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.47.0';
+  const APP_VERSION = '3.48.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -670,6 +670,7 @@
     const lowerFix = Brain.fixInput ? Brain.fixInput(text).toLowerCase().trim() : lower;
     const lowerVoc = vocabFix(rawLower.replace(/^(a|ej|no|i)\s+(?=\S)/, '')).toLowerCase();
     const lowerH = lowerVoc || lower;
+    const modelText = lowerVoc !== lower.replace(/^(a|ej|no|i)\s+(?=\S)/, '') ? vocabFix(text) : text; // pytanie z poprawionymi literówkami – model lepiej je rozumie
 
     // pamięć: polecenia
     const M = window.DziobMemory;
@@ -738,7 +739,7 @@
         waitNote = '';
       }
       // odpowiedź pokazujemy CAŁĄ naraz (z płynnym wejściem), a w trakcie – kropki z licznikiem czasu
-      const ask = () => llm.chat(Brain.fixInput(text), () => {}, { context: memHint ? null : ctx, hint: memHint });
+      const ask = () => llm.chat(Brain.fixInput(modelText), () => {}, { context: memHint ? null : ctx, hint: memHint });
       let out = '', err = null;
       try { out = await ask(); } catch (e) {
         console.error(e); err = e;
@@ -772,23 +773,23 @@
       if (clean && /^(a )?co (teraz )?(robisz|porabiasz)/.test(lower) && !/rozmawiam|pomagam|czatuj|odpowiadam|gadam|piszemy|piszę z/i.test(clean)) clean = 'Rozmawiam z Tobą! 🐦 ' + clean.replace(/^(dzi[eę]kuj[eę][^.!?]*[.!?]\s*)?(ja te[zż][^.!?]*[.!?]\s*)?/i, '').replace(/^(cze[sś][cć]|hej|siema)[!,.]?\s*/i, '').replace(/^ja te[zż] si[eę] dobrze bawi[eę]\.?\s*/i, '');
       // przepis: model czasem żartuje zamiast podać przepis
       if (clean && /^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć])|przepis na)/.test(lower) && /przepis/.test(memHint || '') && clean.length < 80) {
-        try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(text), () => {}, { hint: memHint + ' Zacznij od słowa „Składniki:”.' }))); if (again && again.length > clean.length) clean = again; } catch (e) { /* zostaw */ }
+        try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(modelText), () => {}, { hint: memHint + ' Zacznij od słowa „Składniki:”.' }))); if (again && again.length > clean.length) clean = again; } catch (e) { /* zostaw */ }
       }
       // rada: odpowiedź bez rad („No to teraz już wiesz…”) – druga próba
       if (clean && /rad[eęy]/.test(memHint || '') && (/^no (to|w[lł]a[sś]nie)\b/i.test(clean) || clean.replace(/[^\p{L}]/gu, '').length < 40 || !/(spr[oó]buj|mo[zż]esz|warto|najlepiej|zr[oó]b|porozmawiaj|zacznij|pami[eę]taj|r[oó]b|powiedz|napisz|przeprosi|1\.|po pierwsze)/i.test(clean))) {
-        try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(text), () => {}, { hint: memHint + ' Zacznij od słów „Spróbuj tak:”.' }))); if (again && !/^no to\b/i.test(again)) clean = again; } catch (e) { /* zostaw */ }
+        try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(modelText), () => {}, { hint: memHint + ' Zacznij od słów „Spróbuj tak:”.' }))); if (again && !/^no to\b/i.test(again)) clean = again; } catch (e) { /* zostaw */ }
       }
       if (clean && /dobr[aą] nowin/.test(memHint || '') && !/gratul|brawo|super|[sś]wietn|ekstra|gratki|wow|wspania|ciesz/i.test(clean)) clean = (/urodzin/.test(lower) ? 'Wszystkiego najlepszego! 🎂🎉 ' : 'Gratulacje! 🎉 ') + clean;
       if (clean && /z[lł]y nastr[oó]j/.test(memHint || '')) clean = clean.replace(/(^|[.!?…]\s+)(no to |to )?dobrze, [zż]e[^.!?…]*[.!?…]\s*/gi, '$1').trim();
       if (clean && /polecenie/.test(memHint || '')) clean = clean.replace(/^ostatnio (bardzo )?(mi si[eę] podoba[lł]\p{L}*|czyta[lł]em|ogl[aą]da[lł]em|gra[lł]em( w)?)\s*/iu, 'Polecam ');
       // pytanie o wiedzę, a model się wykręca („Czy masz inne pytania?”, „Ale jak się masz?”) – druga próba
       if (clean && !memHint && /^(co|jak|dlaczego|czemu|ile|kto|gdzie|kiedy|czy|po co|z czego|sk[aą]d)\b/.test(lower) && /(czy masz (jakie[sś] )?inne pytani|porozmawia[cć] o czym[sś] innym|ale jak si[eę] (masz|czujesz)|jak si[eę] czujesz og[oó]lnie|o czym chcesz|nie wiem, o czym m[oó]wisz|czytam artyku[lł]|^.{0,60}\.\.\.$)/i.test(clean)) {
-        try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(text), () => {}, { hint: 'Odpowiedz rzeczowo i konkretnie na to pytanie w 1–3 zdaniach. Nie zadawaj pytań.' }))); if (again && !/czy masz (jakie[sś] )?inne pytani|ale jak si[eę] masz/i.test(again)) clean = again; } catch (e) { /* zostaw */ }
+        try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(modelText), () => {}, { hint: 'Odpowiedz rzeczowo i konkretnie na to pytanie w 1–3 zdaniach. Nie zadawaj pytań.' }))); if (again && !/czy masz (jakie[sś] )?inne pytani|ale jak si[eę] masz/i.test(again)) clean = again; } catch (e) { /* zostaw */ }
       }
       if (clean && /(?<!\p{L})(w[oó]dk|alkohol|piwo|piwa|wino|wina|rum|whisk|drink)(?!\p{L})/iu.test(clean) && !/(alkohol|piw|win|w[oó]dk)/i.test(lower)) clean = clean.split(/(?<=[.!?…])\s+/).filter(x => !/(?<!\p{L})(w[oó]dk|alkohol|piwo|piwa|wino|wina|rum|whisk|drink)(?!\p{L})/iu.test(x)).join(' ') || 'Tego nie polecę 🙂 Zapytaj mnie o coś innego!';
       // wiersz / rap / rymowanka bez wersów – druga próba
       if (clean && /(wiersz|rym|rap|piosenk|limeryk|bajk|histori|opowiadani|[zż]yczeni|list)/.test(lowerH) && /tekst/.test(memHint || '') && (!/\n/.test(clean) && /(wiersz|rym|rap|piosenk|limeryk)/.test(lowerH) || /czy (mo[zż]esz|m[oó]g[lł]by[sś])|podaj (tytu|przyk)|o czym chcesz|co ci si[eę] marzy/i.test(clean))) {
-        try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(text), () => {}, { hint: 'Napisz 4–6 krótkich rymowanych wersów, KAŻDY w nowej linii. Bez wstępu i bez komentarza.' }))); if (again && /\n/.test(again)) clean = again; } catch (e) { /* zostaw */ }
+        try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(modelText), () => {}, { hint: 'Napisz 4–6 krótkich rymowanych wersów, KAŻDY w nowej linii. Bez wstępu i bez komentarza.' }))); if (again && /\n/.test(again)) clean = again; } catch (e) { /* zostaw */ }
       }
       if (clean && /(wiersz|rym|rap|piosenk|limeryk)/.test(lower) && /tekst/.test(memHint || '') && !/\n/.test(clean)) clean = clean.replace(/([,.!?…])\s+(?=\p{Lu})/gu, '$1\n');
       // model nazywa użytkownika memem z wcześniejszej wiadomości („No dobra, skibidi!”)
