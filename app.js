@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.48.0';
+  const APP_VERSION = '3.49.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -162,7 +162,7 @@
     [/(jaka|kt[oó]ra) (jest )?najmniejsz\p{L}* planet/u, 'najmniejsza planeta Układu Słonecznego to Merkury.'],
     [/(jaka|kt[oó]ra) (jest )?najd[lł]u[zż]sz\p{L}* rzek\p{L}* (w )?pols[kc]/u, 'najdłuższa rzeka w Polsce to Wisła (ok. 1047 km).'],
     [/(jaki|kt[oó]ry) (jest )?najwy[zż]sz\p{L}* szczyt\p{L}* (w )?pols[kc]/u, 'najwyższy szczyt Polski to Rysy (2499 m n.p.m.).'],
-    [/(jaki|kt[oó]ry) (jest )?najwy[zż]sz\p{L}* (szczyt|g[oó]r)\p{L}* (na )?(świecie|swiecie|ziemi)/u, 'najwyższy szczyt świata to Mount Everest (8849 m n.p.m.).'],
+    [/(jaki|kt[oó]ry) (jest )?najwy[zż]sz\p{L}* (szczyt|g[oó]r)\p{L}* (na )?(świecie|swiecie|\p{L}{0,2}iecie|ziemi)/u, 'najwyższy szczyt świata to Mount Everest (8849 m n.p.m.).'],
     [/(jaki|kt[oó]ry) (jest )?najwi[eę]ksz\p{L}* ocean/u, 'największy ocean to Ocean Spokojny (Pacyfik).'],
     [/(jakie|kt[oó]re) (jest )?najszybsz\p{L}* zwierz/u, 'najszybsze zwierzę lądowe to gepard (do ok. 110 km/h); najszybszy ptak to sokół wędrowny w locie nurkowym (ponad 300 km/h).'],
     [/(czym )?(si[eę] )?r[oó][zż]ni (si[eę] )?wirus\p{L}* (od|i) bakteri|r[oó][zż]nic\p{L}* (mi[eę]dzy )?wirus\p{L}* (a|i) bakteri/u, 'bakterie to żywe, jednokomórkowe organizmy – same się rozmnażają i leczy się je antybiotykami; wirusy są dużo mniejsze, nie są komórkami, mnożą się tylko wewnątrz cudzych komórek, a antybiotyki na nie nie działają.'],
@@ -360,7 +360,7 @@
       }
       return best ? { v: best, add: bs >= 300 } : null;
     };
-    const split = f => { for (let i = 2; i <= f.length - 2; i++) { const a = VOC.get(f.slice(0, i)), b = VOC.get(f.slice(i)); if (a && b) return a + ' ' + b; } if (f.length >= 5 && /[owzia]$/.test(f) && VOC.get(f.slice(0, -1))) return VOC.get(f.slice(0, -1)) + ' ' + f.slice(-1); return null; };
+    const split = f => { for (let i = 2; i <= f.length - 2; i++) { const a = VOC.get(f.slice(0, i)), b = VOC.get(f.slice(i)); if (a && b && Math.max(a.length, b.length) >= 4) return a + ' ' + b; } if (f.length >= 5 && /[owzia]$/.test(f) && VOC.get(f.slice(0, -1))) return VOC.get(f.slice(0, -1)) + ' ' + f.slice(-1); return null; };
     return text.split(/\s+/).map(tok => {
       const m = /^(.*?)([?!.,…:;()]*)$/.exec(tok); const w = m[1].toLowerCase(), tail = m[2];
       if (!w || /\d/.test(w) || /^(i{1,3}|iv|v|vi{1,3}|ix|x)$/.test(w)) return tok;
@@ -405,20 +405,21 @@
     [/jak mie[cć] (wi[eę]cej )?energi|brak mi energii|nie mam energii/, 'Spróbuj tak ⚡\n1. Wysypiaj się – nastolatki potrzebują 8–10 godzin snu.\n2. Jedz śniadanie i pij wodę.\n3. Ruszaj się codziennie: spacer, rower, piłka.\n4. Rób przerwy od ekranu.'],
     [/przesta[cć] (gra[cć]|tyle gra[cć])|za du[zż]o gram|jak mniej gra[cć]/, 'Spróbuj tak 🎮\n1. Ustal limit, np. 1 godzina dziennie, i nastaw minutnik.\n2. Najpierw lekcje i obowiązki, potem gra – jako nagroda.\n3. Znajdź inne fajne zajęcie: sport, rysowanie, spotkania z kumplami.\n4. Wyłączaj gry na godzinę przed snem.'],
     [/nie mam z kim si[eę] bawi[cć]|z kim si[eę] bawi[cć]/, 'Rozumiem, to smutne 💛 Kilka pomysłów:\n1. Zaproś kogoś z klasy albo z podwórka na wspólną grę.\n2. Zapisz się na zajęcia: sport, harcerstwo, kółko plastyczne – tam łatwo poznać ludzi.\n3. Zagraj z rodzeństwem albo rodzicami w planszówkę.\n4. A teraz możesz pogadać ze mną albo zrobić własną grę w zakładce „Code”! 🐦'],
-    [/jak (si[eę] )?nauczy[cć] p[lł]ywa[cć]/, 'Spróbuj tak 🏊\n1. Zapisz się na lekcje pływania z instruktorem – to najbezpieczniej.\n2. Zacznij od oswojenia się z wodą i leżenia na wodzie z deską.\n3. Ćwicz nogi przy brzegu basenu, potem ręce.\n4. Pływaj tylko tam, gdzie jest ratownik!'],
+    [/jak (si[eę] )?nauczy[cć]( si[eę])? p[lł]ywa[cć]/, 'Spróbuj tak 🏊\n1. Zapisz się na lekcje pływania z instruktorem – to najbezpieczniej.\n2. Zacznij od oswojenia się z wodą i leżenia na wodzie z deską.\n3. Ćwicz nogi przy brzegu basenu, potem ręce.\n4. Pływaj tylko tam, gdzie jest ratownik!'],
     [/jak (si[eę] )?(nauczy[cć] )?je[zź]dzi[cć] na rowerze/, 'Spróbuj tak 🚲\n1. Zacznij na płaskim, miękkim terenie (np. trawa) i w kasku.\n2. Obniż siodełko, żeby dosięgać ziemi stopami, i odpychaj się nogami jak na hulajnodze.\n3. Gdy złapiesz równowagę, zacznij pedałować, patrząc przed siebie.\n4. Niech ktoś na początku przytrzymuje Cię za ramię.'],
-    [/jak dba[cć] o (psa|pieska)/, 'Pies 🐶\n1. Spacery kilka razy dziennie.\n2. Dobra karma dla psów i zawsze świeża woda (bez czekolady, winogron i cebuli!).\n3. Szczepienia i wizyty u weterynarza.\n4. Zabawa, czesanie i dużo uwagi – pies to członek rodziny.'],
-    [/jak dba[cć] o (kota|kotka)/, 'Kot 🐱\n1. Karma dla kotów i świeża woda.\n2. Czysta kuweta codziennie.\n3. Drapak i zabawki.\n4. Szczepienia i wizyty u weterynarza.'],
+    [/jak dba[cć] (o )?(psa|pieska)/, 'Pies 🐶\n1. Spacery kilka razy dziennie.\n2. Dobra karma dla psów i zawsze świeża woda (bez czekolady, winogron i cebuli!).\n3. Szczepienia i wizyty u weterynarza.\n4. Zabawa, czesanie i dużo uwagi – pies to członek rodziny.'],
+    [/jak dba[cć] (o )?(kota|kotka)/, 'Kot 🐱\n1. Karma dla kotów i świeża woda.\n2. Czysta kuweta codziennie.\n3. Drapak i zabawki.\n4. Szczepienia i wizyty u weterynarza.'],
     [/jak powiedzie[cć] (rodzicom|mamie|tacie) o (z[lł]ej ocenie|jedynce|uwadze|pa[lł]ie)/, 'Spróbuj tak 💛\n1. Powiedz sam, zanim dowiedzą się z dziennika – to pokazuje, że jesteś odpowiedzialny.\n2. Wybierz spokojny moment i powiedz wprost, co się stało.\n3. Powiedz, co zrobisz, żeby to poprawić (np. nauczysz się i poprosisz o poprawę).\n4. Możesz poprosić o pomoc w nauce – rodzice zwykle bardziej doceniają szczerość niż piątki.'],
+    [/(zrobi[cć]|zrobic) (dobre )?pierwsze wra[zż]enie/, 'Spróbuj tak 😊\n1. Uśmiechnij się i spójrz w oczy.\n2. Przedstaw się wyraźnie i zapamiętaj imię drugiej osoby.\n3. Słuchaj i zadawaj pytania – ludzie lubią, gdy ktoś się nimi interesuje.\n4. Bądź sobą i zadbaj o schludny wygląd.'],
     [/jak zapami[eę]ta[cć] daty/, 'Sposoby na daty 📅\n1. Łącz datę z obrazem lub historyjką.\n2. Rób oś czasu i wieszaj ją w pokoju.\n3. Szukaj skojarzeń z liczbami (966 – „chrzest jak 9-6-6”).\n4. Powtarzaj w odstępach: dziś, jutro, za 3 dni, za tydzień.'],
     [/jak (szybko |[lł]atwo |najlepiej )?(zasn[aą][cć]|usn[aą][cć])|nie mog[eę] (za)?sn[aą][cć]|nie mog[eę] spa[cć]/, 'Spróbuj tak 😴\n1. Odłóż telefon pół godziny przed snem (niebieskie światło przeszkadza zasnąć).\n2. Przewietrz pokój – w chłodniejszym śpi się lepiej.\n3. Kładź się codziennie o podobnej porze.\n4. Oddychaj powoli: wdech na 4, wstrzymaj na 4, wydech na 6 – kilka razy.'],
     [/jak przeprosi[cć]/, 'Spróbuj tak 💛\n1. Wybierz spokojny moment i powiedz wprost: „Przepraszam, nie powinienem był…”.\n2. Nie tłumacz się – powiedz, że rozumiesz, co poczuła druga osoba.\n3. Zaproponuj, jak to naprawisz (np. pomożesz, posprzątasz).\n4. Pokaż to też w działaniu – drobny gest (pomoc, rysunek, herbata) bardzo pomaga.'],
-    [/jak zagada[cć] do (dziewczyn|ch[lł]opak|kogo[sś])|jak (zacz[aą][cć]|rozpocz[aą][cć]) rozmow/, 'Spróbuj tak 😊\n1. Zacznij od czegoś wspólnego: lekcji, gry, muzyki („Też grasz w…?”).\n2. Zadawaj pytania otwarte – takie, na które nie da się odpowiedzieć tylko „tak/nie”.\n3. Słuchaj i nawiązuj do tego, co mówi.\n4. Bądź sobą i się uśmiechaj – nie musisz od razu wymyślać czegoś wielkiego.'],
+    [/jak zagada[cć] (do |o )?(dziewczyn|ch[lł]opak|kogo[sś])|jak (zacz[aą][cć]|rozpocz[aą][cć]) rozmow/, 'Spróbuj tak 😊\n1. Zacznij od czegoś wspólnego: lekcji, gry, muzyki („Też grasz w…?”).\n2. Zadawaj pytania otwarte – takie, na które nie da się odpowiedzieć tylko „tak/nie”.\n3. Słuchaj i nawiązuj do tego, co mówi.\n4. Bądź sobą i się uśmiechaj – nie musisz od razu wymyślać czegoś wielkiego.'],
     [/jak (zdoby[cć]|znale[zź][cć]|mie[cć]) (przyjaci|koleg|znajom)|nikt mnie nie lubi|nie mam (przyjaci|koleg|znajom)/, 'Rozumiem, to trudne 💛 Spróbuj tak:\n1. Dołącz do czegoś, co lubisz: kółka, drużyny, klubu, gry online z kolegami z klasy.\n2. Zagaduj o wspólne rzeczy i pytaj innych o ich zdanie.\n3. Bądź miły i pomocny – ludzie to pamiętają.\n4. Daj sobie czas – przyjaźnie rosną powoli. A ze mną możesz pogadać zawsze! 🐦'],
     [/jak (si[eę] )?(skupi[cć]|skoncentrowa[cć])/, 'Spróbuj tak 🎯\n1. Telefon odłóż poza zasięg ręki albo wycisz.\n2. Ucz się w krótkich blokach: 25 minut nauki, 5 minut przerwy.\n3. Zapisz, co dokładnie masz zrobić, i odhaczaj po kolei.\n4. Pij wodę i wysypiaj się – zmęczony mózg gorzej się skupia.'],
     [/jak (si[eę] )?nie stresowa[cć]|jak (si[eę] )?uspokoi[cć]|boj[eę] si[eę] (sprawdzian|kartk[oó]wk|testu|egzamin|odpowiedzi|matur)/, 'Rozumiem, stres jest normalny 💛 Spróbuj tak:\n1. Powtórz materiał w małych kawałkach, a nie wszystko na raz.\n2. Zrób kilka spokojnych oddechów: wdech nosem na 4, wydech ustami na 6.\n3. Wyśpij się przed sprawdzianem – to daje więcej niż nocne kucie.\n4. Pamiętaj: jedna ocena to nie koniec świata, zawsze można poprawić. Dasz radę! 💪'],
     [/jak (si[eę] )?(nauczy[cć]|zapami[eę]ta[cć]) tabliczk/, 'Spróbuj tak ✖️\n1. Ucz się po jednym rzędzie dziennie (np. dziś ×6).\n2. Szukaj sztuczek: ×9 – palce, ×5 – kończy się na 0 lub 5, ×2 – dodaj liczbę do siebie.\n3. Rób szybkie quizy z kimś albo w aplikacji, 5 minut dziennie.\n4. Powtarzaj te, które sprawiają kłopot, aż wejdą w krew.'],
-    [/jak (by[cć] lepszym|lepiej si[eę] uczy[cć]|si[eę] uczy[cć]|si[eę] nauczy[cć] do|si[eę] przygotowa[cć] do) (w szkole|sprawdzian|kartk[oó]wk|testu|egzamin)?/, 'Spróbuj tak 📚\n1. Rób notatki własnymi słowami i rysuj schematy.\n2. Ucz się po trochu każdego dnia, a nie wszystko w ostatniej chwili.\n3. Sprawdzaj się: zakryj notatki i powiedz z pamięci, co pamiętasz.\n4. Pytaj nauczyciela albo mnie, gdy czegoś nie rozumiesz! 🐦'],
+    [/jak (by[cć] lepszym|lepiej si[eę] uczy[cć]|si[eę] uczy[cć]|si[eę] nauczy[cć] do|si[eę] przygotowa[cć] do|przygotowa[cć] si[eę] do) (w szkole|sprawdzian|kartk[oó]wk|testu|egzamin)?/, 'Spróbuj tak 📚\n1. Rób notatki własnymi słowami i rysuj schematy.\n2. Ucz się po trochu każdego dnia, a nie wszystko w ostatniej chwili.\n3. Sprawdzaj się: zakryj notatki i powiedz z pamięci, co pamiętasz.\n4. Pytaj nauczyciela albo mnie, gdy czegoś nie rozumiesz! 🐦'],
     [/jak dba[cć] o chomik/, 'Chomik 🐹\n1. Duża klatka (min. 100×50 cm) z grubą warstwą ściółki – chomiki lubią kopać.\n2. Kołowrotek o pełnej powierzchni i domek do spania.\n3. Karma dla chomików + trochę warzyw; zawsze świeża woda.\n4. Nie budź go w dzień – chomik jest aktywny wieczorem i w nocy.'],
     [/jak nauczy[cć] psa (siada[cć]|siad)/, 'Spróbuj tak 🐶\n1. Trzymaj smaczka nad nosem psa i powoli przesuwaj go do tyłu nad głowę.\n2. Gdy pies usiądzie, od razu powiedz „siad” i daj smaczka.\n3. Powtarzaj 5–10 razy dziennie, krótko.\n4. Z czasem dawaj smaczka rzadziej, a chwal słownie.'],
     [/jak przesta[cć] si[eę] nudzi[cć]|co (mam )?robi[cć],? (jak|gdy) si[eę] nudz[eę]/, 'Kilka pomysłów 🎲\n1. Narysuj coś w zakładce „Obraz” albo zrób własną grę w zakładce „Code”.\n2. Wyjdź na spacer, rower albo pograj w piłkę.\n3. Naucz się czegoś nowego – sztuczki z kartami, kilku słów po angielsku.\n4. Zapytaj mnie o ciekawostkę albo zagadkę! 🐦'],
@@ -463,6 +464,7 @@
     [/^(czy )?(jeste[sś]my|b[eę]dziemy) (przyjaci\p{L}*|kumpl\p{L}*|ziomk\p{L}*)|^(czy )?b[eę]dziesz (moim )?(przyjaciel\p{L}*|kumpl\p{L}*|ziomk\p{L}*)|^zaprzyja[zź]nisz si[eę]/u, 'Pewnie! 🤝 Jestem Twoim kumplem – możesz pisać do mnie o wszystkim, kiedy tylko chcesz! 🐦'],
     [/^(czy )?masz imi[eę]|^jak masz na imi[eę]/, 'Tak – nazywam się DziobSi 🐦 (Dziob Inteligence). A Ty jak masz na imię?'],
     [/^(czy )?(lubisz|kochasz) mnie$/, 'Pewnie, że Cię lubię! 💛 Fajnie się z Tobą gada – pisz, kiedy tylko chcesz!'],
+    [/^(czy )?masz (cia[lł]o|r[eę]ce|nogi|twarz)/, 'Nie mam ciała 🙂 Jestem programem – mieszkam w Twoim telefonie i na serwerze. Ale rozmawiam jak kumpel! 🐦'],
     [/^(czy )?jeste[sś] m[aą]dr/, 'Staram się! 😄 Wiem sporo, ale czasem się mylę – jak coś jest ważne, sprawdź też w drugim źródle.'],
     [/^(a )?co (teraz )?(robisz|porabiasz|tam robisz)$/, 'Rozmawiam z Tobą! 🐦 Czekam na Twoje pytania – co robimy?'],
     [/^(jak (si[eę] )?(masz|czujesz|miewasz)|jak ci (min[aą][lł] dzie[nń]|leci))( dzi[sś]| ziom(ek|ku)?| dziobsi)?$/, 'U mnie świetnie, dzięki! 😊 A jak Ty się masz?'],
@@ -524,7 +526,7 @@
     if (m && EN[m[1].trim()]) return `„${m[1].trim()}” po angielsku znaczy: ${EN[m[1].trim()]} 🌍`;
     return null;
   }
-  const PHYS = /^(a )?(czy )?(umiesz|potrafisz) (gra[cć] w (pi[lł]k\p{L}*|kosza|koszyk[oó]wk\p{L}*|siatk[oó]wk\p{L}*|tenisa|hokeja)|p[lł]ywa[cć]|ta[nń]czy[cć]|[sś]piewa[cć]|biega[cć]|je[zź]dzi[cć]\p{L}*|gotowa[cć]|skaka[cć]|lata[cć]|chodzi[cć]|je[sś][cć]|spa[cć])/u;
+  const PHYS = /^(a )?(czy )?(umiesz|potrafisz) (gra[cć] (?:w )?(pi[lł]k\p{L}*|kosza|koszyk[oó]wk\p{L}*|siatk[oó]wk\p{L}*|tenisa|hokeja)|p[lł]ywa[cć]|ta[nń]czy[cć]|[sś]piewa[cć]|biega[cć]|je[zź]dzi[cć]\p{L}*|gotowa[cć]|skaka[cć]|lata[cć]|chodzi[cć]|je[sś][cć]|spa[cć])/u;
 
   function slangFind(topic) {
     const f = fold(topic); if (f.length < 2) return null;
@@ -558,6 +560,13 @@
         if (/nauczyciel/.test(kind)) return 'Droga Pani / Drogi Panie! 🍎 Z okazji Dnia Nauczyciela dziękujemy za cierpliwość i serce. Życzymy zdrowia, satysfakcji z pracy i samych grzecznych uczniów! 😄';
         return `${to}! 🎂 Z okazji urodzin życzę Ci zdrowia, szczęścia, mnóstwa uśmiechu i spełnienia wszystkich marzeń. Sto lat! 🎉`;
       } }
+    // bajki: bez tematu – pełna, krótka bajka z zapasu
+    if (/^(opowiedz|powiedz|daj|napisz|wymy[sś]l|u[lł][oó][zż])( mi)?( kr[oó]tk\p{L}*| jak\p{L}*| fajn\p{L}*)? (bajk\p{L}*|ba[sś][nń]\p{L}*|histori\p{L}*)$|^bajk[aę]$/u.test(t)) return pickOne([
+      'Bajka o odważnym jeżyku 🦔\nW pewnym lesie mieszkał mały jeżyk Kolec, który bał się ciemności. Pewnego wieczoru zgubiła się jego przyjaciółka – myszka Pela. Kolec, choć drżał ze strachu, wziął latarenkę ze świetlików i ruszył na poszukiwania. Znalazł Pelę pod starym dębem i razem wrócili do domu.\nOd tej pory Kolec wiedział, że odwaga to nie brak strachu, tylko robienie dobrych rzeczy mimo niego. 🌙',
+      'Bajka o smoku, który nie umiał zionąć ogniem 🐉\nMały smok Iskierka bardzo chciał zionąć ogniem jak inne smoki, ale wychodziły mu tylko bańki mydlane. Smoki się z niego śmiały. Pewnego dnia w wiosce wybuchł pożar, a zwykły ogień nic by nie pomógł. Iskierka dmuchnął z całych sił – i tysiące baniek zgasiły płomienie!\nMorał: każdy ma swój talent, nawet jeśli jest inny niż u wszystkich. ✨',
+      'Bajka o kotku i gwiazdce ⭐\nKotek Mruczek co noc patrzył na jedną gwiazdkę i marzył, żeby ją zdobyć. Wspinał się na dach, na drzewo, a nawet na komin – ale gwiazdka była za wysoko. Wtedy mama kotka powiedziała: „Gwiazdki nie trzeba mieć, żeby się nią cieszyć”. Od tamtej pory Mruczek co wieczór machał do niej łapką, a ona mrugała do niego z nieba. 🐱',
+      'Bajka o pracowitej mrówce i wesołym koniku 🐜\nLatem mrówka zbierała ziarenka, a konik polny tylko grał na skrzypcach. Gdy przyszła zima, konik był głodny i zmarznięty. Mrówka mogła zamknąć drzwi, ale wpuściła go do środka. Konik grał całą zimę, a mrówka miała najweselszą zimę w życiu.\nMorał: warto pracować – i warto się dzielić. 🎻',
+    ]);
     // żarty: zawsze pełny dowcip z zapasu (model często pisze pół żartu)
     if (/^(opowiedz|powiedz|daj|wymy[sś]l|znasz)( mi)?( jaki[sś]| jeden| jaki[sś] fajny| [sś]mieszny)? (dowcip|[zż]art|kawa[lł]|suchar)\p{L}*( o \p{L}+)?$|^(dowcip|[zż]art|kawa[lł]|suchar)$/u.test(t) && window.Brain && Brain.joke) return Brain.joke();
     if (/^(ola[cć]|jeba[cć]|pierdol[eę]|nienawidz[eę]|mam do[sś][cć]|nie cierpi[eę]|nie znosz[eę]) (t[eę] |te |tych |tej )?(szko[lł]\p{L}*|sprawdzian\p{L}*|lekcj\p{L}*|matm\p{L}*|kartk[oó]w\p{L}*|nauk\p{L}*|zadani\p{L}*|nauczyciel\p{L}*)$/u.test(t)) return pickOne(['Rozumiem, szkoła potrafi dać w kość 😩 Chcesz, to pomogę Ci się przygotować – napisz, z czego masz sprawdzian albo zadanie!', 'Każdy ma czasem dość 😮‍💨 Zrób krótką przerwę, a potem możemy razem ogarnąć to, co najtrudniejsze. Z czego masz najwięcej nauki?']);
@@ -602,7 +611,7 @@
     { const ph = PHYS.exec(t); if (ph) { const v = ph[4]; return /[sś]piewa/.test(v) ? 'Nie mam głosu do śpiewania 😄, ale mogę napisać Ci tekst piosenki albo rap – i przeczytać go na głos przyciskiem 🔊!' : /gra[cć] w/.test(v) ? `Nie mam ciała, więc nie zagram 😄, ale znam zasady i chętnie podpowiem, jak grać lepiej – albo pogadam o meczach!` : `Nie mam ciała, więc tego nie zrobię 😄, ale chętnie podpowiem, jak to robić, albo pogadam o tym!`; } }
     if (/^(czy )?(ty )?jeste[sś] (cz[lł]owiekiem|robotem|botem|ai|sztuczn\p{L}* inteligencj\p{L}*|prawdziw\p{L}*|[zż]yw\p{L}*)$/u.test(t)) return 'Nie jestem człowiekiem 🙂 Jestem DziobSi – sztuczna inteligencja w tej aplikacji, stworzona przez Karola (KRAN). Ale rozmawiam jak kumpel! 🐦';
     if (/^(jak (si[eę] )?nazywasz|jak masz na imi[eę]|kim jeste[sś]|co to za (apka|aplikacja|bot)|jak ci na imi[eę])$/.test(t)) return 'Jestem DziobSi 🐦 (Dziob Inteligence) – Twój asystent AI. Pytaj, o co chcesz!';
-    const sl = /^(?:a )?(?:co (?:t?o )?(?:znaczy|znczy|zanczy|znacy|oznacza|jest|to)|wyja[sś]nij(?: mi)?(?: co to)?(?: (?:znaczy|jest))?|wyt[lł]umacz(?: mi)?(?: prosto)?(?: co to)?(?: (?:znaczy|jest))?) (?:s[lł]owo )?[„"]?(.+?)[”"]?$/.exec(t);
+    const sl = /^(?:a )?(?:co (?:t?o? )?(?:znaczy|znczy|zanczy|znacy|zaczy|oznacza|jest|to)|wyja[sś]nij(?: mi)?(?: co to)?(?: (?:znaczy|jest))?|wyt[lł]umacz(?: mi)?(?: prosto)?(?: co to)?(?: (?:znaczy|jest))?) (?:s[lł]owo )?[„"]?(.+?)[”"]?$/.exec(t);
     if (sl) { const sv = SLANG[sl[1]] || slangFind(sl[1]); if (sv) return sv; }
     if (/^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć]|zaparzy[cć]|robi)|przepis( na| a)?|jak si[eę] robi) /.test(t)) { const r = RECIPES.find(x => x[0].test(t)); if (r) return r[1]; }
     if (/^(jeste[sś] (g[lł]upi|nudny|beznadziejny|s[lł]aby|g[lł]upia|do niczego|dziwny|wolny)|nie lubi[eę]? ci[eę]|nienawidz[eę] ci[eę]|ale z ciebie (g[lł]up|nud))/.test(t)) return 'Przykro mi 😔 Staram się, jak mogę! Powiedz, co mogę zrobić lepiej – chętnie się poprawię. 🐦';
@@ -726,11 +735,11 @@
     { const so = social(lower); if (so) { lastSrc = 'basic'; return so; } }
     // pewne fakty z bazy DziobSi (model małego rozmiaru często się w nich myli)
     for (const L of [lowerFix, lowerVoc]) if (L !== lower) { const so = social(L); if (so) { lastSrc = 'basic'; return so; } }
-    { const f = FACTS.find(x => x[0].test(lowerH) || x[0].test(lowerFix) || x[0].test(lowerVoc)); if (f) { lastSrc = 'basic'; return f[1][0].toUpperCase() + f[1].slice(1) + ' 📚'; } }
+    { const f = FACTS.find(x => x[0].test(lower) || x[0].test(rawLower) || x[0].test(lowerFix) || x[0].test(lowerVoc)); if (f) { lastSrc = 'basic'; return f[1][0].toUpperCase() + f[1].slice(1) + ' 📚'; } }
     { const k = knowAnswer(rawLower) || knowAnswer(lower) || knowAnswer(lowerFix) || knowAnswer(lowerVoc); if (k) { lastSrc = 'basic'; return k; } }
-    { const adv = [lower, lowerFix, lowerVoc].map(x => x.replace(/^(pom[oó][zż] mi|powiedz mi|dorad[zź] mi|pora[dź][zź] mi|naucz mnie) (si[eę] )?/, 'jak $2')); const a = ADVICE.find(x => adv.some(l => x[0].test(l))); if (a) { lastSrc = 'basic'; return a[1]; } }
+    { const adv = [lower, lowerFix, lowerVoc].map(x => x.replace(/^(pom[oó][zż] mi?|powiedz mi|dorad[zź] mi|pora[dź][zź] mi|naucz mnie) (si[eę] )?/, 'jak $2')); const a = ADVICE.find(x => adv.some(l => x[0].test(l))); if (a) { lastSrc = 'basic'; return a[1]; } }
     { const r = recommend(lower) || recommend(lowerFix) || recommend(lowerVoc); if (r) { lastSrc = 'basic'; return r; } }
-    if (llm && llm.ready && aiOn() && !TOOL.test(lowerH) && !/^[\d\s+\-*/().,^%x×:]+$/.test(lowerH)) {
+    if (llm && llm.ready && aiOn() && !TOOL.test(lower) && !/^[\d\s+\-*/().,^%x×:]+$/.test(lower)) {
       // bez gotowych odpowiedzi: każdą pisze Mózg AI; przed odpowiedzią DziobSi doinformowuje się w internecie
       let ctx = null;
       if (chatMode() === 'essi' && window.DziobWiki && navigator.onLine !== false) { // tylko #EsSi+ ma dostęp do Wikipedii
