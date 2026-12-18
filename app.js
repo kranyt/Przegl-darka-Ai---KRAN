@@ -206,7 +206,7 @@
     [/ile (trwa )?rok na marsie/, 'rok na Marsie trwa ok. 687 dni ziemskich.'],
     [/kim jest robert lewandowski|kto to (jest )?robert lewandowski|kim by[lł] robert lewandowski/, 'Robert Lewandowski to polski piłkarz, napastnik i kapitan reprezentacji Polski – jej najlepszy strzelec w historii. Grał m.in. w Lechu Poznań, Borussii Dortmund, Bayernie Monachium i FC Barcelonie.'],
     [/ile (ludzi|os[oó]b|mieszka[nń]c[oó]w) (mieszka |jest |ma )?(w )?pols/u, 'w Polsce mieszka ok. 37–38 milionów ludzi.'],
-    [/kto by[lł] pierwszym kr[oó]lem polski/u, 'pierwszym koronowanym królem Polski był Bolesław Chrobry (koronacja w 1025 roku).'],
+    [/kto (by[lł]|by[cć]|by) pierwszym kr[oó]lem pols/u, 'pierwszym koronowanym królem Polski był Bolesław Chrobry (koronacja w 1025 roku).'],
     [/co to (jest )?html|czym jest html/, 'HTML to język, w którym pisze się strony internetowe – opisuje, co jest na stronie (nagłówki, tekst, obrazki, przyciski). Wygląd dodaje CSS, a działanie JavaScript. Możesz spróbować w zakładce „Code”! 💻'],
     [/co to (jest )?css|czym jest css/, 'CSS to język do ustalania wyglądu stron: kolorów, czcionek, odstępów i układu. Działa razem z HTML. 🎨'],
     [/co to (jest )?javascript|czym jest javascript/, 'JavaScript to język programowania, który „ożywia” strony: reaguje na kliknięcia, liczy, robi gry i animacje w przeglądarce. 💻'],
