@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.36.1';
+  const APP_VERSION = '3.37.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -241,6 +241,17 @@
     [/kakao/, 'Kakao ☕\nSkładniki: kubek mleka, 1–2 łyżeczki kakao, 1–2 łyżeczki cukru.\n1. Wymieszaj kakao z cukrem i odrobiną zimnego mleka na gładko.\n2. Podgrzej resztę mleka (nie zagotuj).\n3. Wlej ciepłe mleko do kakao i dobrze wymieszaj.'],
     [/ry[zż]/, 'Ryż 🍚\n1. Wypłucz szklankę ryżu na sitku.\n2. Wsyp do garnka z 2 szklankami osolonej wody.\n3. Gotuj pod przykryciem na małym ogniu 15–18 min, aż wchłonie wodę.\n4. Zdejmij z ognia i odstaw na 5 min.'],
     [/frytk/, 'Frytki 🍟\nSkładniki: 4 ziemniaki, 2 łyżki oleju, sól.\n1. Obierz ziemniaki i pokrój w słupki.\n2. Wymieszaj z olejem i solą.\n3. Piecz w piekarniku w 220°C ok. 30 min, przewracając w połowie (albo w frytkownicy beztłuszczowej ok. 20 min).'],
+    [/galaretk/, 'Galaretka owocowa 🍓\n1. Zagotuj tyle wody, ile jest napisane na opakowaniu galaretki (zwykle 0,5 l).\n2. Wsyp proszek i mieszaj, aż się rozpuści.\n3. Przelej do miseczek, możesz dodać owoce.\n4. Gdy ostygnie, wstaw do lodówki na 2–3 godziny – gotowe!'],
+    [/kisiel/, 'Kisiel 🍒\n1. Zagotuj 0,5 l wody (albo tyle, ile pisze na opakowaniu).\n2. Proszek z torebki rozmieszaj w szklance zimnej wody.\n3. Wlej do gotującej się wody, ciągle mieszając.\n4. Gotuj chwilę, aż zgęstnieje. Można jeść na ciepło albo zimno.'],
+    [/budy[nń]/, 'Budyń 🍮\n1. Z 0,5 l mleka odlej szklankę, resztę zagotuj z 2 łyżkami cukru.\n2. W szklance zimnego mleka rozmieszaj proszek budyniowy.\n3. Wlej do gotującego się mleka, szybko mieszając.\n4. Gotuj chwilę, aż zgęstnieje – gotowe!'],
+    [/pierog/, 'Pierogi ruskie 🥟\nSkładniki: 2 szklanki mąki, 3/4 szklanki ciepłej wody, szczypta soli; farsz: 0,5 kg ugotowanych ziemniaków, 250 g twarogu, podsmażona cebula, sól, pieprz.\n1. Zagnieć ciasto z mąki, wody i soli.\n2. Wymieszaj składniki farszu.\n3. Rozwałkuj ciasto, wytnij kółka szklanką, nałóż farsz i sklej brzegi.\n4. Gotuj w osolonej wodzie ok. 2–3 min od wypłynięcia. (Najlepiej z dorosłym!)'],
+    [/placki ziemniaczan|placki/, 'Placki ziemniaczane 🥔\nSkładniki: 1 kg ziemniaków, 1 cebula, 1 jajko, 2 łyżki mąki, sól, olej.\n1. Zetrzyj ziemniaki i cebulę na tarce, odlej wodę.\n2. Dodaj jajko, mąkę i sól – wymieszaj.\n3. Smaż łyżką na rozgrzanym oleju z obu stron na złoto.\n4. Podawaj ze śmietaną albo cukrem. Uważaj na gorący olej (z dorosłym)!'],
+    [/kotlet/, 'Kotlety schabowe 🍖\nSkładniki: 4 plastry schabu, 1 jajko, bułka tarta, mąka, sól, pieprz, olej.\n1. Rozbij mięso tłuczkiem i posól.\n2. Obtocz w mące, potem w roztrzepanym jajku, na końcu w bułce tartej.\n3. Smaż na rozgrzanym oleju ok. 4–5 min z każdej strony.\n4. Podawaj z ziemniakami i surówką. Smażenie – z pomocą dorosłego!'],
+    [/lod(y|[oó]w)\b|lody/, 'Domowe lody bananowe 🍌\n1. Pokrój 2–3 dojrzałe banany w plasterki i zamroź na kilka godzin.\n2. Zmiksuj zamrożone banany w blenderze na gładką masę.\n3. Możesz dodać kakao, masło orzechowe albo owoce.\n4. Jedz od razu albo zamroź jeszcze na 1 godzinę.'],
+    [/hot ?dog/, 'Hot dogi 🌭\n1. Podgrzej parówki w gorącej wodzie (ok. 5 min).\n2. Przekrój bułki i lekko je podgrzej.\n3. Włóż parówkę do bułki.\n4. Dodaj ketchup, musztardę, ogórek albo prażoną cebulkę.'],
+    [/spaghett/, 'Spaghetti bolognese 🍝\nSkładniki: makaron spaghetti, 400 g mięsa mielonego, 1 cebula, przecier lub pomidory z puszki, sól, pieprz, oregano.\n1. Ugotuj makaron według opakowania.\n2. Podsmaż cebulę i mięso.\n3. Dodaj pomidory i przyprawy, duś 15 min.\n4. Wymieszaj z makaronem albo polej sosem. Posyp serem!'],
+    [/muffin|babeczk/, 'Muffinki 🧁\nSkładniki: 2 szklanki mąki, 1/2 szklanki cukru, 2 łyżeczki proszku do pieczenia, 2 jajka, 1 szklanka mleka, 1/2 szklanki oleju, czekolada lub owoce.\n1. Wymieszaj suche składniki, osobno mokre.\n2. Połącz wszystko krótko łyżką i dodaj czekoladę/owoce.\n3. Nałóż do papilotek do 3/4 wysokości.\n4. Piecz ok. 20–25 min w 180°C (z dorosłym).'],
+    [/ciasteczk/, 'Ciasteczka 🍪\nSkładniki: 200 g masła, 1/2 szklanki cukru, 1 jajko, 2 szklanki mąki, łyżeczka proszku do pieczenia, kawałki czekolady.\n1. Utrzyj masło z cukrem, dodaj jajko.\n2. Dosyp mąkę z proszkiem i czekoladę, zagnieć.\n3. Formuj kulki i lekko spłaszcz na blasze.\n4. Piecz 12–15 min w 180°C (z dorosłym).'],
     [/koktajl|smoothie|shake/, 'Koktajl owocowy 🥤 (bez alkoholu)\nSkładniki: 1 banan, garść truskawek lub innych owoców, 1 szklanka mleka albo jogurtu, łyżeczka miodu.\n1. Obierz i pokrój owoce.\n2. Wrzuć wszystko do blendera.\n3. Miksuj ok. 30 sekund na gładko.\n4. Przelej do szklanki – możesz dodać kostki lodu.'],
     [/lemoniad/, 'Lemoniada 🍋\nSkładniki: 2 cytryny, 1 litr wody, 2–3 łyżki miodu lub cukru, kilka listków mięty, lód.\n1. Wyciśnij sok z cytryn.\n2. Wymieszaj go z wodą i miodem, aż się rozpuści.\n3. Dodaj miętę i lód.\n4. Wstaw na chwilę do lodówki – gotowe!'],
     [/gofr/, 'Gofry 🧇\nSkładniki: 2 szklanki mąki, 2 szklanki mleka, 2 jajka, 4 łyżki oleju, 2 łyżki cukru, łyżeczka proszku do pieczenia, szczypta soli.\n1. Zmiksuj wszystko na gładkie ciasto.\n2. Rozgrzej gofrownicę i posmaruj olejem.\n3. Nakładaj ciasto i piecz 3–4 min, aż będą złote.\n4. Podawaj z bitą śmietaną i owocami.'],
@@ -303,6 +314,39 @@
     [/^fanum tax$/, ['Fanum tax! 🍟 Tylko nie zabieraj mi frytek 😂']],
     [/^mewing$/, ['🤫🧏 *mewing w ciszy* 😂 Dobra, w czym pomóc?']],
   ];
+
+  /* ---------- sprawdzona baza wiedzy (knowledge.js): „co to jest X”, „kim był X” ---------- */
+  const fold = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/[^a-z0-9 -]/g, '').replace(/\s+/g, ' ').trim();
+  const lev1 = (a, b) => { if (a === b) return true; if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i); };
+  const stemEq = (a, b) => { const n = Math.max(4, Math.min(a.length, b.length) - 2); return a.length >= 4 && b.length >= 4 && a.slice(0, n) === b.slice(0, n); };
+  let KNOW = null;
+  function knowIndex() {
+    if (KNOW || !window.DziobKnow) return KNOW;
+    KNOW = [];
+    for (const [k, v] of Object.entries(DziobKnow.terms)) KNOW.push({ k, f: fold(k), v, person: false });
+    for (const [k, v] of Object.entries(DziobKnow.people)) KNOW.push({ k, f: fold(k), v, person: true });
+    return KNOW;
+  }
+  function knowFind(topic, wantPerson) {
+    const idx = knowIndex(); if (!idx) return null;
+    const f = fold(topic).replace(/^(o|na temat) /, ''); if (f.length < 2) return null;
+    const pool = idx.filter(e => wantPerson == null || e.person === wantPerson);
+    let e = pool.find(x => x.f === f) || (f.length >= 5 && pool.find(x => x.f.length >= 5 && lev1(x.f, f)));
+    if (!e) { // odmiana: „o Józefie Piłsudskim”, „o fotosyntezie”, „kalorie” – porównanie początków słów
+      const tw = f.split(' ');
+      e = pool.find(x => { const kw = x.f.split(' '); return kw.length === tw.length && kw.every((w, i) => w.length <= 3 ? w === tw[i] : stemEq(w, tw[i]) || (w.length >= 5 && lev1(w, tw[i]))); });
+      if (!e && wantPerson !== false && tw.length === 1 && tw[0].length >= 5) e = idx.filter(x => x.person).find(x => { const last = x.f.split(' ').pop(); return last.length >= 5 && (stemEq(last, tw[0]) || lev1(last, tw[0])); });
+    }
+    return e || null;
+  }
+  function knowAnswer(t) {
+    const q = t.replace(/[?!.…]+$/, '').trim();
+    let m = /^(?:a )?(?:kim (?:by[lł]a?|jest)|kto to (?:jest|by[lł]a?)|czym si[eę] zas[lł]u[zż]y[lł]a?|co wiesz o|opowiedz (?:mi )?(?:co[sś] )?o) (.{2,60})$/.exec(q);
+    if (m) { const e = knowFind(m[1], /^(kim|kto|czym si)/.test(q) ? true : null); if (e) return e.person ? e.v : `${e.k[0].toUpperCase() + e.k.slice(1)} to ${e.v}`; }
+    m = /^(?:a )?(?:co (?:to|t|tp|ot) (?:jest|jst|jes|je|s[aą]|by[lł]o?)?|czym (?:jest|jes|jst|s[aą])|wyja[sś]nij(?: mi)?(?: co to(?: jest)?)?|wyt[lł]umacz(?: mi)?(?: prosto)?(?: co to(?: jest)?)?|do czego s[lł]u[zż](?:y|[aą])|po co (?:jest|s[aą])|co oznacza|definicja) (.{2,60})$/.exec(q);
+    if (m) { const e = knowFind(m[1], null); if (e) return e.person ? e.v : `${e.k.length <= 4 && /^[a-z]+$/.test(e.k) && /^(dna|nato|onz|html)$/.test(e.k) ? e.k.toUpperCase() : e.k[0].toUpperCase() + e.k.slice(1)} to ${e.v}`; }
+    return null;
+  }
 
   /* ---------- sprawdzone porady na częste pytania ---------- */
   const ADVICE = [
@@ -449,7 +493,7 @@
     { const ph = PHYS.exec(t); if (ph) { const v = ph[4]; return /[sś]piewa/.test(v) ? 'Nie mam głosu do śpiewania 😄, ale mogę napisać Ci tekst piosenki albo rap – i przeczytać go na głos przyciskiem 🔊!' : /gra[cć] w/.test(v) ? `Nie mam ciała, więc nie zagram 😄, ale znam zasady i chętnie podpowiem, jak grać lepiej – albo pogadam o meczach!` : `Nie mam ciała, więc tego nie zrobię 😄, ale chętnie podpowiem, jak to robić, albo pogadam o tym!`; } }
     if (/^(czy )?(ty )?jeste[sś] (cz[lł]owiekiem|robotem|botem|ai|sztuczn\p{L}* inteligencj\p{L}*|prawdziw\p{L}*|[zż]yw\p{L}*)$/u.test(t)) return 'Nie jestem człowiekiem 🙂 Jestem DziobSi – sztuczna inteligencja w tej aplikacji, stworzona przez Karola (KRAN). Ale rozmawiam jak kumpel! 🐦';
     if (/^(jak (si[eę] )?nazywasz|jak masz na imi[eę]|kim jeste[sś]|co to za (apka|aplikacja|bot)|jak ci na imi[eę])$/.test(t)) return 'Jestem DziobSi 🐦 (Dziob Inteligence) – Twój asystent AI. Pytaj, o co chcesz!';
-    const sl = /^(?:a )?(?:co (?:to )?(?:znaczy|oznacza|jest|to)|wyja[sś]nij(?: mi)?(?: co to)?(?: (?:znaczy|jest))?|wyt[lł]umacz(?: mi)?(?: prosto)?(?: co to)?(?: (?:znaczy|jest))?) (?:s[lł]owo )?[„"]?(.+?)[”"]?$/.exec(t);
+    const sl = /^(?:a )?(?:co (?:to )?(?:znaczy|znczy|zanczy|znacy|oznacza|jest|to)|wyja[sś]nij(?: mi)?(?: co to)?(?: (?:znaczy|jest))?|wyt[lł]umacz(?: mi)?(?: prosto)?(?: co to)?(?: (?:znaczy|jest))?) (?:s[lł]owo )?[„"]?(.+?)[”"]?$/.exec(t);
     if (sl && SLANG[sl[1]]) return SLANG[sl[1]];
     if (/^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć]|zaparzy[cć]|robi)|przepis na|jak si[eę] robi) /.test(t)) { const r = RECIPES.find(x => x[0].test(t)); if (r) return r[1]; }
     if (/^(jeste[sś] (g[lł]upi|nudny|beznadziejny|s[lł]aby|g[lł]upia|do niczego|dziwny|wolny)|nie lubi[eę] ci[eę]|nienawidz[eę] ci[eę]|ale z ciebie (g[lł]up|nud))/.test(t)) return 'Przykro mi 😔 Staram się, jak mogę! Powiedz, co mogę zrobić lepiej – chętnie się poprawię. 🐦';
@@ -505,6 +549,7 @@
       return `${c.title} 👇\n\`\`\`${c.lang}\n${c.code}\n\`\`\``;
     }
     // „wyjaśnij mi potęga”, „wytłumacz prosto co to mapa”, „po co jest X” → zwykłe pytanie „co to jest X?” (model lepiej rozumie)
+    { const c2 = /^(?:a )?co to (?!jest|zn|za|s[aą]|by[lł]|oznacz)(.{2,40}?)[?.!]*$/iu.exec(text.trim()); if (c2) text = `co to jest ${c2[1]}?`; }
     { const ex = /^(?:wyja[sś]nij|wyt[lł]umacz|om[oó]w)(?: mi)?(?: prosto| kr[oó]tko)?(?: co to(?: jest)?| czym jest)?\s+(.{2,60}?)[?.!]*$/iu.exec(text.trim()) || /^po co (?:jest|s[aą]) (.{2,60}?)[?.!]*$/iu.exec(text.trim()); if (ex && !/(zadani|lekcj|temat|to\b|mi\b)/i.test(ex[1])) text = `co to jest ${ex[1]}?`; }
     const llm = window.DziobLLM;
     lastSrc = 'basic';
@@ -563,9 +608,12 @@
     // krótkie wiadomości grzecznościowe i slang – pewna, naturalna odpowiedź od razu (model lubi tu zmyślać)
     { const so = social(lower); if (so) { lastSrc = 'basic'; return so; } }
     // pewne fakty z bazy DziobSi (model małego rozmiaru często się w nich myli)
-    { const f = FACTS.find(x => x[0].test(lower)); if (f) { lastSrc = 'basic'; return f[1][0].toUpperCase() + f[1].slice(1) + ' 📚'; } }
-    { const a = ADVICE.find(x => x[0].test(lower)); if (a) { lastSrc = 'basic'; return a[1]; } }
-    { const r = recommend(lower); if (r) { lastSrc = 'basic'; return r; } }
+    const lowerFix = Brain.fixInput ? Brain.fixInput(text).toLowerCase().trim() : lower;
+    if (lowerFix !== lower) { const so = social(lowerFix); if (so) { lastSrc = 'basic'; return so; } }
+    { const f = FACTS.find(x => x[0].test(lower) || x[0].test(lowerFix)); if (f) { lastSrc = 'basic'; return f[1][0].toUpperCase() + f[1].slice(1) + ' 📚'; } }
+    { const k = knowAnswer(lower) || knowAnswer(lowerFix); if (k) { lastSrc = 'basic'; return k; } }
+    { const adv = [lower, lowerFix].map(x => x.replace(/^(pom[oó][zż] mi|powiedz mi|dorad[zź] mi|pora[dź][zź] mi|naucz mnie) (si[eę] )?/, 'jak $2')); const a = ADVICE.find(x => adv.some(l => x[0].test(l))); if (a) { lastSrc = 'basic'; return a[1]; } }
+    { const r = recommend(lower) || recommend(lowerFix); if (r) { lastSrc = 'basic'; return r; } }
     if (llm && llm.ready && aiOn() && !TOOL.test(lower) && !/^[\d\s+\-*/().,^%x×:]+$/.test(lower)) {
       // bez gotowych odpowiedzi: każdą pisze Mózg AI; przed odpowiedzią DziobSi doinformowuje się w internecie
       let ctx = null;
@@ -622,7 +670,7 @@
       if (clean && !memHint && /^(co|jak|dlaczego|czemu|ile|kto|gdzie|kiedy|czy|po co|z czego|sk[aą]d)\b/.test(lower) && /(czy masz (jakie[sś] )?inne pytani|porozmawia[cć] o czym[sś] innym|ale jak si[eę] (masz|czujesz)|jak si[eę] czujesz og[oó]lnie|o czym chcesz|nie wiem, o czym m[oó]wisz|czytam artyku[lł]|^.{0,60}\.\.\.$)/i.test(clean)) {
         try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(text), () => {}, { hint: 'Odpowiedz rzeczowo i konkretnie na to pytanie w 1–3 zdaniach. Nie zadawaj pytań.' }))); if (again && !/czy masz (jakie[sś] )?inne pytani|ale jak si[eę] masz/i.test(again)) clean = again; } catch (e) { /* zostaw */ }
       }
-      if (clean && /(w[oó]dk|alkohol|piwo|piwa|wino\b|wina\b|rum\b|whisk|drink)/i.test(clean) && !/(alkohol|piw|win|w[oó]dk)/i.test(lower)) clean = clean.split(/(?<=[.!?…])\s+/).filter(x => !/(w[oó]dk|alkohol|piwo|piwa|wino\b|wina\b|rum\b|whisk|drink)/i.test(x)).join(' ') || 'Tego nie polecę 🙂 Zapytaj mnie o coś innego!';
+      if (clean && /(?<!\p{L})(w[oó]dk|alkohol|piwo|piwa|wino|wina|rum|whisk|drink)(?!\p{L})/iu.test(clean) && !/(alkohol|piw|win|w[oó]dk)/i.test(lower)) clean = clean.split(/(?<=[.!?…])\s+/).filter(x => !/(?<!\p{L})(w[oó]dk|alkohol|piwo|piwa|wino|wina|rum|whisk|drink)(?!\p{L})/iu.test(x)).join(' ') || 'Tego nie polecę 🙂 Zapytaj mnie o coś innego!';
       // wiersz / rap / rymowanka bez wersów – druga próba
       if (clean && /(wiersz|rym|rap|piosenk|limeryk)/.test(lower) && /tekst/.test(memHint || '') && !/\n/.test(clean)) {
         try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(text), () => {}, { hint: 'Napisz 4–6 krótkich rymowanych wersów, KAŻDY w nowej linii. Bez wstępu i bez komentarza.' }))); if (again && /\n/.test(again)) clean = again; } catch (e) { /* zostaw */ }
