@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.46.0';
+  const APP_VERSION = '3.47.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -153,7 +153,7 @@
     [/ile (jest )?planet/, 'w Układzie Słonecznym jest 8 planet: Merkury, Wenus, Ziemia, Mars, Jowisz, Saturn, Uran i Neptun.'],
     [/ile (jest )?kontynent/, 'jest 7 kontynentów: Azja, Afryka, Ameryka Północna, Ameryka Południowa, Antarktyda, Europa i Australia.'],
     [/ile (jest )?wojew[oó]dztw/, 'Polska ma 16 województw.'],
-    [/ile (ko[sś]ci|kosci) (ma |a )?(cz[lł]owiek|doros[lł]y)/, 'dorosły człowiek ma 206 kości.'],
+    [/ile (ko[sś]ci|kosci) (\p{L}{1,3} )?(cz[lł]owiek|doros[lł]y)/u, 'dorosły człowiek ma 206 kości.'],
     [/(kiedy|w kt[oó]rym roku) (polska )?(odzyska[lł]a niepodleg|by[lł]o odzyskanie niepodleg)/, 'Polska odzyskała niepodległość 11 listopada 1918 roku.'],
     [/(kiedy|w kt[oó]rym roku) (wybuch[lł]a|zacz[eę][lł]a si[eę]) (ii|druga) wojn/, 'II wojna światowa wybuchła 1 września 1939 roku.'],
     [/(kiedy|w kt[oó]rym roku) (by[lł]a )?(bitwa pod grunwaldem|grunwald)/, 'bitwa pod Grunwaldem była 15 lipca 1410 roku.'],
@@ -196,7 +196,7 @@
     [/czy pingwin (to|jest) ptak/, 'tak! Pingwin to ptak – ma pióra i dziób, składa jaja. Nie lata, ale świetnie pływa.'],
     [/jak [sś]pi[aą] delfin/, 'delfiny śpią „połową mózgu” – jedna półkula odpoczywa, a druga czuwa, żeby oddychać i uważać na niebezpieczeństwo.'],
     [/co jedz[aą] koty|czym karmi[cć] kota/, 'koty to mięsożercy – jedzą głównie mięso: karmę dla kotów (mokrą i suchą), gotowane mięso, rybę. Nie dawaj im mleka, czekolady, cebuli ani czosnku.'],
-    [/ile serc ma o[sś]miornic/, 'ośmiornica ma 3 serca i niebieską krew!'],
+    [/ile serc (\p{L}{1,3} )?o[sś]miornic/u, 'ośmiornica ma 3 serca i niebieską krew!'],
     [/dlaczego ziewamy|czemu ziewamy/, 'naukowcy uważają, że ziewanie pomaga ochłodzić mózg i pobudzić się, gdy jesteśmy zmęczeni lub znudzeni. Ziewanie jest też „zaraźliwe” – widząc ziewającego, często sami ziewamy.'],
     [/dlaczego (trzeba|nale[zż]y|musimy) myc zęby|dlaczego (trzeba|nale[zż]y|musimy) my[cć] z[eę]by/u, 'na zębach osadzają się bakterie, które z cukru robią kwasy niszczące szkliwo – tak powstaje próchnica. Mycie 2 razy dziennie po 2 minuty usuwa bakterie i chroni zęby.'],
     [/ile wody (trzeba |nale[zż]y |powinno si[eę] |powinienem )?pi[cć]/u, 'dzieci i nastolatki powinny pić ok. 1,5–2 litrów płynów dziennie (najlepiej wody), więcej przy upale i sporcie.'],
@@ -379,7 +379,7 @@
   function knowAnswer(t) {
     const q = t.replace(/[?!.…:(]+$/, '').replace(/\s+/g, ' ').trim();
     // pytania z literówkami i sklejonymi słowami („co topiorun”, „czym est szachy”, „opowiedz cs o rzeka”)
-    { const fq = fold(q); const m2 = /^(?:a )?(?:kim ?by\w* ?|kto ?(?:to|t|o)? ?(?:jest|jes|byl\w*)? ?|co ?wiesz ?o ?|czym ?si?e? ?zas\w* ?|co ?(?:to|t|o|tp|ot)? ?(?:je?s?t?|jst)? ?|czym ?e?j?s?t? ?|wyja?s?n?i?j? ?(?:mi?|i)? ?(?:co ?to)? ?|wyt?l?u?m?a?c?z ?(?:mi)? ?(?:prosto)? ?(?:c?o ?t?o)? ?|opowi?e?d?z ?(?:mi)? ?(?:co[s]?|cs|os)? ?o? ?|do ?czego ?s\w* ?|po ?co ?(?:jest)? ?|co ?ozn?a?c?z\w* ?|co ?zn\w*czy ?)(\S.{1,50})$/.exec(fq);
+    { const fq = fold(q); const m2 = /^(?:a )?(?:kim ?by\w* ?|kto ?(?:to|t|o)? ?(?:jest|jes|byl\w*)? ?|co ?wiesz ?o ?|czy?m? ?si?e? ?zas\w* ?|co ?(?:to|t|o|tp|ot)? ?(?:je?s?t?|jst)? ?|czym ?e?j?s?t? ?|wyja?s?n?i?j? ?(?:mi?|i)? ?(?:co ?to)? ?|wyt?l?u?m?a?c?z ?(?:mi)? ?(?:prosto)? ?(?:c?o ?t?o)? ?|opowi?e?d?z ?(?:mi)? ?(?:co[s]?|cs|os)? ?o? ?|do ?czego ?s\w* ?|po ?co ?(?:jest)? ?|co ?ozn?a?c?z\w* ?|co ?zn\w*czy ?)(\S.{1,50})$/.exec(fq);
       if (m2 && !/^(jest|to|mi|o)$/.test(m2[1])) { const sl = slangFind(m2[1]); if (sl) return sl; const e = knowFind(m2[1], null); if (e) return e.person ? e.v : `${/^(dna|nato|onz|html)$/.test(e.k) ? e.k.toUpperCase() : e.k[0].toUpperCase() + e.k.slice(1)} to ${e.v}`; } }
     let m = /^(?:a )?(?:kim (?:by[lł]a?|jest)|kto to (?:jest|by[lł]a?)|czym si[eę] zas[lł]u[zż]y[lł]a?|co wiesz o|opowiedz (?:mi )?(?:co[sś] )?o) (.{2,60})$/.exec(q);
     if (m) { const e = knowFind(m[1], /^(kim|kto|czym si)/.test(q) ? true : null); if (e) return e.person ? e.v : `${e.k[0].toUpperCase() + e.k.slice(1)} to ${e.v}`; }
@@ -605,7 +605,7 @@
     const sl = /^(?:a )?(?:co (?:t?o )?(?:znaczy|znczy|zanczy|znacy|oznacza|jest|to)|wyja[sś]nij(?: mi)?(?: co to)?(?: (?:znaczy|jest))?|wyt[lł]umacz(?: mi)?(?: prosto)?(?: co to)?(?: (?:znaczy|jest))?) (?:s[lł]owo )?[„"]?(.+?)[”"]?$/.exec(t);
     if (sl) { const sv = SLANG[sl[1]] || slangFind(sl[1]); if (sv) return sv; }
     if (/^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć]|zaparzy[cć]|robi)|przepis( na| a)?|jak si[eę] robi) /.test(t)) { const r = RECIPES.find(x => x[0].test(t)); if (r) return r[1]; }
-    if (/^(jeste[sś] (g[lł]upi|nudny|beznadziejny|s[lł]aby|g[lł]upia|do niczego|dziwny|wolny)|nie lubi[eę] ci[eę]|nienawidz[eę] ci[eę]|ale z ciebie (g[lł]up|nud))/.test(t)) return 'Przykro mi 😔 Staram się, jak mogę! Powiedz, co mogę zrobić lepiej – chętnie się poprawię. 🐦';
+    if (/^(jeste[sś] (g[lł]upi|nudny|beznadziejny|s[lł]aby|g[lł]upia|do niczego|dziwny|wolny)|nie lubi[eę]? ci[eę]|nienawidz[eę] ci[eę]|ale z ciebie (g[lł]up|nud))/.test(t)) return 'Przykro mi 😔 Staram się, jak mogę! Powiedz, co mogę zrobić lepiej – chętnie się poprawię. 🐦';
     if (/^(mo[zż]e|mozliwe|możliwe|nie wiem|sam nie wiem)$/.test(t)) return pickOne(['Spoko, bez pośpiechu 🙂 Jakby co – pytaj o cokolwiek!', 'Nie szkodzi! 🐦 Możesz zapytać mnie np. o ciekawostkę albo zagadkę.']);
     if (/^(ok|okej|okay|spoko|aha|acha|no|hmm+|mhm|jasne|dobra|git|elegancko)$/.test(t)) return pickOne(['Spoko! 😊 Jakby co – pytaj o cokolwiek.', 'Okej! 🐦 Jestem tu, gdy będziesz czegoś potrzebować.', 'Git! 👍 Masz jeszcze jakieś pytanie?']);
     if (/^(xd+|lol|haha+|hehe+|hah|lmao|😂+)$/.test(t)) return pickOne(['😄 Cieszę się, że Cię rozbawiłem!', 'Haha 😂 Dobre! Coś jeszcze?']);
