@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.38.0';
+  const APP_VERSION = '3.39.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -148,7 +148,7 @@
     [/rok przest[eę]pn/, 'rok przestępny ma 366 dni (luty ma wtedy 29 dni); zwykły rok ma 365 dni. Rok przestępny wypada co 4 lata.'],
     [/ile (dni|tygodni|miesi[eę]cy) ma (zwyk[lł]y )?rok/, 'rok ma 365 dni (przestępny 366), 12 miesięcy i 52 tygodnie.'],
     [/ile (godzin|minut) ma (doba|dzie[nń])/, 'doba ma 24 godziny, czyli 1440 minut.'],
-    [/ile (n[oó]g|odn[oó][zż]y) ma paj[aą]k/, 'pająk ma 8 nóg.'],
+    [/ile (n[oó]g|odn[oó][zż]y|no|noc|nog) ma paj[aą]k|ile n\p{L}{0,3} ma paj[aą]k/u, 'pająk ma 8 nóg.'],
     [/ile (n[oó]g|odn[oó][zż]y) (ma|maj[aą]) (owad|mr[oó]wk|mucha|pszcz)/, 'owady mają 6 nóg.'],
     [/ile (jest )?planet/, 'w Układzie Słonecznym jest 8 planet: Merkury, Wenus, Ziemia, Mars, Jowisz, Saturn, Uran i Neptun.'],
     [/ile (jest )?kontynent/, 'jest 7 kontynentów: Azja, Afryka, Ameryka Północna, Ameryka Południowa, Antarktyda, Europa i Australia.'],
@@ -340,10 +340,46 @@
     }
     return e || null;
   }
+  // poprawianie pytań z literówkami: każde nieznane słowo → najbliższe słowo z typowych pytań (1 litera różnicy),
+  // a sklejone słowa są rozdzielane („namakaron” → „na makaron”, „czymjest” → „czym jest”)
+  let VOC = null;
+  function vocabFix(text) {
+    if (!window.DziobKnow || !DziobKnow.vocab) return text;
+    if (!VOC) { VOC = new Map(); for (const w of DziobKnow.vocab) VOC.set(fold(w), w); }
+    const known = w => VOC.has(fold(w)) || (window.Brain && Brain.ready && Brain.has(w));
+    const cand = f => { // najlepszy kandydat: brakująca litera > zamieniona litera > nadmiarowa litera
+      let best = null, bs = -1;
+      for (const [k, v] of VOC) {
+        if (k.length < 2 || Math.abs(k.length - f.length) > 1) continue;
+        if (k[0] !== f[0] && !(k.length === f.length + 1 && k.slice(1) === f)) continue;
+        if (!lev1(k, f)) continue;
+        let p = 0; while (p < k.length && k[p] === f[p]) p++;
+        const r = (window.Brain && Brain.rank && Brain.rank.get(v)) || 1e7; // częstsze słowo wygrywa remis
+        const sc = (k.length === f.length + 1 ? 300 : k.length === f.length ? 200 : 100) + p + (1 - Math.min(r, 1e7) / 1e7) * 0.99;
+        if (sc > bs) { bs = sc; best = v; }
+      }
+      return best ? { v: best, add: bs >= 300 } : null;
+    };
+    const split = f => { for (let i = 2; i <= f.length - 2; i++) { const a = VOC.get(f.slice(0, i)), b = VOC.get(f.slice(i)); if (a && b) return a + ' ' + b; } return null; };
+    return text.split(/\s+/).map(tok => {
+      const m = /^(.*?)([?!.,…:;()]*)$/.exec(tok); const w = m[1].toLowerCase(), tail = m[2];
+      if (!w || /\d/.test(w)) return tok;
+      const f = fold(w);
+      if (VOC.has(f)) return VOC.get(f) + tail;
+      if (f.length >= 7) { const sp = split(f); if (sp) return sp + tail; }
+      const c = f.length >= 2 ? cand(f) : null;
+      const inBrain = window.Brain && Brain.ready && Brain.has(w);
+      if (c && (!inBrain || c.add)) return c.v + tail;   // słowo ze słownika poprawiamy tylko, gdy brakuje mu litery
+      if (!inBrain) { const sp = split(f); if (sp) return sp + tail; }
+      return tok;
+    }).join(' ');
+  }
+
+  window.__dziobFix = t => vocabFix(t); // do testów
   function knowAnswer(t) {
     const q = t.replace(/[?!.…:(]+$/, '').replace(/\s+/g, ' ').trim();
     // pytania z literówkami i sklejonymi słowami („co topiorun”, „czym est szachy”, „opowiedz cs o rzeka”)
-    { const fq = fold(q); const m2 = /^(?:a )?(?:co ?t[op]? ?(?:je?s?t?|jst)? ?|czym ?e?j?s?t? ?|wyja?s?n?i?j? ?(?:mi)? ?(?:co ?to)? ?|wyt?l?u?m?a?c?z ?(?:mi)? ?(?:prosto)? ?(?:co ?to)? ?|opowi?e?d?z ?(?:mi)? ?(?:co[s]?|cs)? ?o? ?|do ?czego ?s\w* ?|po ?co ?(?:jest)? ?|co ?ozn?a?c?z\w* ?|co ?zn\w*czy ?)(\S.{1,50})$/.exec(fq);
+    { const fq = fold(q); const m2 = /^(?:a )?(?:co ?t[op]? ?(?:je?s?t?|jst)? ?|czym ?e?j?s?t? ?|wyja?s?n?i?j? ?(?:m?i)? ?(?:co ?to)? ?|wyt?l?u?m?a?c?z ?(?:mi)? ?(?:prosto)? ?(?:co ?to)? ?|opowi?e?d?z ?(?:mi)? ?(?:co[s]?|cs)? ?o? ?|do ?czego ?s\w* ?|po ?co ?(?:jest)? ?|co ?ozn?a?c?z\w* ?|co ?zn\w*czy ?)(\S.{1,50})$/.exec(fq);
       if (m2 && !/^(jest|to|mi|o)$/.test(m2[1])) { const sl = slangFind(m2[1]); if (sl) return sl; const e = knowFind(m2[1], null); if (e) return e.person ? e.v : `${/^(dna|nato|onz|html)$/.test(e.k) ? e.k.toUpperCase() : e.k[0].toUpperCase() + e.k.slice(1)} to ${e.v}`; } }
     let m = /^(?:a )?(?:kim (?:by[lł]a?|jest)|kto to (?:jest|by[lł]a?)|czym si[eę] zas[lł]u[zż]y[lł]a?|co wiesz o|opowiedz (?:mi )?(?:co[sś] )?o) (.{2,60})$/.exec(q);
     if (m) { const e = knowFind(m[1], /^(kim|kto|czym si)/.test(q) ? true : null); if (e) return e.person ? e.v : `${e.k[0].toUpperCase() + e.k.slice(1)} to ${e.v}`; }
@@ -621,11 +657,12 @@
     { const so = social(lower); if (so) { lastSrc = 'basic'; return so; } }
     // pewne fakty z bazy DziobSi (model małego rozmiaru często się w nich myli)
     const lowerFix = Brain.fixInput ? Brain.fixInput(text).toLowerCase().trim() : lower;
-    if (lowerFix !== lower) { const so = social(lowerFix); if (so) { lastSrc = 'basic'; return so; } }
-    { const f = FACTS.find(x => x[0].test(lower) || x[0].test(lowerFix)); if (f) { lastSrc = 'basic'; return f[1][0].toUpperCase() + f[1].slice(1) + ' 📚'; } }
-    { const k = knowAnswer(rawLower) || knowAnswer(lower) || knowAnswer(lowerFix); if (k) { lastSrc = 'basic'; return k; } }
-    { const adv = [lower, lowerFix].map(x => x.replace(/^(pom[oó][zż] mi|powiedz mi|dorad[zź] mi|pora[dź][zź] mi|naucz mnie) (si[eę] )?/, 'jak $2')); const a = ADVICE.find(x => adv.some(l => x[0].test(l))); if (a) { lastSrc = 'basic'; return a[1]; } }
-    { const r = recommend(lower) || recommend(lowerFix); if (r) { lastSrc = 'basic'; return r; } }
+    const lowerVoc = vocabFix(rawLower).toLowerCase();
+    for (const L of [lowerFix, lowerVoc]) if (L !== lower) { const so = social(L); if (so) { lastSrc = 'basic'; return so; } }
+    { const f = FACTS.find(x => x[0].test(lower) || x[0].test(lowerFix) || x[0].test(lowerVoc)); if (f) { lastSrc = 'basic'; return f[1][0].toUpperCase() + f[1].slice(1) + ' 📚'; } }
+    { const k = knowAnswer(rawLower) || knowAnswer(lower) || knowAnswer(lowerFix) || knowAnswer(lowerVoc); if (k) { lastSrc = 'basic'; return k; } }
+    { const adv = [lower, lowerFix, lowerVoc].map(x => x.replace(/^(pom[oó][zż] mi|powiedz mi|dorad[zź] mi|pora[dź][zź] mi|naucz mnie) (si[eę] )?/, 'jak $2')); const a = ADVICE.find(x => adv.some(l => x[0].test(l))); if (a) { lastSrc = 'basic'; return a[1]; } }
+    { const r = recommend(lower) || recommend(lowerFix) || recommend(lowerVoc); if (r) { lastSrc = 'basic'; return r; } }
     if (llm && llm.ready && aiOn() && !TOOL.test(lower) && !/^[\d\s+\-*/().,^%x×:]+$/.test(lower)) {
       // bez gotowych odpowiedzi: każdą pisze Mózg AI; przed odpowiedzią DziobSi doinformowuje się w internecie
       let ctx = null;
