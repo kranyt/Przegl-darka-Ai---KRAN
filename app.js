@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.43.0';
+  const APP_VERSION = '3.44.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -153,7 +153,7 @@
     [/ile (jest )?planet/, 'w Układzie Słonecznym jest 8 planet: Merkury, Wenus, Ziemia, Mars, Jowisz, Saturn, Uran i Neptun.'],
     [/ile (jest )?kontynent/, 'jest 7 kontynentów: Azja, Afryka, Ameryka Północna, Ameryka Południowa, Antarktyda, Europa i Australia.'],
     [/ile (jest )?wojew[oó]dztw/, 'Polska ma 16 województw.'],
-    [/ile (ko[sś]ci|kosci) ma (cz[lł]owiek|doros[lł]y)/, 'dorosły człowiek ma 206 kości.'],
+    [/ile (ko[sś]ci|kosci) (ma |a )?(cz[lł]owiek|doros[lł]y)/, 'dorosły człowiek ma 206 kości.'],
     [/(kiedy|w kt[oó]rym roku) (polska )?(odzyska[lł]a niepodleg|by[lł]o odzyskanie niepodleg)/, 'Polska odzyskała niepodległość 11 listopada 1918 roku.'],
     [/(kiedy|w kt[oó]rym roku) (wybuch[lł]a|zacz[eę][lł]a si[eę]) (ii|druga) wojn/, 'II wojna światowa wybuchła 1 września 1939 roku.'],
     [/(kiedy|w kt[oó]rym roku) (by[lł]a )?(bitwa pod grunwaldem|grunwald)/, 'bitwa pod Grunwaldem była 15 lipca 1410 roku.'],
@@ -363,7 +363,7 @@
     const split = f => { for (let i = 2; i <= f.length - 2; i++) { const a = VOC.get(f.slice(0, i)), b = VOC.get(f.slice(i)); if (a && b) return a + ' ' + b; } return null; };
     return text.split(/\s+/).map(tok => {
       const m = /^(.*?)([?!.,…:;()]*)$/.exec(tok); const w = m[1].toLowerCase(), tail = m[2];
-      if (!w || /\d/.test(w)) return tok;
+      if (!w || /\d/.test(w) || /^(i{1,3}|iv|v|vi{1,3}|ix|x)$/.test(w)) return tok;
       const f = fold(w);
       if (VOC.has(f)) return VOC.get(f) + tail;
       if (f.length >= 5) { const sp = split(f); if (sp) return sp + tail; }
@@ -379,7 +379,7 @@
   function knowAnswer(t) {
     const q = t.replace(/[?!.…:(]+$/, '').replace(/\s+/g, ' ').trim();
     // pytania z literówkami i sklejonymi słowami („co topiorun”, „czym est szachy”, „opowiedz cs o rzeka”)
-    { const fq = fold(q); const m2 = /^(?:a )?(?:kim ?by\w* ?|kto ?(?:to|t|o)? ?(?:jest|jes|byl\w*)? ?|co ?wiesz ?o ?|czym ?si?e? ?zas\w* ?|co ?(?:to|t|o|tp|ot)? ?(?:je?s?t?|jst)? ?|czym ?e?j?s?t? ?|wyja?s?n?i?j? ?(?:mi?|i)? ?(?:co ?to)? ?|wyt?l?u?m?a?c?z ?(?:mi)? ?(?:prosto)? ?(?:c?o ?to)? ?|opowi?e?d?z ?(?:mi)? ?(?:co[s]?|cs|os)? ?o? ?|do ?czego ?s\w* ?|po ?co ?(?:jest)? ?|co ?ozn?a?c?z\w* ?|co ?zn\w*czy ?)(\S.{1,50})$/.exec(fq);
+    { const fq = fold(q); const m2 = /^(?:a )?(?:kim ?by\w* ?|kto ?(?:to|t|o)? ?(?:jest|jes|byl\w*)? ?|co ?wiesz ?o ?|czym ?si?e? ?zas\w* ?|co ?(?:to|t|o|tp|ot)? ?(?:je?s?t?|jst)? ?|czym ?e?j?s?t? ?|wyja?s?n?i?j? ?(?:mi?|i)? ?(?:co ?to)? ?|wyt?l?u?m?a?c?z ?(?:mi)? ?(?:prosto)? ?(?:c?o ?t?o)? ?|opowi?e?d?z ?(?:mi)? ?(?:co[s]?|cs|os)? ?o? ?|do ?czego ?s\w* ?|po ?co ?(?:jest)? ?|co ?ozn?a?c?z\w* ?|co ?zn\w*czy ?)(\S.{1,50})$/.exec(fq);
       if (m2 && !/^(jest|to|mi|o)$/.test(m2[1])) { const sl = slangFind(m2[1]); if (sl) return sl; const e = knowFind(m2[1], null); if (e) return e.person ? e.v : `${/^(dna|nato|onz|html)$/.test(e.k) ? e.k.toUpperCase() : e.k[0].toUpperCase() + e.k.slice(1)} to ${e.v}`; } }
     let m = /^(?:a )?(?:kim (?:by[lł]a?|jest)|kto to (?:jest|by[lł]a?)|czym si[eę] zas[lł]u[zż]y[lł]a?|co wiesz o|opowiedz (?:mi )?(?:co[sś] )?o) (.{2,60})$/.exec(q);
     if (m) { const e = knowFind(m[1], /^(kim|kto|czym si)/.test(q) ? true : null); if (e) return e.person ? e.v : `${e.k[0].toUpperCase() + e.k.slice(1)} to ${e.v}`; }
@@ -462,6 +462,7 @@
     [/^(czy )?(umiesz|potrafisz) (m[oó]wi[cć]|gada[cć]) po angielsku/, 'Trochę tak! 🌍 Mogę przetłumaczyć słówka – napisz np. „jak jest pies po angielsku”.'],
     [/^(czy )?(jeste[sś]my|b[eę]dziemy) (przyjaci\p{L}*|kumpl\p{L}*|ziomk\p{L}*)|^(czy )?b[eę]dziesz (moim )?(przyjaciel\p{L}*|kumpl\p{L}*|ziomk\p{L}*)|^zaprzyja[zź]nisz si[eę]/u, 'Pewnie! 🤝 Jestem Twoim kumplem – możesz pisać do mnie o wszystkim, kiedy tylko chcesz! 🐦'],
     [/^(czy )?masz imi[eę]|^jak masz na imi[eę]/, 'Tak – nazywam się DziobSi 🐦 (Dziob Inteligence). A Ty jak masz na imię?'],
+    [/^(czy )?(lubisz|kochasz) mnie$/, 'Pewnie, że Cię lubię! 💛 Fajnie się z Tobą gada – pisz, kiedy tylko chcesz!'],
     [/^(czy )?jeste[sś] m[aą]dr/, 'Staram się! 😄 Wiem sporo, ale czasem się mylę – jak coś jest ważne, sprawdź też w drugim źródle.'],
     [/^(a )?co (teraz )?(robisz|porabiasz|tam robisz)$/, 'Rozmawiam z Tobą! 🐦 Czekam na Twoje pytania – co robimy?'],
     [/^(jak (si[eę] )?(masz|czujesz|miewasz)|jak ci (min[aą][lł] dzie[nń]|leci))( dzi[sś]| ziom(ek|ku)?| dziobsi)?$/, 'U mnie świetnie, dzięki! 😊 A jak Ty się masz?'],
@@ -532,14 +533,14 @@
     return k ? SLANG[k] : null;
   }
   function social(lower) {
-    const t = lower.replace(/^(a|ej|no|i|hej|dobra|to)\s+(?=\S)/, '').replace(/[:;]-?[()DPp/\\]+|<3/g, ' ').replace(/[!?.,…🐦👋😊🙂😄😢😭😡]+/gu, ' ').replace(/\s+/g, ' ').trim();
+    const t = lower.replace(/^(a|ej|no|i|dobra|to|o rany|o matko|o kurde|o|oo|wow|ojej|[lł]a[lł]|lol)\s+(?=\S)/, '').replace(/[:;]-?[()DPp/\\]+|<3/g, ' ').replace(/[!?.,…🐦👋😊🙂😄😢😭😡]+/gu, ' ').replace(/\s+/g, ' ').trim();
     const nm = window.DziobMemory && DziobMemory.name && DziobMemory.name();
     const you = nm ? ', ' + nm : '';
     // „co to znaczy sigma?”, „co znaczy rizz”, „co to jest skibidi?”
     { const tr = translate(lower.replace(/[?!.…]+$/, '').trim()); if (tr) return tr; }
     { const ta = timeAnswer(t); if (ta) return ta; }
     { const cu = curio(t); if (cu) return cu; }
-    if (/(wymy[sś]l|zadaj|powiedz|daj)( mi)? (jak[aą][sś] )?zagadk|^zagadka$/.test(t)) { const r = RIDDLES[Math.floor(Math.random() * RIDDLES.length)]; return `Zagadka 🤔 ${r[0]}\n\n(Odpowiedź – nie podglądaj! 👀: ${r[1]})`; }
+    if (/(wymy[sś]l|zadaj|powiedz|daj|napisz|u[lł][oó][zż]|opowiedz|znasz)( mi)? (jak[aą][sś] |fajn\p{L}* |trudn\p{L}* )?zagadk|^zagadk[ai]$/u.test(t)) { const r = RIDDLES[Math.floor(Math.random() * RIDDLES.length)]; return `Zagadka 🤔 ${r[0]}\n\n(Odpowiedź – nie podglądaj! 👀: ${r[1]})`; }
     if (/^(pada|leje|znowu pada)( deszcz| [sś]nieg)?$|^(deszcz|ulewa) pada$/.test(t)) return /[sś]nieg/.test(t) ? 'Śnieg! ❄️ Super na bałwana i sanki – tylko ubierz się ciepło!' : 'Oj, pogoda nie rozpieszcza 🌧️ Weź parasol albo kurtkę przeciwdeszczową – a w domu to idealny czas na grę albo film!';
     if (/(upa[lł]|gor[aą]co|skwar)/.test(t) && !/\?/.test(lower) && t.split(' ').length <= 8) return 'Oj, upał daje w kość ☀️ Pij dużo wody, schowaj się w cieniu i nie przesadzaj ze słońcem!';
     if (/(zimno|mr[oó]z|zimnica|ziąb|zi[aą]b)/.test(t) && !/\?/.test(lower) && t.split(' ').length <= 8) return 'Brr! 🥶 Ubierz się na cebulkę – czapka, szalik i ciepła herbata zawsze pomagają!';
@@ -566,6 +567,7 @@
       [/^sp[oó][zź]ni[lł](e|a)m si[eę]( na \p{L}+)?$/u, ['Zdarza się 🙂 Przeproś i powiedz krótko, co się stało. Na przyszłość – budzik 10 minut wcześniej i plecak spakowany wieczorem.']],
       [/^(ten |ta |to |dzisiejsz\p{L}* )?(lekcja|film|mecz|gra|dzie[nń]|szko[lł]a|wycieczka|odcinek|ksi[aą][zż]ka) (by[lł]\p{L}*|jest) (nudn|s[lł]ab|beznadziejn|chujow|kiepsk|okropn|g[lł]upi)\p{L}*$/u, ['Szkoda 😕 Co było najgorsze? Może następnym razem będzie lepiej!']],
       [/^(ten |ta |to |dzisiejsz\p{L}* )?(lekcja|film|mecz|gra|dzie[nń]|wycieczka|odcinek|ksi[aą][zż]ka|koncert) (by[lł]\p{L}*|jest) (zajebist|super|[sś]wietn|fajn|najlepsz|genialn|ekstra|sztos)\p{L}*$|^(zajebist|super|[sś]wietn|fajn)\p{L}* (film|mecz|gra|dzie[nń]|lekcja)$/u, ['Super! 😄 Co Ci się najbardziej podobało?', 'Ekstra! 🔥 Opowiesz, co było najlepsze?']],
+      [/^(ten |ta )?(nauczyciel\p{L}*|pani|pan|kolega|kole[zż]anka|brat|siostra|trener\p{L}*) (to|jest) (debil|idiot|g[lł]up\p{L}*|wredn\p{L}*|okropn\p{L}*|deb\p{L}*|beznadziejn\p{L}*)\p{L}*$/u, ['Rozumiem, że jesteś zły 😤 Co się stało? Czasem pomaga spokojnie porozmawiać albo powiedzieć o tym rodzicom.']],
       [/^mam urodziny( jutro| dzisiaj| dzi[sś])?$/u, ['Wszystkiego najlepszego! 🎂🎉 Spełnienia marzeń i samych super dni! Masz jakieś plany na świętowanie?']],
       [/^(jad[eę]|lec[eę]) (na|a) wakacje|^mam wakacje$/u, ['Super! 🏖️ Udanego wypoczynku i świetnej pogody! Gdzie jedziesz?']],
       [/^(jestem szcz[eę][sś]liw\p{L}*|mam (super|[sś]wietny|dobry|najlepszy) dzie[nń]|jest super|jest [sś]wietnie|(super|[sś]wietnie|zajebi[sś]cie|ekstra|bosko) (dzisiaj|dzi[sś])( jest)?)$/u, ['To super! 😄 Cieszę się razem z Tobą! Co takiego fajnego się stało?']],
@@ -583,7 +585,7 @@
     { const ph = PHYS.exec(t); if (ph) { const v = ph[4]; return /[sś]piewa/.test(v) ? 'Nie mam głosu do śpiewania 😄, ale mogę napisać Ci tekst piosenki albo rap – i przeczytać go na głos przyciskiem 🔊!' : /gra[cć] w/.test(v) ? `Nie mam ciała, więc nie zagram 😄, ale znam zasady i chętnie podpowiem, jak grać lepiej – albo pogadam o meczach!` : `Nie mam ciała, więc tego nie zrobię 😄, ale chętnie podpowiem, jak to robić, albo pogadam o tym!`; } }
     if (/^(czy )?(ty )?jeste[sś] (cz[lł]owiekiem|robotem|botem|ai|sztuczn\p{L}* inteligencj\p{L}*|prawdziw\p{L}*|[zż]yw\p{L}*)$/u.test(t)) return 'Nie jestem człowiekiem 🙂 Jestem DziobSi – sztuczna inteligencja w tej aplikacji, stworzona przez Karola (KRAN). Ale rozmawiam jak kumpel! 🐦';
     if (/^(jak (si[eę] )?nazywasz|jak masz na imi[eę]|kim jeste[sś]|co to za (apka|aplikacja|bot)|jak ci na imi[eę])$/.test(t)) return 'Jestem DziobSi 🐦 (Dziob Inteligence) – Twój asystent AI. Pytaj, o co chcesz!';
-    const sl = /^(?:a )?(?:co (?:to )?(?:znaczy|znczy|zanczy|znacy|oznacza|jest|to)|wyja[sś]nij(?: mi)?(?: co to)?(?: (?:znaczy|jest))?|wyt[lł]umacz(?: mi)?(?: prosto)?(?: co to)?(?: (?:znaczy|jest))?) (?:s[lł]owo )?[„"]?(.+?)[”"]?$/.exec(t);
+    const sl = /^(?:a )?(?:co (?:t?o )?(?:znaczy|znczy|zanczy|znacy|oznacza|jest|to)|wyja[sś]nij(?: mi)?(?: co to)?(?: (?:znaczy|jest))?|wyt[lł]umacz(?: mi)?(?: prosto)?(?: co to)?(?: (?:znaczy|jest))?) (?:s[lł]owo )?[„"]?(.+?)[”"]?$/.exec(t);
     if (sl) { const sv = SLANG[sl[1]] || slangFind(sl[1]); if (sv) return sv; }
     if (/^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć]|zaparzy[cć]|robi)|przepis( na| a)?|jak si[eę] robi) /.test(t)) { const r = RECIPES.find(x => x[0].test(t)); if (r) return r[1]; }
     if (/^(jeste[sś] (g[lł]upi|nudny|beznadziejny|s[lł]aby|g[lł]upia|do niczego|dziwny|wolny)|nie lubi[eę] ci[eę]|nienawidz[eę] ci[eę]|ale z ciebie (g[lł]up|nud))/.test(t)) return 'Przykro mi 😔 Staram się, jak mogę! Powiedz, co mogę zrobić lepiej – chętnie się poprawię. 🐦';
