@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.49.0';
+  const APP_VERSION = '3.50.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -1427,33 +1427,47 @@
   function creditsDialog() {
     const c = DziobLLM.info().credits; if (!c) return;
     let dlg = document.getElementById('creditsDialog');
-    if (!dlg) { dlg = document.createElement('div'); dlg.id = 'creditsDialog'; dlg.className = 'modal'; dlg.innerHTML = '<div class="modal-card glass"><h3 class="serif">⚡ Kredyty DziobSi</h3><p class="muted cr-info"></p><button class="btn primary cr-ad" type="button"></button><p class="muted cr-ad-info" style="font-size:13px"></p><button class="btn cr-close" type="button">Zamknij</button></div>'; document.body.appendChild(dlg); dlg.addEventListener('click', e => { if (e.target === dlg) dlg.hidden = true; }); dlg.querySelector('.cr-close').onclick = () => { dlg.hidden = true; }; }
+    if (!dlg) {
+      dlg = document.createElement('div'); dlg.id = 'creditsDialog'; dlg.className = 'modal';
+      dlg.innerHTML = '<div class="modal-card glass"><h3 class="serif">⚡ Kredyty DziobSi</h3><p class="muted cr-info"></p>'
+        + '<button class="btn primary cr-ad" data-tier="small" type="button"></button><p class="muted cr-ad-info" data-tier="small" style="font-size:13px;margin-top:-4px"></p>'
+        + '<button class="btn primary cr-ad" data-tier="big" type="button"></button><p class="muted cr-ad-info" data-tier="big" style="font-size:13px;margin-top:-4px"></p>'
+        + '<button class="btn cr-close" type="button">Zamknij</button></div>';
+      document.body.appendChild(dlg);
+      dlg.addEventListener('click', e => { if (e.target === dlg) dlg.hidden = true; });
+      dlg.querySelector('.cr-close').onclick = () => { dlg.hidden = true; };
+    }
     const render = () => {
-      const k = DziobLLM.info().credits || c, a = k.ads;
-      dlg.querySelector('.cr-info').innerHTML = `Zostało: <b>${fmt(k.left)}</b> z ${fmt(k.limit)}${k.bonus ? ` (w tym +${fmt(k.bonus)} za reklamy)` : ''}<br>Nowe kredyty za ${fmtTime(k.reset_in)} (codziennie o północy).${k.slow ? '<br>🐢 Teraz jest dużo osób – odpowiedzi mogą przychodzić wolniej.' : ''}<br><br>Kredyty zużywają odpowiedzi z serwera: tokeny odpowiedzi + 10 za pytanie.`;
-      const btn = dlg.querySelector('.cr-ad'), inf = dlg.querySelector('.cr-ad-info');
-      if (!a || !(window.DziobAds && DziobAds.available())) { btn.hidden = true; inf.textContent = ''; return; }
-      btn.hidden = false;
-      if (a.rewards_left <= 0) { btn.disabled = true; btn.textContent = '🎬 Limit nagród na dziś wykorzystany'; inf.textContent = 'Wróć jutro po kolejne kredyty za reklamy.'; return; }
-      btn.disabled = false;
-      btn.textContent = `🎬 Obejrzyj reklamę (${a.seconds} s) · ${a.watched}/${a.need}`;
-      inf.textContent = `Obejrzyj ${a.need} reklam po ${a.seconds} s, a dostaniesz +${fmt(a.reward)} kredytów na dziś. Nagrody dziś: jeszcze ${a.rewards_left}.`;
+      const k = DziobLLM.info().credits || c;
+      dlg.querySelector('.cr-info').innerHTML = `Zostało na dziś: <b>${fmt(k.left)}</b> z ${fmt(k.limit)}${k.bonus ? ` (w tym +${fmt(k.bonus)} za reklamy)` : ''}<br>Nowe kredyty za ${fmtTime(k.reset_in)} – codziennie o północy każdy dostaje świeży przydział. <b>Niewykorzystane kredyty nie przechodzą na następny dzień</b> (nie sumują się), nagrody za reklamy też są tylko na dziś.${k.slow ? '<br>🐢 Teraz jest dużo osób – odpowiedzi mogą przychodzić wolniej.' : ''}<br><br>Kredyty zużywają odpowiedzi z serwera: tokeny odpowiedzi + 10 za pytanie.`;
+      for (const tier of ['small', 'big']) {
+        const a = tier === 'big' ? k.ads_big : k.ads;
+        const btn = dlg.querySelector(`.cr-ad[data-tier="${tier}"]`), inf = dlg.querySelector(`.cr-ad-info[data-tier="${tier}"]`);
+        if (!a || !(window.DziobAds && DziobAds.available())) { btn.hidden = true; inf.textContent = ''; continue; }
+        btn.hidden = false;
+        const name = tier === 'big' ? 'Duży pakiet' : 'Mały pakiet';
+        if (a.rewards_left <= 0) { btn.disabled = true; btn.textContent = `🎬 ${name} – wykorzystany na dziś`; inf.textContent = 'Wróć jutro po kolejne kredyty za reklamy.'; continue; }
+        btn.disabled = false;
+        btn.textContent = `🎬 ${name}: reklama ${a.seconds} s · ${a.watched}/${a.need}`;
+        inf.textContent = `${a.need} reklam po ${a.seconds} s = +${fmt(a.reward)} kredytów na dziś. Nagrody dziś: jeszcze ${a.rewards_left}.`;
+      }
     };
-    dlg.querySelector('.cr-ad').onclick = async () => {
-      const btn = dlg.querySelector('.cr-ad'); btn.disabled = true;
+    dlg.querySelectorAll('.cr-ad').forEach(btn => { btn.onclick = async () => {
+      const tier = btn.dataset.tier; btn.disabled = true;
       try {
-        const st = await DziobLLM.adStart();
+        const st = await DziobLLM.adStart(tier);
         dlg.hidden = true;
-        await DziobAds.play(st.seconds || 30);
+        await DziobAds.play(st.seconds || (tier === 'big' ? 35 : 30));
         const before = (DziobLLM.info().credits || {}).bonus || 0;
         const k = await DziobLLM.adDone(st.token);
         dlg.hidden = false; render();
         if ((k.bonus || 0) > before) alert(`🎉 Brawo! +${fmt(k.bonus - before)} kredytów na dziś!`);
       } catch (e) { dlg.hidden = false; render(); alert('Nie udało się zaliczyć reklamy: ' + (e.message || e)); }
-    };
+    }; });
     render(); dlg.hidden = false;
     DziobLLM.refreshCredits().then(render);
   }
+
   $('#aiBannerBtn').addEventListener('click', () => window.DziobLLM && DziobLLM.load());
   $('#aiBannerClose').addEventListener('click', () => {
     try { sessionStorage.setItem('dziobsi:banner', '0'); } catch (e) { /* brak */ }

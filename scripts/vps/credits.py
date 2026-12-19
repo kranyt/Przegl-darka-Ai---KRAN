@@ -4,7 +4,7 @@ Stoi między nginx a llama-server: sprawdza kredyty, przekazuje pytanie do model
 
 Koszt jednej odpowiedzi = liczba tokenów odpowiedzi + 10 za pytanie.
 
-Kredyty odnawiają się codziennie o północy (czas serwera). Przydział na dziś liczy się raz, rano:
+Kredyty odnawiają się codziennie o północy (czas serwera) – niewykorzystane NIE przechodzą na kolejny dzień (nie sumują się). Przydział na dziś liczy się raz, rano:
   * moc serwera = zmierzona szybkość modelu × liczba odpowiedzi naraz × cała doba,
   * pula na dziś = moc × CREDITS_TARGET (min. 75%) × korekta z wczoraj
     (jeśli wczoraj serwer był wykorzystany mniej niż w 75%, dziś rozdaje więcej, i odwrotnie),
@@ -31,6 +31,15 @@ AD_SECONDS = int(os.environ.get('AD_SECONDS', '30'))
 AD_PER_REWARD = int(os.environ.get('AD_PER_REWARD', '10'))
 AD_REWARD = int(os.environ.get('AD_REWARD', '10000'))
 AD_MAX_REWARDS = int(os.environ.get('AD_MAX_REWARDS', '3'))
+# duży pakiet: 20 reklam po 35 s = +50 000 kredytów na dziś
+AD2_SECONDS = int(os.environ.get('AD2_SECONDS', '35'))
+AD2_PER_REWARD = int(os.environ.get('AD2_PER_REWARD', '20'))
+AD2_REWARD = int(os.environ.get('AD2_REWARD', '50000'))
+AD2_MAX_REWARDS = int(os.environ.get('AD2_MAX_REWARDS', '1'))
+TIERS = {
+    'small': {'table': 'ads', 'seconds': AD_SECONDS, 'need': AD_PER_REWARD, 'reward': AD_REWARD, 'max': AD_MAX_REWARDS},
+    'big': {'table': 'ads_big', 'seconds': AD2_SECONDS, 'need': AD2_PER_REWARD, 'reward': AD2_REWARD, 'max': AD2_MAX_REWARDS},
+}
 UPSTREAM = os.environ.get('UPSTREAM', 'http://127.0.0.1:8080')
 DB = os.environ.get('CREDITS_DB', '/var/lib/dziobsi/credits.db')
 PORT = int(os.environ.get('PORT', '8090'))
@@ -43,6 +52,8 @@ CREATE TABLE IF NOT EXISTS days (day TEXT PRIMARY KEY, per_user INTEGER, budget 
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v REAL);
 CREATE TABLE IF NOT EXISTS ads (device TEXT, day TEXT, watched INTEGER, bonus INTEGER, PRIMARY KEY (device, day));
 CREATE TABLE IF NOT EXISTS ad_tokens (token TEXT PRIMARY KEY, device TEXT, started REAL);
+CREATE TABLE IF NOT EXISTS ads_big (device TEXT, day TEXT, watched INTEGER, bonus INTEGER, PRIMARY KEY (device, day));
+CREATE TABLE IF NOT EXISTS ad_tokens2 (token TEXT PRIMARY KEY, device TEXT, started REAL, tier TEXT);
 ''')
 db.commit()
 DEVICE_RE = re.compile(r'^[A-Za-z0-9_-]{8,64}$')
@@ -95,19 +106,23 @@ def plan(day):
 
 
 def info(device):
+    """kredyty na DZIŚ: dzienny przydział + nagrody za reklamy z dzisiaj.
+    Niewykorzystane kredyty NIE przechodzą na następny dzień – o północy każdy zaczyna od nowa."""
     with lock:
         day = today()
         p = plan(day)
         row = db.execute('SELECT used FROM usage WHERE device=? AND day=?', (device, day)).fetchone()
         used = row[0] if row else 0
         total = db.execute('SELECT COALESCE(SUM(used),0) FROM usage WHERE day=?', (day,)).fetchone()[0]
-        a = db.execute('SELECT watched, bonus FROM ads WHERE device=? AND day=?', (device, day)).fetchone()
-    watched, bonus = (a or (0, 0))
-    rewards = bonus // AD_REWARD if AD_REWARD else 0
+        tiers = {k: (db.execute(f"SELECT watched, bonus FROM {t['table']} WHERE device=? AND day=?", (device, day)).fetchone() or (0, 0)) for k, t in TIERS.items()}
+    bonus = sum(b for _, b in tiers.values())
+    def tinfo(k):
+        t = TIERS[k]; watched, b = tiers[k]
+        return {'watched': watched % t['need'], 'need': t['need'], 'seconds': t['seconds'], 'reward': t['reward'],
+                'rewards_left': max(0, t['max'] - (b // t['reward'] if t['reward'] else 0))}
     limit = p['per_user'] + bonus
-    return {'limit': limit, 'left': max(0, limit - used), 'used': used, 'bonus': bonus,
-            'ads': {'watched': watched % AD_PER_REWARD, 'need': AD_PER_REWARD, 'seconds': AD_SECONDS, 'reward': AD_REWARD,
-                    'rewards_left': max(0, AD_MAX_REWARDS - rewards)},
+    return {'limit': limit, 'left': max(0, limit - used), 'used': used, 'bonus': bonus, 'daily_limit': p['per_user'],
+            'ads': tinfo('small'), 'ads_big': tinfo('big'), 'carry_over': False,
             'reset_in': seconds_to_midnight(), 'daily': True, 'people_basis': p['users_basis'],
             'slow': bool(total >= p['budget'] and not FIXED)}
 
@@ -119,36 +134,37 @@ def charge(device, cost):
         db.commit()
 
 
-def ad_start(device):
+def ad_start(device, tier):
     with lock:
         now = time.time()
-        db.execute('DELETE FROM ad_tokens WHERE started<?', (now - 3600,))
-        if db.execute('SELECT COUNT(*) FROM ad_tokens WHERE device=?', (device,)).fetchone()[0] >= 5:
-            db.execute('DELETE FROM ad_tokens WHERE device=?', (device,))
+        db.execute('DELETE FROM ad_tokens2 WHERE started<?', (now - 3600,))
+        if db.execute('SELECT COUNT(*) FROM ad_tokens2 WHERE device=?', (device,)).fetchone()[0] >= 5:
+            db.execute('DELETE FROM ad_tokens2 WHERE device=?', (device,))
         tok = secrets.token_hex(16)
-        db.execute('INSERT INTO ad_tokens VALUES (?,?,?)', (tok, device, now))
+        db.execute('INSERT INTO ad_tokens2 VALUES (?,?,?,?)', (tok, device, now, tier))
         db.commit()
     return tok
 
 
 def ad_done(device, tok):
-    """reklama zaliczona tylko, gdy od startu minęło co najmniej AD_SECONDS (serwer sam mierzy czas)"""
+    """reklama zaliczona tylko, gdy od startu minęło co najmniej tyle sekund, ile trwa reklama w pakiecie (serwer sam mierzy czas)"""
     with lock:
         day, now = today(), time.time()
-        row = db.execute('SELECT device, started FROM ad_tokens WHERE token=?', (tok,)).fetchone()
-        if not row or row[0] != device:
+        row = db.execute('SELECT device, started, tier FROM ad_tokens2 WHERE token=?', (tok,)).fetchone()
+        if not row or row[0] != device or row[2] not in TIERS:
             return 'zła reklama'
-        if now - row[1] < AD_SECONDS - 1:
+        t = TIERS[row[2]]
+        if now - row[1] < t['seconds'] - 1:
             return 'reklama trwała za krótko'
-        db.execute('DELETE FROM ad_tokens WHERE token=?', (tok,))
-        a = db.execute('SELECT watched, bonus FROM ads WHERE device=? AND day=?', (device, day)).fetchone()
+        db.execute('DELETE FROM ad_tokens2 WHERE token=?', (tok,))
+        a = db.execute(f"SELECT watched, bonus FROM {t['table']} WHERE device=? AND day=?", (device, day)).fetchone()
         watched, bonus = (a or (0, 0))
-        if AD_REWARD and bonus // AD_REWARD >= AD_MAX_REWARDS:
+        if t['reward'] and bonus // t['reward'] >= t['max']:
             return 'limit nagród na dziś'
         watched += 1
-        if watched % AD_PER_REWARD == 0:
-            bonus += AD_REWARD
-        db.execute('INSERT OR REPLACE INTO ads VALUES (?,?,?,?)', (device, day, watched, bonus))
+        if watched % t['need'] == 0:
+            bonus += t['reward']
+        db.execute(f"INSERT OR REPLACE INTO {t['table']} VALUES (?,?,?,?)", (device, day, watched, bonus))
         db.commit()
     return None
 
@@ -169,6 +185,7 @@ def cleanup():
         db.execute('DELETE FROM usage WHERE day<?', (old,))
         db.execute('DELETE FROM days WHERE day<?', (old,))
         db.execute('DELETE FROM ads WHERE day<?', (old,))
+        db.execute('DELETE FROM ads_big WHERE day<?', (old,))
         db.commit()
 
 
@@ -211,15 +228,18 @@ class H(BaseHTTPRequestHandler):
             d = self.device()
             if not d:
                 return self.send(400, {'error': 'brak identyfikatora telefonu'})
-            if self.path.endswith('/start'):
-                if info(d)['ads']['rewards_left'] <= 0:
-                    return self.send(429, {'error': 'limit nagród na dziś', 'dziobsi': info(d)})
-                return self.send(200, {'token': ad_start(d), 'seconds': AD_SECONDS})
             n = int(self.headers.get('Content-Length') or 0)
             try:
-                tok = str(json.loads(self.rfile.read(min(n, 1024)) or b'{}').get('token') or '')
+                body = json.loads(self.rfile.read(min(n, 1024)) or b'{}') if n else {}
             except Exception:
                 return self.send(400, {'error': 'zły format'})
+            if self.path.endswith('/start'):
+                tier = 'big' if body.get('tier') == 'big' else 'small'
+                st = info(d)
+                if st['ads_big' if tier == 'big' else 'ads']['rewards_left'] <= 0:
+                    return self.send(429, {'error': 'limit nagród na dziś', 'dziobsi': st})
+                return self.send(200, {'token': ad_start(d, tier), 'seconds': TIERS[tier]['seconds'], 'tier': tier})
+            tok = str(body.get('token') or '')
             err = ad_done(d, tok)
             return self.send(400 if err else 200, {'error': err, 'dziobsi': info(d)} if err else {'ok': True, 'dziobsi': info(d)})
         if self.path != '/v1/chat/completions':

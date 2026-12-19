@@ -373,9 +373,9 @@ const api = {
     return credits;
   },
   // nagroda za reklamy: start (serwer zapisuje czas) → po obejrzeniu done (serwer sprawdza, czy minęło 30 s)
-  async adStart() {
+  async adStart(tier = 'small') {
     if (!serverSet()) throw new Error('brak serwera');
-    const r = await fetch(server.url.replace(/\/+$/, '') + '/credits/ad/start', { method: 'POST', headers: { 'X-DziobSi-Device': deviceId } });
+    const r = await fetch(server.url.replace(/\/+$/, '') + '/credits/ad/start', { method: 'POST', headers: { 'X-DziobSi-Device': deviceId, 'Content-Type': 'application/json' }, body: JSON.stringify({ tier }) });
     const j = await r.json().catch(() => ({}));
     if (j.dziobsi) setCredits(j.dziobsi);
     if (!r.ok) throw new Error(j.error || (r.status === 404 ? 'serwer jeszcze nie ma tej funkcji' : 'błąd ' + r.status));
