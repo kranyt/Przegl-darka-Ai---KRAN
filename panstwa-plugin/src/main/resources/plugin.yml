@@ -27,6 +27,3 @@ permissions:
   panstwa.admin:
     description: Pozwala wlaczyc tryb admina (/p admin), ktory omija ochrone chunkow
     default: op
-  panstwa.trwalebloki:
-    description: Bloki stawiane poza panstwem nie znikaja
-    default: false

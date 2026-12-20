@@ -34,7 +34,6 @@ public class PanstwaPlugin extends JavaPlugin {
     private pl.kran.panstwa.war.GarrisonManager garrison;
     private final java.util.Set<java.util.UUID> bypass = new java.util.HashSet<>();
     private pl.kran.panstwa.model.UpkeepManager upkeep;
-    private pl.kran.panstwa.listener.TempBlockManager tempBlocks;
     private NamespacedKey fundamentKey;
 
     @Override
@@ -57,8 +56,6 @@ public class PanstwaPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(new UnitListener(this), this);
         homes = new pl.kran.panstwa.listener.HomeManager(this);
         Bukkit.getPluginManager().registerEvents(homes, this);
-        tempBlocks = new pl.kran.panstwa.listener.TempBlockManager(this);
-        Bukkit.getPluginManager().registerEvents(tempBlocks, this);
 
         PCommand p = new PCommand(this);
         getCommand("p").setExecutor(p);
@@ -80,7 +77,6 @@ public class PanstwaPlugin extends JavaPlugin {
         garrison = new pl.kran.panstwa.war.GarrisonManager(this);
         garrison.start();
         market.start();
-        tempBlocks.start();
         upkeep.start();
         getLogger().info("Panstwa wlaczone! Panstw: " + nations.all().size() + ", akcji: " + market.all().size());
     }
@@ -91,7 +87,6 @@ public class PanstwaPlugin extends JavaPlugin {
         if (garrison != null) garrison.shutdown();
         if (wars != null) wars.shutdown();
         if (market != null) market.shutdown();
-        if (tempBlocks != null) tempBlocks.shutdown();
         if (nations != null) nations.save();
     }
 

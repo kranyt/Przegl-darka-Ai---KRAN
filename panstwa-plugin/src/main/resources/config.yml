@@ -131,9 +131,3 @@ gielda:
     rzadko-max: 30
     bardzo-rzadko-min: 31
     bardzo-rzadko-max: 80
-
-znikajace-bloki:
-  # Bloki postawione poza panstwem znikaja po czasie
-  # (uprawnienie panstwa.trwalebloki wylacza to dla gracza)
-  wlaczone: true
-  czas-minuty: 10

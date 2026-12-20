@@ -3,11 +3,11 @@
 Państwa, chunki, wojny z armią/dronami/samolotami/jetami oraz giełda akcji farm.
 
 ## Instalacja
-1. Wrzuć `Panstwa-1.6.0.jar` do folderu `plugins/` serwera Paper 1.21 – 1.21.x (Java 21).
+1. Wrzuć `Panstwa-1.7.0.jar` do folderu `plugins/` serwera Paper 1.21 – 1.21.x (Java 21).
 2. Uruchom serwer. Konfiguracja: `plugins/Panstwa/config.yml` (koszty, HP, prędkości, szanse giełdy).
 3. Dane zapisują się w `plugins/Panstwa/panstwa.yml` i `plugins/Panstwa/gielda.yml`.
 
-Budowanie ze źródeł: `mvn package` → `target/Panstwa-1.6.0.jar`.
+Budowanie ze źródeł: `mvn package` → `target/Panstwa-1.7.0.jar`.
 
 ## Komendy
 | Komenda | Opis |
@@ -93,9 +93,6 @@ Tylko właściciel może: zapraszać/wyrzucać, zmieniać nazwę, wystawiać akc
 - Akcja, której nikt nie kupi przez **24h**, wygasa.
 - Gdy twoja akcja wygaśnie, informacja czeka na ciebie, dopóki jej nie zobaczysz – pokazuje się w `/mojeakcje`, `/akcje` i `/sprzedajakcje` (czerwona bariera + wiadomość), a po wejściu na serwer dostajesz przypomnienie.
 - W menu każda akcja pokazuje trend (▲ rośnie / ▼ spada), czy jest tania czy droga i za ile wygaśnie.
-
-## Znikające bloki
-Bloki postawione **poza państwem** znikają po **10 minutach**. Po postawieniu takiego bloku na action barze pojawia się informacja, że blok zniknie za 10 minut. Zawartość skrzyń wypada na ziemię. Jeśli teren w międzyczasie stanie się częścią państwa, blok zostaje. Uprawnienie `panstwa.trwalebloki` wyłącza znikanie dla danego gracza; czas i włączenie – `znikajace-bloki` w configu.
 
 ## Garnizon
 Gdy państwo nie walczy, jego armia jest widoczna w bazie: żołnierze chodzą wokół fundamentu, a drony, samoloty i jety krążą nad nim (max 6 widocznych każdego typu). Jednostki garnizonu są nieśmiertelne – to tylko pokaz armii. Gdy zaczyna się wojna, znikają z bazy i wyruszają do walki, a po wojnie ocalałe wracają. Ustawienia: `garnizon` w configu.
