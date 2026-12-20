@@ -144,10 +144,114 @@
   }
   const credit = it => { const m = it.info.extmetadata || {}; return { title: it.title, author: strip(m.Artist && m.Artist.value) || 'nieznany', license: strip(m.LicenseShortName && m.LicenseShortName.value) || 'Wikimedia Commons', page: it.info.descriptionurl }; };
 
+  /* ---------- „X na Y”, „X obok Y”, „X nad Y”… – obiekty ustawione względem siebie ---------- */
+  const CEL = [[/jowisz/, 'Jupiter planet', 'Jowisz'], [/saturn/, 'Saturn planet', 'Saturn'], [/\bmars/, 'Mars planet', 'Mars'], [/ksi[eę][zż]yc/, 'full Moon', 'Księżyc'],
+    [/\bziemi|\bziemia/, 'Earth from space', 'Ziemia'], [/wenus/, 'Venus planet', 'Wenus'], [/merkur/, 'Mercury planet', 'Merkury'], [/neptun/, 'Neptune planet', 'Neptun'],
+    [/\buran/, 'Uranus planet', 'Uran'], [/s[lł]o[nń]c/, 'Sun solar surface', 'Słońce'], [/planet/, 'planet', 'planeta'], [/asteroid|planetoid|meteor/, 'asteroid', 'planetoida']];
+  const OBJ = [[/dach/, 'house', 'roof'], [/\bdom|domu|domek|domku/, 'house'], [/drzew/, 'tree'], [/samoch|\bauto|aucie/, 'car'], [/[lł][oó]d[kz]|[lł]odzi|statk/, 'boat'],
+    [/st[oó][lł]|stole/, 'table'], [/krzes/, 'chair'], [/kanap/, 'sofa'], [/[lł][oó][zż]k|lozk/, 'bed'], [/ska[lł]|kamie/, 'rock'], [/p[lł]ot/, 'fence'],
+    [/rower/, 'bicycle'], [/koni|ko[nń]\b|koniu/, 'horse'], [/s[lł]o[nń](iu|ia)?\b|s[lł]oni/, 'elephant'], [/\bpsie|\bpsa\b|\bpies/, 'dog'], [/[zż][oó][lł]w/, 'turtle'],
+    [/balon/, 'balloon'], [/chmur/, 'cloud'], [/rakiet/, 'rocket'], [/zamk|zamek/, 'castle'], [/g[lł]ow/, 'head']];
+  function relation(prompt) {
+    const t = prompt.toLowerCase().replace(/^(narysuj|namaluj|zr[oó]b|stw[oó]rz|wygeneruj|poka[zż])( mi)?\s+/, '').trim();
+    const m = /^(.*?\p{L})\s+(na|w|we|pod|nad|obok|przy|ko[lł]o|za|przed)\s+(\p{L}.*)$/u.exec(t);
+    if (!m) return null;
+    const PA = window.DziobPaint.parse(m[1]);
+    const a = PA.subjects.find(k => SUBJ_EN[k]);
+    if (!a) return null;
+    const cel = CEL.find(([re]) => re.test(m[3]));
+    if (cel && /^(na|w|we|nad|obok|przy)$/.test(m[2])) return { a, aPhrase: m[1], prep: m[2], cel: { en: cel[1], pl: cel[2] } };
+    const ob = OBJ.find(([re]) => re.test(m[3]));
+    if (ob) return { a, aPhrase: m[1], prep: m[2], obj: { en: ob[1], roof: ob[2] === 'roof' }, rest: m[3] };
+    return null;
+  }
+  async function composeRel(R, prompt, w, h, onStatus, ctrl) {
+    const P = window.DziobPaint.parse(prompt);
+    const aEn = SUBJ_EN[R.a];
+    const credits = [], missing = [], drawn = [];
+    const bq = R.cel ? 'galaxy stars night sky' : bgQuery(P);
+    onStatus && onStatus(`🌐 Układam scenę: ${aEn} ${R.prep} ${R.cel ? R.cel.en : R.obj.en}…`);
+    const bgSearch = async () => { const words = bq.split(' '); for (let n = words.length; n >= 1; n--) { const l = await search(words.slice(0, n).join(' '), w, ctrl.signal); if (l.length) return l; } return search(R.cel ? 'stars' : 'landscape', w, ctrl.signal); };
+    const [bgList, aCut, bRes] = await Promise.all([
+      bgSearch(),
+      findCutout(aEn, ctrl.signal, 1).catch(() => []),
+      R.cel ? search(R.cel.en, w, ctrl.signal).catch(() => []) : findCutout(R.obj.en, ctrl.signal, 1).catch(() => []),
+    ]);
+    if (!bgList.length) throw new Error('nie znalazłem tła');
+    const bgIt = bgList[Math.floor(Math.random() * Math.min(5, bgList.length))];
+    const bg = await loadImage(bgIt.info.thumburl || bgIt.info.url, ctrl.signal);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+    const s0 = Math.max(w / bg.naturalWidth, h / bg.naturalHeight);
+    x.drawImage(bg, (w - bg.naturalWidth * s0) / 2, (h - bg.naturalHeight * s0) / 2, bg.naturalWidth * s0, bg.naturalHeight * s0);
+    credits.push({ role: 'tło', ...credit(bgIt) });
+    const getImg = (pool, k) => {
+      if (pool && pool.length) return { img: pool[0].img, it: pool[0].it };
+      const sp = window.DziobPaint.sprite(k, null); if (sp) { drawn.push(SUBJ_EN[k] || k); return { img: sp }; }
+      missing.push(SUBJ_EN[k] || k); return null;
+    };
+    const put = (o, cx, base, th, shadow) => {
+      const iw = o.img.naturalWidth || o.img.width, ih = o.img.naturalHeight || o.img.height, tw = th * iw / ih;
+      if (shadow) { x.save(); x.fillStyle = 'rgba(0,0,0,0.35)'; x.filter = `blur(${Math.max(2, th * 0.04)}px)`; x.beginPath(); x.ellipse(cx + tw * 0.05, base, tw * 0.42, th * 0.05, 0, 0, Math.PI * 2); x.fill(); x.restore(); }
+      x.drawImage(o.img, cx - tw / 2, base - th, tw, th);
+      if (o.it && !credits.some(cr => cr.title === o.it.title)) credits.push({ role: 'obiekt', ...credit(o.it) });
+      return { x: cx - tw / 2, y: base - th, w: tw, h: th };
+    };
+    const A = getImg(aCut, R.a);
+    if (R.cel) {
+      // wielka planeta na dole, A stoi na jej powierzchni
+      const r = Math.max(w, h) * 0.85, cx = w / 2, top = h * 0.6, cy = top + r;
+      const pit = bRes[Math.floor(Math.random() * Math.min(4, bRes.length))];
+      x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.clip();
+      if (pit) {
+        const pim = await loadImage(pit.info.thumburl || pit.info.url, ctrl.signal);
+        // gdzie na zdjęciu jest tarcza planety (jasne piksele na czarnym tle) – dopasowujemy ją do koła
+        let bx = 0, by = 0, bw = pim.naturalWidth, bhh = pim.naturalHeight;
+        try {
+          const N = 64, t = document.createElement('canvas'); t.width = t.height = N; const tx = t.getContext('2d'); tx.drawImage(pim, 0, 0, N, N);
+          const dd = tx.getImageData(0, 0, N, N).data; let x0 = N, y0 = N, x1 = -1, y1 = -1;
+          for (let yy = 0; yy < N; yy++) for (let xx = 0; xx < N; xx++) { const i = (yy * N + xx) * 4; if (dd[i] + dd[i + 1] + dd[i + 2] > 90) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; } }
+          if (x1 > x0 && y1 > y0 && (x1 - x0) > N * 0.2) { bx = x0 / N * pim.naturalWidth; by = y0 / N * pim.naturalHeight; bw = (x1 - x0 + 1) / N * pim.naturalWidth; bhh = (y1 - y0 + 1) / N * pim.naturalHeight; }
+        } catch (e) { /* bez dopasowania */ }
+        const sc = (2 * r * 1.04) / Math.max(bw, bhh);
+        x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
+        x.drawImage(pim, cx - (bx + bw / 2) * sc, cy - (by + bhh / 2) * sc, pim.naturalWidth * sc, pim.naturalHeight * sc);
+        credits.push({ role: R.cel.pl, ...credit(pit) });
+      } else { const g = x.createRadialGradient(cx, top, r * 0.1, cx, cy, r); g.addColorStop(0, '#d9b38c'); g.addColorStop(1, '#6b4a2b'); x.fillStyle = g; x.fillRect(0, 0, w, h); drawn.push(R.cel.pl); }
+      const sh = x.createLinearGradient(0, top, 0, h); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.45)'); x.fillStyle = sh; x.fillRect(0, top, w, h - top);
+      x.restore();
+      x.save(); x.strokeStyle = 'rgba(180,210,255,0.55)'; x.lineWidth = Math.max(2, w * 0.006); x.filter = `blur(${Math.max(1, w * 0.004)}px)`; x.beginPath(); x.arc(cx, cy, r, Math.PI * 1.05, Math.PI * 1.95); x.stroke(); x.restore();
+      if (A) { const th = h * 0.32; const base = R.prep === 'nad' ? top - h * 0.12 : top + h * 0.015; put(A, cx + (R.prep === 'obok' || R.prep === 'przy' ? w * 0.3 : 0), base, th, R.prep !== 'nad'); }
+    } else {
+      const B = getImg(bRes, R.obj.en === 'house' ? 'house' : R.obj.en);
+      const bh = { house: 0.55, tree: 0.62, car: 0.3, table: 0.3, chair: 0.36, sofa: 0.3, bed: 0.3, rock: 0.25, fence: 0.22, bicycle: 0.32, horse: 0.45, elephant: 0.5, dog: 0.3, turtle: 0.18, balloon: 0.45, cloud: 0.25, rocket: 0.55, castle: 0.6, head: 0.3 }[R.obj.en] || 0.35;
+      const flyB = /balloon|cloud/.test(R.obj.en);
+      const ground = h * 0.9, cx = w / 2;
+      const behind = R.prep === 'za';
+      const aH = Math.min(h * 0.3, Math.max(h * 0.12, h * bh * 0.5));
+      let bBox = null;
+      const drawB = () => { if (B) bBox = put(B, cx, flyB ? h * 0.55 : ground, h * bh, !flyB); else bBox = { x: cx - w * 0.15, y: ground - h * bh, w: w * 0.3, h: h * bh }; };
+      if (!behind) drawB();
+      if (A) {
+        const bb = bBox || { x: cx - w * 0.15, y: ground - h * bh, w: w * 0.3, h: h * bh };
+        if (R.prep === 'na') put(A, bb.x + bb.w / 2, bb.y + bb.h * (R.obj.roof || R.obj.en === 'house' ? 0.1 : 0.06), aH * 0.9, false);
+        else if (R.prep === 'nad') put(A, bb.x + bb.w / 2, bb.y - h * 0.04, aH, false);
+        else if (R.prep === 'pod') put(A, bb.x + bb.w * 0.55, ground + h * 0.03, aH * 0.85, true);
+        else if (/^(obok|przy|ko[lł]o)$/.test(R.prep)) put(A, Math.min(w - w * 0.12, bb.x + bb.w + aH * 0.45), ground, aH, true);
+        else if (R.prep === 'przed') put(A, bb.x + bb.w * 0.5, ground + h * 0.06, aH * 1.1, true);
+        else if (behind) put(A, cx + w * 0.08, ground - h * 0.06, aH * 0.85, true);
+        else put(A, bb.x + bb.w / 2, bb.y + bb.h * 0.85, aH * 0.75, false); // „w”
+      }
+      if (behind) drawB();
+    }
+    return { data: x.getImageData(0, 0, w, h).data, credits, missing, drawn, bgQuery: bq };
+  }
+
   async function compose(prompt, w, h, onStatus) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 14000);
     try {
+      { const R = relation(prompt); if (R) return await composeRel(R, prompt, w, h, onStatus, ctrl); }
       const P = window.DziobPaint.parse(prompt);
       const items = [];
       for (const k of P.subjects) for (let j = 0; j < (P.count[k] || 1); j++) if (SUBJ_EN[k]) items.push(k);
@@ -236,5 +340,5 @@
     } finally { clearTimeout(timer); }
   }
 
-  window.DziobNetPhoto = { get, query, compose, _debug: () => lastCheck };
+  window.DziobNetPhoto = { get, query, compose, relation, _debug: () => lastCheck };
 })();

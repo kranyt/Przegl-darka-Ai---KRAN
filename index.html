@@ -88,7 +88,7 @@
     <section id="tab-paint" class="tab">
       <div class="scroll">
         <h2 class="serif page-title">Obraz z kropek</h2>
-        <p class="muted">Opisz obraz, a DziobSi narysuje go kropka po kropce (1 kropka = 1 piksel). Bez internetu.</p>
+        <p class="muted">Opisz obraz, a DziobSi narysuje go kropka po kropce (1 kropka = 1 piksel) – albo wgraj własne zdjęcie i przerób je (rozmyj, rozciągnij, maluj, filtry).</p>
         <form id="paintAsk" class="ask glass">
           <input id="paintPrompt" type="text" placeholder="np. kot w nocy pod gwiazdami" autocomplete="off">
           <button class="send" aria-label="Rysuj"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
@@ -106,6 +106,31 @@
         <div class="row" id="paintActions" hidden>
           <button class="btn primary" id="btnPaintSave">Zapisz obraz</button>
           <button class="btn" id="btnPaintAgain">Narysuj jeszcze raz</button>
+        </div>
+        <div class="panel glass edit-panel" id="editPanel">
+          <p class="muted edit-title">🛠️ Przerabianie obrazu</p>
+          <div class="edit-tools">
+            <button class="btn" type="button" id="btnUpload">📤 Wgraj zdjęcie</button>
+            <input type="file" id="editFile" accept="image/*" hidden>
+            <button class="btn" type="button" data-edit="blur">🌫️ Rozmyj</button>
+            <button class="btn" type="button" data-edit="sharpen">🔍 Wyostrz</button>
+            <button class="btn" type="button" data-edit="wider">↔️ Rozciągnij szerzej</button>
+            <button class="btn" type="button" data-edit="taller">↕️ Rozciągnij wyżej</button>
+            <button class="btn" type="button" data-edit="gray">⚫ Czarno-białe</button>
+            <button class="btn" type="button" data-edit="sepia">🟤 Sepia</button>
+            <button class="btn" type="button" data-edit="bright">☀️ Jaśniej</button>
+            <button class="btn" type="button" data-edit="dark">🌙 Ciemniej</button>
+            <button class="btn" type="button" data-edit="contrast">🔲 Kontrast</button>
+            <button class="btn" type="button" data-edit="invert">🔁 Odwróć kolory</button>
+            <button class="btn" type="button" data-edit="pixel">🔳 Pikselizuj</button>
+            <button class="btn" type="button" data-edit="flip">🪞 Odbij</button>
+            <button class="btn" type="button" data-edit="rotate">🔄 Obróć</button>
+            <button class="btn" type="button" id="btnBrush">🖌️ Maluj</button>
+            <input type="color" id="brushColor" value="#e8743b" title="Kolor pędzla">
+            <input type="range" id="brushSize" min="2" max="60" value="12" title="Grubość pędzla">
+            <button class="btn" type="button" data-edit="undo">↩️ Cofnij</button>
+          </div>
+          <p class="muted edit-hint" id="editHint">Wgraj zdjęcie albo narysuj obraz – potem możesz go rozmyć, rozciągnąć, pomalować i przerobić.</p>
         </div>
       </div>
     </section>
@@ -200,7 +225,7 @@
           <p class="muted">Samodzielne AI na telefon. 5 000 000 słów, tryb Code, działa bez internetu
             (z internetem potrafi jeszcze więcej).</p>
           <p class="muted"><a href="LICENCJE.txt" target="_blank" rel="noopener">Licencje</a></p>
-          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.51.0</b></div>
+          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.52.0</b></div>
         </div>
       </div>
     </section>

@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.51.0';
+  const APP_VERSION = '3.52.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -472,8 +472,9 @@
     [/^(czy )?masz (rodzin|rodzic|mam[eę]|tat[eę]|brat|siostr)/, 'Nie mam rodziny jak ludzie 🙂 Stworzył mnie Karol (KRAN) – można powiedzieć, że to mój „tata” 🐦'],
     [/^(czy )?masz uczucia|^(czy )?czujesz co[sś]|^(czy )?masz emocje/, 'Nie czuję jak człowiek – jestem programem 🙂 Ale staram się rozumieć Twoje emocje i odpowiadać z sercem 💛'],
     [/^(czy )?([sś]nisz|masz sny|[sś]pisz)/, 'Nie śpię i nie śnię – jestem gotowy do rozmowy 24/7 🐦'],
-    [/^co (ty )?umiesz( robi[cć])?|^w czym (mi )?(mo[zż]esz )?pom[oó]c/, 'Umiem sporo 🐦\n• odpowiadać na pytania i tłumaczyć szkolne tematy\n• liczyć, tłumaczyć słówka, dawać porady\n• pisać wiersze, rapy, żarty i opowiadania\n• rysować obrazy (zakładka Obraz) i robić gry (zakładka Code)\n• pamiętać, co mi o sobie powiesz'],
+    [/^co (ty )?umiesz( robi[cć])?|^w czym (mi )?(mo[zż]esz )?pom[oó]c/, 'Umiem sporo 🐦\n• odpowiadać na pytania i tłumaczyć szkolne tematy\n• liczyć, tłumaczyć słówka, dawać porady\n• pisać wiersze, rapy, żarty i opowiadania\n• rysować obrazy i przerabiać zdjęcia: wgrywać, rozmywać, rozciągać, malować, filtry (zakładka Obraz)\n• robić gry (zakładka Code)\n• pamiętać, co mi o sobie powiesz'],
     [/^(czy )?(umiesz|potrafisz) (programowa[cć]|kodowa[cć]|pisa[cć] (kod|programy|gry))/, 'Tak! 💻 Piszę kod w HTML, JavaScript i Pythonie i robię proste gry. Napisz np. „zrób grę o kosmosie” albo „kod w pythonie, który liczy do 10”.'],
+    [/^(czy )?(umiesz|potrafisz) (rozmywa[cć]|rozmy[cć]|blurowa[cć]|rozci[aą]ga[cć]|przerabia[cć]|edytowa[cć]|obrabia[cć]|malowa[cć]|wgrywa[cć]|zmienia[cć]) (zdj|obraz|fotk)?/, 'Tak! 🛠️ W zakładce Obraz mogę: 📤 wgrać Twoje zdjęcie, 🌫️ rozmyć, ↔️ rozciągnąć, 🖌️ malować po nim, ⚫ czarno-białe, 🟤 sepia, ☀️ jaśniej/ciemniej, 🔳 piksele, 🪞 odbić i 🔄 obrócić. Napisz np. „rozmyj obraz”.'],
     [/^(czy )?(umiesz|potrafisz) rysowa[cć]/, 'Tak! 🎨 Napisz „narysuj …” (np. „narysuj kota”), a zrobię obraz z kropek w zakładce Obraz.'],
     [/^(czy )?(umiesz|potrafisz) (liczy[cć]|matm|matematyk)/, 'Tak! 🧮 Napisz np. „ile to 12 razy 7” albo „pierwiastek z 144”, a policzę od razu.'],
     [/^(czy )?(umiesz|potrafisz) (gra[cć] w )?(szachy|warcaby)/, 'Znam zasady szachów ♟️ – mogę wytłumaczyć, jak ruszają się figury, i podpowiedzieć proste strategie. Od czego zaczynamy?'],
@@ -668,6 +669,19 @@
     }
     // dodatki na początku i końcu („mam pytanie:”, „słuchaj,”, „DziobSi,”, „szybko”, „pls”, „bo nie wiem”) – nie zmieniają pytania
     text = stripFill(text);
+    // przerabianie obrazu z czatu: „rozmyj obraz”, „rozciągnij”, „zrób czarno-białe”, „wgraj zdjęcie”, „maluj”
+    { const tl = text.toLowerCase();
+      const EDIT_CMD = [[/rozmy|rozma[zż]|blur/, 'blur'], [/wyostrz/, 'sharpen'], [/rozci[aą]gnij.*(wy[zż]|pion|g[oó]r)/, 'taller'], [/rozci[aą]g|poszerz|szerzej/, 'wider'], [/czarno.?bia[lł]|szaro|bez kolor/, 'gray'], [/sepi|stare zdj/, 'sepia'], [/ja[sś]niej|rozja[sś]nij/, 'bright'], [/ciemniej|przyciemnij/, 'dark'], [/kontrast/, 'contrast'], [/odwr[oó][cć] kolor|negatyw/, 'invert'], [/pikseli|piksel|kwadraciki/, 'pixel'], [/odbij|lustr/, 'flip'], [/obr[oó][cć]/, 'rotate'], [/cofnij/, 'undo']];
+      if (/^(rozmyj|rozmaż|zblur|blur|wyostrz|rozci[aą]gnij|poszerz|zr[oó]b (to |ten obraz |zdj[eę]cie |obraz )?(czarno|szar|sepi|ja[sś]niej|ciemniej|kontrast|piksel)|odwr[oó][cć]|pikselizuj|odbij|obr[oó][cć] (obraz|zdj)|przyciemnij|rozja[sś]nij|cofnij (zmian|edycj)|przer[oó]b (obraz|zdj[eę]cie|fotk))/.test(tl)) {
+        const cmd = EDIT_CMD.find(([re]) => re.test(tl));
+        lastSrc = 'basic';
+        if (/^przer[oó]b/.test(tl) && !cmd) return 'Jasne! 🛠️ W zakładce Obraz możesz: 📤 wgrać zdjęcie, 🌫️ rozmyć, ↔️ rozciągnąć, 🖌️ malować, ⚫ zrobić czarno-białe, 🟤 sepię, ☀️ rozjaśnić, 🔳 spikselizować i ↩️ cofnąć. Napisz np. „rozmyj obraz” albo „zrób czarno-białe”.';
+        if (!window.DziobEdit || !DziobEdit.has()) { showTab('paint'); return 'Najpierw potrzebuję obrazu 🙂 W zakładce Obraz kliknij „📤 Wgraj zdjęcie” albo narysuj coś (np. „narysuj kota”), a potem napisz, co mam zrobić – np. „rozmyj”, „rozciągnij”, „zrób czarno-białe”.'; }
+        const r = DziobEdit.apply(cmd ? cmd[1] : 'blur'); showTab('paint'); return r;
+      }
+      if (/^(wgraj|dodaj|za[lł]aduj|prze[sś]lij|wrzu[cć]) (zdj[eę]cie|obraz|fotk|zdj)|^chc[eę] (wgra[cć]|przerobi[cć]) (zdj|obraz|fotk)/.test(tl)) { lastSrc = 'basic'; showTab('paint'); return 'Jasne! 📤 W zakładce Obraz kliknij „Wgraj zdjęcie” i wybierz plik. Potem mogę je rozmyć, rozciągnąć, pomalować, zrobić czarno-białe albo przerobić na kropki.'; }
+      if (/^(maluj|pomaluj|chc[eę] malowa[cć]|rysuj palcem)/.test(tl)) { lastSrc = 'basic'; showTab('paint'); return 'Jasne! 🖌️ W zakładce Obraz kliknij „Maluj”, wybierz kolor i grubość pędzla i maluj palcem po obrazie. (Najpierw wgraj zdjęcie albo narysuj obraz.)'; }
+    }
     const drawRe = /^(?:narysuj|namaluj|wygeneruj|stw[oó]rz|zr[oó]b|wymy[sś]l)\s+(?:mi\s+)?(?:obraz(?:ek)?\s+|rysunek\s+)?(.+)$/iu;
     let drawM = text.match(drawRe);
     if (!drawM && /^(narysuj|namaluj)/i.test(text)) { const vf = vocabFix(text.toLowerCase()); if (vf !== text.toLowerCase()) { drawM = vf.match(drawRe); if (drawM) text = vf; } }
@@ -1320,6 +1334,80 @@
     painting = false;
     return res;
   }
+
+  /* ---------- przerabianie obrazu: wgraj, rozmyj, rozciągnij, maluj, filtry, cofnij ---------- */
+  const editHistory = [];
+  function showImage() {
+    if (!lastImage) return;
+    pc.width = lastImage.w; pc.height = lastImage.h;
+    pctx.drawImage(lastImage.canvas, 0, 0);
+    $('#paintEmpty').hidden = true; $('#paintActions').hidden = false;
+  }
+  function setImageFromCanvas(cv, prompt) {
+    lastImage = { canvas: cv, prompt: prompt || (lastImage && lastImage.prompt) || 'zdjecie', w: cv.width, h: cv.height };
+    showImage();
+  }
+  function pushHistory() { if (!lastImage) return; const c = document.createElement('canvas'); c.width = lastImage.w; c.height = lastImage.h; c.getContext('2d').drawImage(lastImage.canvas, 0, 0); editHistory.push(c); if (editHistory.length > 15) editHistory.shift(); }
+  const EDIT_NAMES = { blur: 'rozmyty', sharpen: 'wyostrzony', wider: 'rozciągnięty szerzej', taller: 'rozciągnięty wyżej', gray: 'czarno-biały', sepia: 'w sepii', bright: 'rozjaśniony', dark: 'przyciemniony', contrast: 'z większym kontrastem', invert: 'z odwróconymi kolorami', pixel: 'spikselizowany', flip: 'odbity', rotate: 'obrócony' };
+  function applyEdit(op) {
+    if (op === 'undo') { const c = editHistory.pop(); if (!c) return 'Nie ma czego cofać 🙂'; setImageFromCanvas(c); return 'Cofnięte ↩️'; }
+    if (!lastImage) return null;
+    pushHistory();
+    const src = lastImage.canvas, w = src.width, h = src.height;
+    let nw = w, nh = h;
+    if (op === 'wider') nw = Math.min(2048, Math.round(w * 1.4));
+    if (op === 'taller') nh = Math.min(2048, Math.round(h * 1.4));
+    if (op === 'rotate') { nw = h; nh = w; }
+    const out = document.createElement('canvas'); out.width = nw; out.height = nh;
+    const o = out.getContext('2d'); o.imageSmoothingQuality = 'high';
+    const filters = { blur: `blur(${Math.max(2, Math.round(Math.max(w, h) / 120))}px)`, gray: 'grayscale(1)', sepia: 'sepia(0.9)', bright: 'brightness(1.25)', dark: 'brightness(0.75)', contrast: 'contrast(1.4)', invert: 'invert(1)' };
+    if (filters[op]) { o.filter = filters[op]; o.drawImage(src, 0, 0); }
+    else if (op === 'flip') { o.translate(nw, 0); o.scale(-1, 1); o.drawImage(src, 0, 0); }
+    else if (op === 'rotate') { o.translate(nw, 0); o.rotate(Math.PI / 2); o.drawImage(src, 0, 0); }
+    else if (op === 'pixel') { const k = Math.max(4, Math.round(Math.max(w, h) / 48)); const t = document.createElement('canvas'); t.width = Math.max(1, Math.round(w / k)); t.height = Math.max(1, Math.round(h / k)); t.getContext('2d').drawImage(src, 0, 0, t.width, t.height); o.imageSmoothingEnabled = false; o.drawImage(t, 0, 0, w, h); }
+    else if (op === 'sharpen') {
+      o.drawImage(src, 0, 0);
+      try { const id = o.getImageData(0, 0, w, h), d = id.data, c = new Uint8ClampedArray(d);
+        for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) for (let ch = 0; ch < 3; ch++) { const i = (y * w + x) * 4 + ch; d[i] = 5 * c[i] - c[i - 4] - c[i + 4] - c[i - w * 4] - c[i + w * 4]; }
+        o.putImageData(id, 0, 0); } catch (e) { /* bez wyostrzenia */ }
+    } else o.drawImage(src, 0, 0, nw, nh); // rozciąganie
+    setImageFromCanvas(out);
+    return `Gotowe ✅ Obraz ${EDIT_NAMES[op] || 'przerobiony'} – zobacz w zakładce Obraz. Możesz go zapisać albo cofnąć (↩️).`;
+  }
+  document.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => {
+    const r = applyEdit(b.dataset.edit);
+    $('#editHint').textContent = r || 'Najpierw wgraj zdjęcie (📤) albo narysuj obraz.';
+  }));
+  $('#btnUpload').addEventListener('click', () => $('#editFile').click());
+  $('#editFile').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      if (lastImage) pushHistory();
+      setImageFromCanvas(c, f.name.replace(/\.\w+$/, ''));
+      $('#paintFound').textContent = ''; $('#paintInfo').textContent = `📤 Wgrano zdjęcie ${c.width} × ${c.height}`; $('#paintProgress').hidden = false; $('#paintBar').style.width = '100%';
+      $('#editHint').textContent = 'Zdjęcie wgrane ✅ Teraz możesz je rozmyć, rozciągnąć, pomalować albo przerobić.';
+      URL.revokeObjectURL(img.src);
+    };
+    img.src = URL.createObjectURL(f); e.target.value = '';
+  });
+  // malowanie pędzlem po obrazie
+  let brushOn = false, drawingBrush = false, lastPt = null;
+  $('#btnBrush').addEventListener('click', () => {
+    if (!lastImage) { $('#editHint').textContent = 'Najpierw wgraj zdjęcie (📤) albo narysuj obraz – potem możesz po nim malować.'; return; }
+    brushOn = !brushOn; $('#btnBrush').classList.toggle('active', brushOn); pc.classList.toggle('brush', brushOn);
+    $('#editHint').textContent = brushOn ? '🖌️ Maluj palcem albo myszką po obrazie. Kliknij „Maluj” jeszcze raz, żeby skończyć.' : 'Malowanie wyłączone.';
+  });
+  const ptOf = e => { const r = pc.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * lastImage.w, y: (e.clientY - r.top) / r.height * lastImage.h }; };
+  const strokeTo = p => { const c = lastImage.canvas.getContext('2d'); c.strokeStyle = $('#brushColor').value; c.lineWidth = +$('#brushSize').value * Math.max(1, lastImage.w / 512); c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(lastPt.x, lastPt.y); c.lineTo(p.x, p.y); c.stroke(); lastPt = p; showImage(); };
+  pc.addEventListener('pointerdown', e => { if (!brushOn || !lastImage) return; pushHistory(); drawingBrush = true; lastPt = ptOf(e); strokeTo({ x: lastPt.x + 0.01, y: lastPt.y }); pc.setPointerCapture(e.pointerId); });
+  pc.addEventListener('pointermove', e => { if (drawingBrush) strokeTo(ptOf(e)); });
+  pc.addEventListener('pointerup', () => { drawingBrush = false; });
+  pc.addEventListener('pointercancel', () => { drawingBrush = false; });
+  window.DziobEdit = { apply: applyEdit, has: () => !!lastImage };
 
   $('#btnPaintSave').addEventListener('click', () => {
     if (!lastImage) return;

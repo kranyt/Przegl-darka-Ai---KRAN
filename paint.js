@@ -53,7 +53,7 @@
   const RULES = [
     ['night', /noc|nocą|noca|gwiazd|księżyc|ksiezyc|ciemn/, 'noc'],
     ['sunset', /zach[oó]d|wsch[oó]d|wiecz[oó]r|świt|swit/, 'zachód słońca'],
-    ['space', /kosmos|kosmicz|planet|rakiet|galakty|saturn/, 'kosmos'],
+    ['space', /kosmos|kosmicz|planet|rakiet|galakty|saturn|jowisz|\bmars|wenus|merkur|neptun|\buran\b|asteroid|planetoid|na ksi[eę][zż]ycu/, 'kosmos'],
     ['under', /pod wod|podwodn|ryb|akwarium|(?<!\p{L})rafa|dno morza/u, 'pod wodą'],
     ['sea', /morz|ocean|jezior|plaż|plaz|wod[aęy]|łód|lod[zź]|statek|żagl|zagl/, 'morze'],
     ['desert', /pustyn|piasek|wydm|kaktus/, 'pustynia'],
@@ -73,7 +73,7 @@
     ['car', /samoch|\bauto|\baut[ao]\b|wyścig|wyscig/, 'samochód'],
     ['boat', /łód|lod[zź]|statek|żaglówk|zaglowk|kajak/, 'łódka'],
     ['rocket', /rakiet/, 'rakieta'],
-    ['planet', /planet|saturn|jowisz|mars/, 'planeta'],
+    ['planet', /planet|saturn|jowisz|\bmars|wenus|merkur|neptun|ksi[eę][zż]ycu/, 'planeta'],
     ['fish', /ryb/, 'ryba'],
     ['snowman', /bałwan|balwan/, 'bałwan'],
     ['bigflower', /\bkwiat\b|kwiatek|róża|roza|tulipan|słonecznik|slonecznik/, 'kwiat'],

@@ -366,3 +366,14 @@ body.on-chat .top .credit-chip:not([hidden]) { display: inline-block; }
 .ad-chats { display: flex; justify-content: center; padding: 12px 0 4px; }
 .ad-full { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom); }
 .ad-full-top { color: #fff; font: 600 14px var(--sans, system-ui); background: rgba(255,255,255,.12); padding: 6px 14px; border-radius: 999px; }
+
+/* ---------- przerabianie obrazu ---------- */
+.edit-panel { margin-top: 12px; padding: 12px; }
+.edit-title { margin: 0 0 8px; font-weight: 600; }
+.edit-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.edit-tools .btn { padding: 7px 10px; font-size: 13px; }
+.edit-tools .btn.active { outline: 2px solid var(--accent); }
+.edit-tools input[type=color] { width: 36px; height: 32px; border: 0; background: none; padding: 0; }
+.edit-tools input[type=range] { width: 90px; }
+.edit-hint { font-size: 12px; margin: 8px 0 0; }
+#paintCanvas.brush { cursor: crosshair; touch-action: none; }
