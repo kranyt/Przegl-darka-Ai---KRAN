@@ -1,15 +1,21 @@
 name: Jakość odpowiedzi (aplikacja + serwer produkcyjny)
+# Zwykły test: pytania z „qs” albo domyślne.
+# Test nocny 100 000: „noc” = numer nocy (0, 1, 2…) albo „od-do” (np. 0-71) – paczki po 200 pytań z tests/q100k, po 4 naraz.
 on:
   workflow_dispatch:
     inputs:
       qs:
         description: 'Pytania (oddzielone \n), puste = domyślne'
         required: false
+      noc:
+        description: 'Test 100 000: numer nocy (72 paczki) albo zakres paczek od-do'
+        required: false
   push:
     branches: [ccr-b750805c-pi5q7j]
     paths: ['tests/prod-app-test.js', '.github/workflows/prod-app.yml', 'llm.js', 'app.js', 'wiki.js', 'brain.js']
 jobs:
   check:
+    if: github.event.inputs.noc == '' || github.event.inputs.noc == null
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -20,3 +26,43 @@ jobs:
       - run: (cd www && python3 -m http.server 8099 >/dev/null 2>&1 &) && sleep 2 && node tests/prod-app-test.js
         env:
           QS: ${{ github.event.inputs.qs }}
+  plan:
+    if: github.event.inputs.noc != '' && github.event.inputs.noc != null
+    runs-on: ubuntu-latest
+    outputs:
+      paczki: ${{ steps.p.outputs.paczki }}
+    steps:
+      - id: p
+        env:
+          NOC: ${{ github.event.inputs.noc }}
+        run: |
+          python3 -c "import json,os;n=os.environ['NOC'];a,b=(map(int,n.split('-')) if '-' in n else (int(n)*72, int(n)*72+71));print('paczki='+json.dumps([i for i in range(a, min(499,b)+1)]))" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+  noc:
+    needs: plan
+    if: needs.plan.outputs.paczki != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        paczka: ${{ fromJSON(needs.plan.outputs.paczki) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci && npm i --no-save playwright && npx playwright install --with-deps chromium && npm run build
+      - name: 200 pytań na prawdziwym serwerze
+        run: |
+          N=$(printf %03d ${{ matrix.paczka }})
+          export QS="$(cat tests/q100k/b$N.txt)"
+          (cd www && python3 -m http.server 8099 >/dev/null 2>&1 &) && sleep 2
+          node tests/prod-app-test.js | tee odpowiedzi-$N.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: odpowiedzi-${{ matrix.paczka }}
+          path: odpowiedzi-*.txt
+          retention-days: 30
