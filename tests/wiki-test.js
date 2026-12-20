@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
   await p.goto(process.env.APP_URL || 'http://localhost:8080/');
   await p.waitForFunction(() => window.Brain && Brain.ready && window.DziobWiki, null, { timeout: 60000 });
   let ok = 0;
-  const qs = ['co to jest fotosynteza?', 'kim był Mikołaj Kopernik?', 'gdzie leży Kraków?', 'kurwa co to jest wulkan?'];
+  const qs = ['co to jest fotowoltaika?', 'kim był Stanisław Wyspiański?', 'gdzie leży Zakopane?', 'kurwa co to jest akwedukt?']; // spoza bazy wiedzy DziobSi – muszą iść do Wikipedii
   for (const q of qs) {
     const n = await p.$$eval('.msg.bot', l => l.length);
     await p.fill('#input', q); await p.press('#input', 'Enter');

@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
   await p.waitForFunction(() => window.Brain && Brain.ready && window.DziobNetPhoto, null, { timeout: 60000 });
   await p.click('[data-tab=paint]');
   let ok = 0;
-  for (const [q, size] of [['kot na łące', '1024x1024'], ['dwa psy w górach zimą', '64x64'], ['samochód i dom nad morzem o zachodzie słońca', '1024x1024'], ['dziewczynka z balonem i motylem na łące', '1024x1024']]) {
+  for (const [q, size] of [['kot na łące', '1024x1024'], ['dwa psy w górach zimą', '64x64'], ['samochód i dom nad morzem o zachodzie słońca', '1024x1024'], ['dziewczynka z balonem i motylem na łące', '1024x1024'], ['kot na jowiszu', '1024x1024'], ['kot na dachu', '1024x1024']]) {
     await p.fill('#paintPrompt', q); await p.press('#paintPrompt', 'Enter');
     await p.click(`[data-size="${size}"]`); await p.click('[data-real="photo"]');
     await p.waitForFunction(() => document.querySelector('#paintInfo').textContent.startsWith('✅'), null, { timeout: 30000 });
@@ -20,7 +20,7 @@ const { chromium } = require('playwright');
     const url = await p.evaluate(() => document.querySelector('#paintCanvas').toDataURL('image/png'));
     require('fs').writeFileSync(`photo-${q.replace(/\W+/g, '_')}.png`, Buffer.from(url.split(',')[1], 'base64'));
   }
-  console.log('pobrane zdjęcia:', ok, '/ 4', errs.length ? 'BŁĘDY: ' + errs.join(' | ') : '');
+  console.log('pobrane zdjęcia:', ok, '/ 6', errs.length ? 'BŁĘDY: ' + errs.join(' | ') : '');
   await b.close();
   if (!ok) process.exit(1);
 })().catch(e => { console.error(e); process.exit(1); });
