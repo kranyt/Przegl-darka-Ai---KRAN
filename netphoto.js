@@ -159,9 +159,10 @@
     const PA = window.DziobPaint.parse(m[1]);
     const a = PA.subjects.find(k => SUBJ_EN[k]);
     if (!a) return null;
-    const cel = CEL.find(([re]) => re.test(m[3]));
+    const head = m[3].split(/\s+/).slice(0, 2).join(' '); // tylko słowo zaraz po „na/nad/obok…”
+    const cel = CEL.find(([re]) => re.test(head));
     if (cel && /^(na|w|we|nad|obok|przy)$/.test(m[2])) return { a, aPhrase: m[1], prep: m[2], cel: { en: cel[1], pl: cel[2] } };
-    const ob = OBJ.find(([re]) => re.test(m[3]));
+    const ob = OBJ.find(([re]) => re.test(head));
     if (ob) return { a, aPhrase: m[1], prep: m[2], obj: { en: ob[1], roof: ob[2] === 'roof' }, rest: m[3] };
     return null;
   }
