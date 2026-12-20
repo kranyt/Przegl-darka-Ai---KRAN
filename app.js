@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.50.0';
+  const APP_VERSION = '3.51.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -315,6 +315,19 @@
     [/^mewing$/, ['🤫🧏 *mewing w ciszy* 😂 Dobra, w czym pomóc?']],
   ];
 
+  function stripFill(t) {
+    let s = String(t || '').trim(), prev;
+    const PRE = /^(a|ej|hej|halo|siema|siemka|sieam|m?a ?m ?pytanie|s[lł]uchaj|ziomek|ziom|ziomie|dobra|okej|ok|no to|no|wi[eę]c|mam pytanie|pytanie|mam takie pytanie|powiedz mi|a powiedz|powiedz|dziob\s?si|dziobsi|stary|mordo|bracie|prosz[eę])\s*[,:!.-]*\s+/i;
+    const SUF = /[\s,]+(szybko|pls|plis|plz|prosz[eę]|prsze|xd+|xD+|ziom(ek|ku)?|mordo|stary|bo nie wiem|bo nie wiem\.*|dzi[eę]ki|dziobsi|:\)+|:\(+|:d|;\)|😊|🙂|😄|\.{2,}|!{2,}|\?{2,})$/iu;
+    do { prev = s;
+      s = s.replace(/(\.{2,}|!{2,}|\?{2,}|\s*[:;]-?[()dDpP/]+|\s*<3|\s*[😊🙂😄😂😅🤔🙏👍]+)$/u, '').trim() || prev;
+      const m = PRE.exec(s); if (m && s.slice(m[0].length).trim().split(/\s+/).length >= 2) s = s.slice(m[0].length).trim();
+      const n = SUF.exec(s); if (n && s.slice(0, n.index).trim().split(/\s+/).length >= 2) s = s.slice(0, n.index).trim();
+    } while (s !== prev);
+    return s.replace(/^(powiedz mi|powiezd mi) (od|do) czego/i, 'do czego').replace(/^od czego s[lł]u[zż]y/i, 'do czego służy');
+  }
+  window.__dziobStrip = stripFill; // do testów
+
   /* ---------- sprawdzona baza wiedzy (knowledge.js): „co to jest X”, „kim był X” ---------- */
   const fold = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/[^a-z0-9 -]/g, '').replace(/\s+/g, ' ').trim();
   const lev1 = (a, b) => { if (a === b) return true; if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i); };
@@ -360,13 +373,17 @@
       }
       return best ? { v: best, add: bs >= 300 } : null;
     };
-    const split = f => { for (let i = 2; i <= f.length - 2; i++) { const a = VOC.get(f.slice(0, i)), b = VOC.get(f.slice(i)); if (a && b && Math.max(a.length, b.length) >= 4) return a + ' ' + b; } if (f.length >= 5 && /[owzia]$/.test(f) && VOC.get(f.slice(0, -1))) return VOC.get(f.slice(0, -1)) + ' ' + f.slice(-1); return null; };
+    const swap = f => { for (const [k, v] of VOC) { if (k.length !== f.length || k.length < 3) continue; let d = []; for (let i = 0; i < k.length; i++) if (k[i] !== f[i]) d.push(i); if (d.length === 2 && d[1] === d[0] + 1 && k[d[0]] === f[d[1]] && k[d[1]] === f[d[0]]) return v; } return null; };
+    const split = f => { for (let i = 2; i <= f.length - 2; i++) { const a = VOC.get(f.slice(0, i)), b = VOC.get(f.slice(i)); if (a && b && Math.max(a.length, b.length) >= 4) return a + ' ' + b; } if (f.length >= 5 && /[owzia]$/.test(f) && VOC.get(f.slice(0, -1))) return VOC.get(f.slice(0, -1)) + ' ' + f.slice(-1); if (f.length >= 5 && /^[wzo]/.test(f) && VOC.get(f.slice(1)) && VOC.get(f.slice(1)).length >= 4) return f[0] + ' ' + VOC.get(f.slice(1)); return null; };
     return text.split(/\s+/).map(tok => {
       const m = /^(.*?)([?!.,…:;()]*)$/.exec(tok); const w = m[1].toLowerCase(), tail = m[2];
       if (!w || /\d/.test(w) || /^(i{1,3}|iv|v|vi{1,3}|ix|x)$/.test(w)) return tok;
       const f = fold(w);
+      const TYPO = { ot: 'to', oc: 'co', tp: 'to', jets: 'jest', jset: 'jest', jsest: 'jest', cozy: 'czy', cyz: 'czy', ktro: 'kto', kot0: 'kot' };
+      if (TYPO[f] && TYPO[f] !== f) return TYPO[f] + tail;
       if (VOC.has(f)) return VOC.get(f) + tail;
       if (f.length >= 5) { const sp = split(f); if (sp) return sp + tail; }
+      const sw = f.length >= 3 && !VOC.has(f) ? swap(f) : null; if (sw && !(window.Brain && Brain.rank && (Brain.rank.get(w) || 1e9) < 150000)) return sw + tail;
       const c = f.length >= 2 ? cand(f) : null;
       const inBrain = !!(window.Brain && Brain.ready && Brain.rank && (Brain.rank.get(w) || 1e9) < 150000); // częste, prawdziwe słowo
       if (c && (!inBrain || c.add)) return c.v + tail;   // słowo ze słownika poprawiamy tylko, gdy brakuje mu litery
@@ -379,7 +396,7 @@
   function knowAnswer(t) {
     const q = t.replace(/[?!.…:(]+$/, '').replace(/\s+/g, ' ').trim();
     // pytania z literówkami i sklejonymi słowami („co topiorun”, „czym est szachy”, „opowiedz cs o rzeka”)
-    { const fq = fold(q); const m2 = /^(?:a )?(?:kim ?by\w* ?|kto ?(?:to|t|o)? ?(?:jest|jes|byl\w*)? ?|co ?wiesz ?o ?|czy?m? ?si?e? ?zas\w* ?|co ?(?:to|t|o|tp|ot)? ?(?:je?s?t?|jst)? ?|czym ?e?j?s?t? ?|wyja?s?n?i?j? ?(?:mi?|i)? ?(?:co ?to)? ?|wyt?l?u?m?a?c?z ?(?:mi)? ?(?:prosto)? ?(?:c?o ?t?o)? ?|opowi?e?d?z ?(?:mi)? ?(?:co[s]?|cs|os)? ?o? ?|do ?czego ?s\w* ?|po ?co ?(?:jest)? ?|co ?ozn?a?c?z\w* ?|co ?zn\w*czy ?)(\S.{1,50})$/.exec(fq);
+    { const fq = fold(q); const m2 = /^(?:a )?(?:kim ?by\w* ?|kto ?(?:to|t|o)? ?(?:jest|jes|byl\w*)? ?|co ?wiesz ?o ?|czy?m? ?si?e? ?zas\w* ?|co ?(?:to|t|o|tp|ot)? ?(?:je?s?t?|jst)? ?|czym ?e?j?s?t? ?|wyja?s?n?i?j? ?(?:mi?|i)? ?(?:co ?to)? ?|wyt?l?u?m?a?c?z ?(?:mi)? ?(?:prosto)? ?(?:c?o ?t?o)? ?|opowi?e?d?z ?(?:mi)? ?(?:co[s]?|cs|os)? ?o? ?|(?:do|od) ?czego ?s\w* ?|po ?co ?(?:jest)? ?|co ?ozn?a?c?z\w* ?|co ?zn\w*czy ?)(\S.{1,50})$/.exec(fq);
       if (m2 && !/^(jest|to|mi|o)$/.test(m2[1])) { const sl = slangFind(m2[1]); if (sl) return sl; const e = knowFind(m2[1], null); if (e) return e.person ? e.v : `${/^(dna|nato|onz|html)$/.test(e.k) ? e.k.toUpperCase() : e.k[0].toUpperCase() + e.k.slice(1)} to ${e.v}`; } }
     let m = /^(?:a )?(?:kim (?:by[lł]a?|jest)|kto to (?:jest|by[lł]a?)|czym si[eę] zas[lł]u[zż]y[lł]a?|co wiesz o|opowiedz (?:mi )?(?:co[sś] )?o) (.{2,60})$/.exec(q);
     if (m) { const e = knowFind(m[1], /^(kim|kto|czym si)/.test(q) ? true : null); if (e) return e.person ? e.v : `${e.k[0].toUpperCase() + e.k.slice(1)} to ${e.v}`; }
@@ -649,6 +666,8 @@
       }
       return DziobMedia.quickReply(att, text);
     }
+    // dodatki na początku i końcu („mam pytanie:”, „słuchaj,”, „DziobSi,”, „szybko”, „pls”, „bo nie wiem”) – nie zmieniają pytania
+    text = stripFill(text);
     const drawRe = /^(?:narysuj|namaluj|wygeneruj|stw[oó]rz|zr[oó]b|wymy[sś]l)\s+(?:mi\s+)?(?:obraz(?:ek)?\s+|rysunek\s+)?(.+)$/iu;
     let drawM = text.match(drawRe);
     if (!drawM && /^(narysuj|namaluj)/i.test(text)) { const vf = vocabFix(text.toLowerCase()); if (vf !== text.toLowerCase()) { drawM = vf.match(drawRe); if (drawM) text = vf; } }
@@ -677,7 +696,7 @@
     lastSrc = 'basic';
     const lower = text.toLowerCase().trim();
     const lowerFix = Brain.fixInput ? Brain.fixInput(text).toLowerCase().trim() : lower;
-    const lowerVoc = vocabFix(rawLower.replace(/^(a|ej|no|i)\s+(?=\S)/, '')).toLowerCase();
+    const lowerVoc = stripFill(vocabFix(rawLower.replace(/^(a|ej|no|i)\s+(?=\S)/, ''))).toLowerCase();
     const lowerH = lowerVoc || lower;
     const modelText = lowerVoc !== lower.replace(/^(a|ej|no|i)\s+(?=\S)/, '') ? vocabFix(text) : text; // pytanie z poprawionymi literówkami – model lepiej je rozumie
 
