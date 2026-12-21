@@ -1,4 +1,4 @@
-/* DziobSi Code – własne szablony i fragmenty kodu (bez internetu, bez innych AI). */
+/* DziobSi Code – HTML z GitHuba dopasowany do opisu; własne szablony tylko gdy nie ma internetu (bez innych AI). */
 (function () {
   'use strict';
 
@@ -104,8 +104,121 @@ ${js}
   const MAKE = W('zr[oó]b|napisz|stw[oó]rz|zbuduj|daj|poka[zż]');
   const THING = W('stron\\p{L}*|aplikacj\\p{L}*|gr[eęay]|kalkulator|licznik|zegar|animacj\\p{L}*|list[eęa] zada[nń]');
 
+
+  /* ---------- HTML z GitHuba dopasowany do opisu ---------- */
+  // polskie słowa → angielskie hasła wyszukiwania (repozytoria są zwykle po angielsku)
+  const PL_EN = [
+    [/kalkulator/, 'calculator'], [/zegar|zegarek/, 'clock'], [/stoper/, 'stopwatch'], [/minutnik|odliczani/, 'countdown timer'],
+    [/licznik/, 'counter'], [/list\p{L}* zada|to.?do|zadani/, 'todo list'], [/notat/, 'notes app'], [/pogod/, 'weather app'],
+    [/portfoli/, 'portfolio'], [/sklep|e.?commerce/, 'ecommerce shop'], [/restaurac/, 'restaurant'], [/pizz/, 'pizza restaurant'],
+    [/kawiarn|kaw[aęy]/, 'coffee shop'], [/piekarn/, 'bakery'], [/fryzjer|barber/, 'barber shop'], [/si[lł]owni|fitness|trening/, 'gym fitness'],
+    [/hotel/, 'hotel'], [/kino|film/, 'movie'], [/muzyk|odtwarzacz|piosenk/, 'music player'], [/galeri|zdj[eę][cć]/, 'image gallery'],
+    [/logowani|login|zaloguj/, 'login form'], [/rejestrac/, 'signup form'], [/formularz|kontakt/, 'contact form'], [/blog/, 'blog'],
+    [/landing|strona g[lł][oó]wn|wizyt[oó]wk/, 'landing page'], [/kalendarz/, 'calendar'], [/czat|chat|komunikator/, 'chat app'],
+    [/map[aęy]/, 'map'], [/przepis|kuchni|gotowan/, 'recipe'], [/has[lł]/, 'password generator'], [/kolor/, 'color picker'],
+    [/w[eę][zż]|snake/, 'snake game'], [/k[oó][lł]k\p{L}* i krzy[zż]yk|tic.?tac/, 'tic tac toe'], [/quiz|test wiedzy/, 'quiz app'],
+    [/tetris/, 'tetris'], [/pong/, 'pong game'], [/memory|pami[eę][cć]/, 'memory game'], [/saper|minesweeper/, 'minesweeper'],
+    [/szach/, 'chess'], [/warcab/, 'checkers'], [/2048/, '2048 game'], [/ptak|flappy/, 'flappy bird'], [/papier|kamie[nń]/, 'rock paper scissors'],
+    [/wisielec|hangman/, 'hangman'], [/kost[kie]|dice/, 'dice roller'], [/bmi/, 'bmi calculator'], [/walut|kurs/, 'currency converter'],
+    [/przelicz|konwert/, 'unit converter'], [/animacj/, 'css animation'], [/menu|nawigac/, 'navbar menu'], [/slider|karuzel/, 'image slider'],
+    [/cennik|pricing/, 'pricing page'], [/dashboard|panel admin/, 'admin dashboard'], [/cv|resume|życiorys|zyciorys/, 'resume cv'],
+    [/szko[lł]|lekcj/, 'school'], [/samoch[oó]d|auto\b/, 'car'], [/pies|ps[aóy]|psem/, 'dog'], [/\bkot|kot[aóy]|kotem/, 'cat'], [/zwierz/, 'animals'], [/podr[oó][zż]|wakacj|turyst/, 'travel'],
+    [/pi[lł]k|sport/, 'sport'], [/gr[aęy]\b|gier/, 'game'], [/stron\p{L}*|witryn/, 'website'], [/aplikacj/, 'app'],
+  ];
+  const STOP = new Set('zrob zrób napisz stworz stwórz zbuduj daj pokaz pokaż mi prosze proszę jakas jakąś jakis jakiś prosta prostą prosty fajna fajną fajny ladna ładną ładna kod kodu html css js javascript strone stronę strona stronie aplikacje aplikację z do na w we i a o dla oraz ktora która ktory który taka taką internetowa internetową www moja moją mojej'.split(' '));
+
+  function ghQuery(text) {
+    const t = text.toLowerCase();
+    const en = [];
+    const found = [];
+    for (const [re, w] of PL_EN) {
+      const m = new RegExp(re.source, 'u').exec(t);
+      if (m) found.push([m.index, w]);
+    }
+    found.sort((a, b) => a[0] - b[0]); // kolejność jak w opisie – pierwsze słowo jest najważniejsze
+    for (const [, w] of found) if (!en.some(x => x.includes(w) || w.includes(x))) en.push(w);
+    // ogólne „website/app/game” tylko gdy nic konkretnego
+    const spec = en.filter(w => !/^(website|app|game)$/.test(w));
+    let words = spec.length ? spec.slice(0, 2) : en.slice(0, 1);
+    // słowa po angielsku wpisane przez użytkownika
+    const raw = t.replace(/[^\p{L}\d ]/gu, ' ').split(/\s+/).filter(w => w.length > 2 && !STOP.has(w) && /^[a-z0-9]+$/.test(w));
+    if (!spec.length && raw.length) words = raw.slice(0, 3).concat(words).slice(0, 3);
+    return words.join(' ').trim();
+  }
+
+  async function getJSON(url, signal) {
+    const r = await fetch(url, { signal, headers: { Accept: 'application/vnd.github+json' } });
+    if (!r.ok) throw new Error('GitHub ' + r.status);
+    return r.json();
+  }
+
+  async function getText(urls, signal) {
+    for (const u of urls) {
+      try {
+        const r = await fetch(u, { signal });
+        if (r.ok) { const s = await r.text(); if (s && s.length < 400000) return s; }
+      } catch (e) { if (e.name === 'AbortError') throw e; }
+    }
+    return null;
+  }
+
+  const escAttr = s => String(s).replace(/[<>"&]/g, c => ({ '<': '&lt;', '>': '&gt;', '"': '&quot;', '&': '&amp;' }[c]));
+
+  /* Szuka na GitHubie repozytorium z HTML pasującym do opisu i zwraca jego index.html (gotowy do podglądu). */
+  async function fromGitHub(text, onStatus, signal) {
+    const q0 = ghQuery(text);
+    if (!q0) return null;
+    const say = m => { if (onStatus) onStatus(m); };
+    const tries = [q0];
+    const parts = q0.split(/\s+/);
+    if (parts.length > 2) tries.push(parts.slice(0, 2).join(' '));
+    for (const q of tries) {
+      const res = await searchRepos(q, say, signal);
+      if (res) return res;
+    }
+    return null;
+  }
+
+  async function searchRepos(q, say, signal) {
+    say('🔎 Szukam na GitHubie: „' + q + '”…');
+    const url = 'https://api.github.com/search/repositories?per_page=30&q=' + encodeURIComponent(q + ' in:name,description,topics language:HTML');
+    const data = await getJSON(url, signal);
+    const kws = q.split(/\s+/);
+    const repos = (data.items || [])
+      .filter(r => !r.fork && !r.archived && r.size < 20000)
+      .map(r => {
+        const name = r.name.toLowerCase().replace(/[-_.]/g, ' ');
+        const hay = (name + ' ' + (r.description || '') + ' ' + (r.topics || []).join(' ')).toLowerCase();
+        const all = kws.every(k => hay.includes(k));
+        const inName = kws.filter(k => name.includes(k)).length;
+        return { r, ok: all && inName > 0, score: inName * 10 + Math.log10(1 + r.stargazers_count) * 2 + (r.license ? 2 : 0) - (/automation|\bbot\b|scraper|template.?engine|framework|library|plugin|jquery|picker|npm/.test(hay) ? 20 : 0) };
+      })
+      .filter(x => x.ok && x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6);
+    for (const { r } of repos) {
+      const b = r.default_branch || 'main';
+      say('📥 Pobieram ' + r.full_name + '…');
+      const cdn = `https://cdn.jsdelivr.net/gh/${r.full_name}@${b}/`;
+      const raw = `https://raw.githubusercontent.com/${r.full_name}/${b}/`;
+      const html = await getText([cdn + 'index.html', raw + 'index.html', cdn + 'docs/index.html', cdn + 'public/index.html'], signal);
+      if (!html || !/<(html|body|head|div)[\s>]/i.test(html) || /\{\{|<%|\$\{process|import .* from ['"]react/.test(html)) continue;
+      // zbudowane aplikacje (React/Vite) bez danych nie zadziałają – pomiń
+      if (/<div id=["'](root|app)["']>\s*<\/div>/i.test(html) && /type=["']module["']/i.test(html)) continue;
+      const lic = r.license && r.license.spdx_id && r.license.spdx_id !== 'NOASSERTION' ? r.license.spdx_id : 'brak licencji – sprawdź przed użyciem';
+      const head = `<!-- Źródło: https://github.com/${r.full_name} (licencja: ${lic}) – znalezione przez DziobSi Code -->\n`;
+      const base = `<base href="${escAttr(cdn)}">`;
+      const src = html.replace(/^\uFEFF/, '');
+      const code = /<head[^>]*>/i.test(src) ? src.replace(/<head[^>]*>/i, m => m + '\n' + head + base) : head + base + '\n' + src;
+      return { lang: 'html', title: r.name, code, id: r.name.replace(/[^\w-]/g, '').slice(0, 40) || 'github', repo: r.full_name, url: r.html_url, license: lic, query: q };
+    }
+    return null;
+  }
+
   const DziobCode = {
     templates: TEMPLATES,
+    fromGitHub,
+    ghQuery,
 
     /* Czy wiadomość w czacie prosi o kod? */
     wants(text) {

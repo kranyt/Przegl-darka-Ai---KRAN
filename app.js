@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.52.1';
+  const APP_VERSION = '3.53.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -698,8 +698,13 @@
       return `${S.title} 👇 ${DziobGames.describe(S)}\n\`\`\`html\n${code}\n\`\`\``;
     }
     if (window.DziobCode && !/^(a )?(co to (jest|znaczy)|czym jest|(czy )?(umiesz|potrafisz)|kto |jak (si[eę] )?nauczy|wyja[sś]nij|wyt[lł]umacz|po co|opowiedz|powiedz|do czego|czym)/i.test(text.trim()) && (DziobCode.wants(text) || /^jak (zrobi[cć]|napisa[cć]|stworzy[cć]) (kalkulator|stron\p{L}* internetow|zegar|licznik)/iu.test(text.trim()))) {
-      const c = DziobCode.make(text);
       lastSrc = 'code';
+      const isHtml = !/python|pythonie|\bpy\b|javascript|\bjs\b|p[eę]tl|funkcj|zmienn|tablic|warun/i.test(text);
+      if (isHtml && navigator.onLine !== false) {
+        const g = await ghCode(text);
+        if (g) return `${g.title} 👇 (z GitHuba: ${g.url}, licencja: ${g.license})\n\`\`\`html\n${g.code}\n\`\`\``;
+      }
+      const c = DziobCode.make(text);
       return `${c.title} 👇\n\`\`\`${c.lang}\n${c.code}\n\`\`\``;
     }
     // „wyjaśnij mi potęga”, „wytłumacz prosto co to mapa”, „po co jest X” → zwykłe pytanie „co to jest X?” (model lepiej rozumie)
@@ -1149,6 +1154,15 @@
   $('#btnChatsNew').addEventListener('click', () => { clearChat(); $('#chatsDialog').hidden = true; showTab('chat'); });
   $('#chatsDialog').addEventListener('click', e => { if (e.target.id === 'chatsDialog') $('#chatsDialog').hidden = true; });
 
+  /* HTML z GitHuba dopasowany do opisu (limit czasu 15 s) */
+  async function ghCode(desc, onStatus) {
+    if (!window.DziobCode || !DziobCode.fromGitHub) return null;
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 15000);
+    try { return await DziobCode.fromGitHub(desc, onStatus, ctrl.signal); }
+    catch (e) { console.warn('GitHub:', e.message); return null; }
+    finally { clearTimeout(t); }
+  }
   /* ---------- Code ---------- */
   const editor = $('#editor'), preview = $('#preview');
   function setEditor(code, title) {
@@ -1180,7 +1194,18 @@
   }
   $('#btnGame').addEventListener('click', () => { const v = $('#gamePrompt').value.trim(); if (!v) { $('#gamePrompt').focus(); return; } makeGame(v); $('#gamePrompt').blur(); });
 
-  function build(desc) {
+  async function build(desc) {
+    const plainCode = /python|pythonie|\bpy\b|p[eę]tl|funkcj|zmienn|tablic|warun/i.test(desc);
+    if (!plainCode && navigator.onLine !== false) {
+      const info = $('#gameInfo');
+      const g = await ghCode(desc, m => { info.textContent = m; });
+      if (g) {
+        setEditor(g.code, g.id + '.html'); setView('run');
+        info.textContent = '✅ ' + g.title + ' – z GitHuba (' + g.repo + ', licencja: ' + g.license + ')';
+        return;
+      }
+      info.textContent = 'Nie znalazłem pasującego HTML na GitHubie – daję własny kod.';
+    }
     if (isGameReq(desc)) { $('#gamePrompt').value = desc; makeGame(desc); return; }
     const c = DziobCode.make(desc);
     const name = c.lang === 'html' ? (c.id || 'index') + '.html' : c.lang === 'python' ? 'main.py' : 'main.js';
@@ -1190,7 +1215,7 @@
   $('#codeAsk').addEventListener('submit', e => { e.preventDefault(); const v = $('#codePrompt').value.trim(); if (v) build(v); $('#codePrompt').blur(); });
   DziobCode.templates.forEach(t => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'chip glass'; b.textContent = t.title;
-    b.onclick = () => { setEditor(t.code, t.id + '.html'); setView('run'); };
+    b.onclick = () => { $('#codePrompt').value = t.title; build(t.title); }; // szuka HTML na GitHubie, szablon tylko bez internetu
     $('#codeChips').appendChild(b);
   });
   setEditor(store.get('code', DziobCode.templates[0].code), store.get('codeTitle', 'index.html'));
