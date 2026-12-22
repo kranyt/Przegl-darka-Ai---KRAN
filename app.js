@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.53.0';
+  const APP_VERSION = '3.54.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -382,10 +382,10 @@
       const TYPO = { ot: 'to', oc: 'co', tp: 'to', jets: 'jest', jset: 'jest', jsest: 'jest', cozy: 'czy', cyz: 'czy', ktro: 'kto', kot0: 'kot' };
       if (TYPO[f] && TYPO[f] !== f) return TYPO[f] + tail;
       if (VOC.has(f)) return VOC.get(f) + tail;
-      if (f.length >= 5) { const sp = split(f); if (sp) return sp + tail; }
+      const inBrain = !!(window.Brain && Brain.ready && Brain.rank && (Brain.rank.get(w) || 1e9) < 150000); // częste, prawdziwe słowo („lubią” ≠ „lubi a”)
+      if (f.length >= 5 && !inBrain) { const sp = split(f); if (sp) return sp + tail; }
       const sw = f.length >= 3 && !VOC.has(f) ? swap(f) : null; if (sw && !(window.Brain && Brain.rank && (Brain.rank.get(w) || 1e9) < 150000)) return sw + tail;
       const c = f.length >= 2 ? cand(f) : null;
-      const inBrain = !!(window.Brain && Brain.ready && Brain.rank && (Brain.rank.get(w) || 1e9) < 150000); // częste, prawdziwe słowo
       if (c && (!inBrain || c.add)) return c.v + tail;   // słowo ze słownika poprawiamy tylko, gdy brakuje mu litery
       if (!inBrain) { const sp = split(f); if (sp) return sp + tail; }
       return tok;
@@ -736,6 +736,7 @@
       // pytanie o to, co DziobSi wie o użytkowniku (imię, wiek, miasto…): odpowiedź prosto z pamięci – zawsze dokładna, bez kredytów
       if (rec) { lastSrc = 'mem'; return rec; }
       // rozmowy z innych czatów: „o czym ostatnio rozmawialiśmy?”, „co mówiłem o piłce?”
+      { const fr = chatRecall(lower); if (fr) { lastSrc = 'mem'; return fr; } }
       { const pr = M.pastRecall(text) || M.pastAbout(text, history.filter(m => m.role === 'user' && m.text).map(m => m.text)); if (pr) { lastSrc = 'mem'; return pr; } }
       if (!memHint && M.isMeme(lowerH) && !/mam na imi/.test(lowerH)) memHint = 'Użytkownik używa memu albo slangu z TikToka (np. „six seven”/67, skibidi, sigma, rizz) – to żart, nie imię ani prawdziwa informacja. Odpowiedz na luzie, z humorem, krótko.';
       // pytania o uczucia DziobSi do użytkownika: model ma pewność, że go lubi
@@ -786,7 +787,16 @@
         waitNote = '';
       }
       // odpowiedź pokazujemy CAŁĄ naraz (z płynnym wejściem), a w trakcie – kropki z licznikiem czasu
-      const ask = () => llm.chat(Brain.fixInput(modelText), () => {}, { context: memHint ? null : ctx, hint: memHint });
+      // model zna CAŁY ten czat (także odpowiedzi bez Mózgu AI) – od pierwszej wiadomości
+      llm.reset(chatSeed());
+      // odpowiedź pojawia się na bieżąco w dymku (słowo po słowie), potem zostaje wygładzona
+      const live = typing && typing.querySelector ? t => {
+        const b = typing.querySelector('.body'); if (!b) return;
+        const v = String(t || '').replace(/\*\*/g, '').trim();
+        b.innerHTML = v ? '<span class="live">' + esc(v) + '</span> <span class="typing"><i></i><i></i><i></i></span>' : '<span class="typing"><i></i><i></i><i></i></span> <span class="wait"></span>';
+        if (v) { const bx = typing.parentElement; if (bx) bx.scrollTop = bx.scrollHeight; }
+      } : () => {};
+      const ask = () => llm.chat(Brain.fixInput(modelText), live, { context: memHint ? null : ctx, hint: memHint });
       let out = '', err = null;
       try { out = await ask(); } catch (e) {
         console.error(e); err = e;
@@ -1085,9 +1095,33 @@
     store.set('chats', chats.slice(0, 60));
     updatePast();
   }
+  // bieżący czat dla Mózgu AI (bez obecnej wiadomości; kod skrócony do „[kod]”)
+  function chatSeed() {
+    const h = history.slice(0, -1).filter(m => m.text && !m.blocked);
+    return h.map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text.replace(/```[\s\S]*?(```|$)/g, '[kod]').trim() })).filter(m => m.content);
+  }
+  // pamięć w obrębie czatu: „jaka była moja pierwsza wiadomość?”, „co pisałem na początku?”, „o czym rozmawiamy?”
+  function chatRecall(t) {
+    t = t.replace(/[?!.]+$/, '').trim();
+    const mine = history.filter(m => m.role === 'user' && m.text).map(m => m.text).slice(0, -1); // bez obecnego pytania
+    const q = s => `„${s.length > 160 ? s.slice(0, 160) + '…' : s}”`;
+    if (/(pierwsz\p{L}* (wiadomo[sś][cć]|pytani\p{L}*|zdani\p{L}*)|(co|o co|o czym) (ci )?(napisa[lł]e[mś]|pisa[lł]e[mś]|pyta[lł]e[mś]|m[oó]wi[lł]e[mś]) (na (samym )?pocz[aą]tku|najpierw|jako pierwsze))/u.test(t)) {
+      return mine.length ? `Twoja pierwsza wiadomość w tym czacie: ${q(mine[0])} 🐦` : 'To jest Twoja pierwsza wiadomość w tym czacie 🙂';
+    }
+    if (/(poprzedni\p{L}* (wiadomo[sś][cć]|pytani\p{L}*)|(co|o co) (ci )?(przed chwil[aą]|wcze[sś]niej|ostatnio) (napisa[lł]e[mś]|pisa[lł]e[mś]|pyta[lł]e[mś]|m[oó]wi[lł]e[mś]))/u.test(t)) {
+      return mine.length ? `Przed chwilą napisałeś: ${q(mine[mine.length - 1])} 🐦` : 'Wcześniej nic jeszcze nie pisałeś w tym czacie 🙂';
+    }
+    if (/^(o czym (teraz |dzi[sś] |w tym czacie )?(rozmawiamy|gadamy|piszemy)|podsumuj (nasz[aą] )?(rozmow[eę]|czat)|co (ci )?(dzi[sś] |w tym czacie |do tej pory )?(pisa[lł]e[mś]|napisa[lł]e[mś]|m[oó]wi[lł]e[mś]))$/u.test(t)) {
+      if (!mine.length) return 'Dopiero zaczynamy rozmowę 🙂';
+      const pick = mine.length <= 6 ? mine : [...mine.slice(0, 3), ...mine.slice(-3)];
+      return `W tym czacie pisałeś (${mine.length} wiad.):\n` + pick.map((m, i) => (mine.length > 6 && i === 3 ? '…\n' : '') + '• ' + q(m)).join('\n');
+    }
+    return null;
+  }
   // pamięć między czatami: tytuły i wiadomości użytkownika z innych rozmów
   function updatePast() {
     if (!window.DziobMemory) return;
+    DziobMemory.setChat(chatId);
     const all = store.get('chats', []).filter(c => c.id !== chatId && c.history && c.history.length);
     DziobMemory.setPast(all.slice(0, 20).map(c => ({ title: c.title, t: c.t, text: c.history.filter(m => m.role === 'user' && m.text).map(m => m.text) })));
   }
@@ -1477,6 +1511,8 @@
     window.DziobMemory.clear(); if (window.DziobLLM) DziobLLM.reset(); renderMemory();
   });
   renderMemory();
+  { const t = $('#crossMemToggle'), M = window.DziobMemory;
+    if (t && M) { t.checked = M.cross(); t.addEventListener('change', () => { M.setCross(t.checked); renderMemory(); }); } }
 
   $('#btnClear').addEventListener('click', () => { if (confirm('Wyczyścić rozmowę?')) { clearChat(); showTab('chat'); } });
 

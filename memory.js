@@ -19,23 +19,37 @@
   const isName = (w, after) => !NOT_NAMES.test(w) && !MEMES.test(w) && !/^\d/.test(w) && !(after && MEMES.test(after));
   Mem_isMeme = t => /(six[\s-]*seven|\b67\b|sze[sś][cć] siedem|skibidi|sigma|rizz|gyatt|ohio|mewing|fanum|tung tung|tralalero|bombardiro|brainrot)/i.test(t);
 
-  let facts = load(); // [{k:'name'|'like:...', t:'tekst', ts}]
+  let all = load(); // [{k:'name'|'like:...', t:'tekst', ts, c: id czatu}]
+  // pamięć między czatami (ustawienie): wyłączona = każdy czat pamięta tylko to, co usłyszał w nim samym
+  const CROSS_KEY = 'dziobsi:memory:cross';
+  let cross = (() => { try { return localStorage.getItem(CROSS_KEY) !== '0'; } catch (e) { return true; } })();
+  let chat = null;
+  // przy pamięci między czatami ta sama rzecz (np. imię) z kilku czatów – wygrywa najnowsza
+  const vis = () => {
+    if (!cross) return all.filter(f => f.c === chat);
+    const by = new Map();
+    for (const f of all) { const o = by.get(f.k); if (!o || (f.ts || 0) >= (o.ts || 0)) by.set(f.k, f); }
+    return all.filter(f => by.get(f.k) === f);
+  };
 
   const Mem = {
-    list() { return facts.map(f => f.t); },
-    name() { const f = facts.find(x => x.k === 'name'); if (f) return f.v; try { return JSON.parse(localStorage.getItem(NAME_KEY)); } catch (e) { return null; } },
+    cross() { return cross; },
+    setCross(on) { cross = !!on; try { localStorage.setItem(CROSS_KEY, on ? '1' : '0'); } catch (e) { /* brak */ } },
+    setChat(id) { chat = id; },
+    list() { return vis().map(f => f.t); },
+    name() { const f = vis().find(x => x.k === 'name'); if (f) return f.v; if (!cross) return null; try { return JSON.parse(localStorage.getItem(NAME_KEY)); } catch (e) { return null; } },
 
     set(k, t, v) {
-      const i = facts.findIndex(f => f.k === k);
-      const item = { k, t, v, ts: Date.now() };
-      if (i >= 0) { if (facts[i].t === t) return false; facts[i] = item; } else facts.push(item);
-      if (facts.length > MAX) facts = facts.slice(-MAX);
-      save(facts);
+      const i = all.findIndex(f => f.k === k && (cross || f.c === chat));
+      const item = { k, t, v, ts: Date.now(), c: chat };
+      if (i >= 0) { if (all[i].t === t) return false; all[i] = item; } else all.push(item);
+      if (all.length > MAX * 3) all = all.slice(-MAX * 3);
+      save(all);
       if (k === 'name') { try { localStorage.setItem(NAME_KEY, JSON.stringify(v)); } catch (e) { /* brak */ } }
       return true;
     },
-    remove(i) { facts.splice(i, 1); save(facts); },
-    clear() { facts = []; save(facts); try { localStorage.removeItem(NAME_KEY); } catch (e) { /* brak */ } },
+    remove(i) { const f = vis()[i]; all = all.filter(x => x !== f); save(all); },
+    clear() { all = []; save(all); try { localStorage.removeItem(NAME_KEY); } catch (e) { /* brak */ } },
 
     /* Wyciąga fakty z wiadomości. prevBot = poprzednia odpowiedź DziobSi (np. pytanie o imię). Zwraca listę nowych faktów. */
     learn(text, prevBot) {
@@ -80,6 +94,7 @@
     /* pytania o zapamiętane rzeczy – odpowiedź prosto z pamięci (zawsze poprawna) */
     recall(text) {
       const t = text.toLowerCase().replace(/[?!.]+$/, '').trim();
+      const facts = vis();
       const get = k => facts.find(f => f.k === k);
       const has = p => facts.find(f => f.k.startsWith(p));
       if (/^(a )?jak (ja )?(mam na imi[eę]|si[eę] nazywam)|^pami[eę]tasz (jak mam na imi[eę]|moje imi[eę])/.test(t)) {
@@ -108,6 +123,7 @@
     pastRecall(text) {
       const t = text.toLowerCase().replace(/[?!.]+$/, '').trim();
       if (!/(o czym (my )?(ostatnio |wcze[sś]niej |wczoraj |ostatnim razem |poprzednio )?(rozmawiali[sś]my|gadali[sś]my|pisali[sś]my|m[oó]wili[sś]my)|pami[eę]tasz,? (nasz[aą] |poprzedni[aą] |ostatni[aą] |wcze[sś]niejsz[aą] )?(rozmow|czat)|co (ci )?(m[oó]wi[lł]e[mś]|pisa[lł]e[mś]) (wcze[sś]niej|ostatnio|wczoraj|w innym czacie))/.test(t)) return null;
+      if (!cross) return 'Pamięć między czatami jest wyłączona 🔒 Pamiętam tylko tę rozmowę. Możesz ją włączyć w Ustawieniach → Pamięć między czatami.';
       if (!this.past.length) return 'To nasza pierwsza rozmowa – jeszcze nie mamy wspólnych wspomnień 🐦';
       const ago = ms => { const d = Math.round((Date.now() - ms) / 864e5); return d <= 0 ? 'dziś' : d === 1 ? 'wczoraj' : `${d} dni temu`; };
       return 'Pamiętam nasze wcześniejsze rozmowy 🐦\n' + this.past.slice(0, 5).map(c => `• ${c.title} (${ago(c.t)})`).join('\n') + '\nO czym chcesz pogadać dalej?';
@@ -118,11 +134,12 @@
       if (!m) return null;
       const ASK = /(co (ci )?(m[oó]wi[lł]e[mś]|pisa[lł]e[mś]|opowiada[lł]e[mś])|pami[eę]tasz)/i;
       const stem = m[1].toLowerCase().slice(0, Math.max(3, Math.min(m[1].length - 3, 5)));
-      for (const c of [{ text: current }, ...this.past]) { const hit = (c.text || []).find(x => !ASK.test(x) && x.toLowerCase().includes(stem)); if (hit) return `Pamiętam! Pisałeś: „${hit.slice(0, 140)}” 🐦`; }
+      for (const c of [{ text: current }, ...(cross ? this.past : [])]) { const hit = (c.text || []).find(x => !ASK.test(x) && x.toLowerCase().includes(stem)); if (hit) return `Pamiętam! Pisałeś: „${hit.slice(0, 140)}” 🐦`; }
       return 'Nie pamiętam, żebyś mi o tym pisał 🤔 Opowiesz?';
     },
     /* tekst do instrukcji modelu */
     prompt() {
+      const facts = vis();
       if (!facts.length) return '';
       return 'Co pamiętasz o użytkowniku (używaj naturalnie, nie wyliczaj tego bez potrzeby): ' + facts.map(f => f.t).join('; ') + '.';
     },

@@ -223,6 +223,63 @@ class H(BaseHTTPRequestHandler):
         with urllib.request.urlopen(up, timeout=300) as r:
             return json.loads(r.read())
 
+    def relay(self, d, raw):
+        """odpowiedź na bieżąco (strumień): pierwsze słowa po ~1 s zamiast czekania na całość"""
+        up = urllib.request.Request(UPSTREAM + '/v1/chat/completions', data=raw, method='POST',
+                                    headers={'Content-Type': 'application/json', 'Authorization': self.headers.get('Authorization', '')})
+        try:
+            r = urllib.request.urlopen(up, timeout=300)
+        except urllib.error.HTTPError as e:
+            return self.send(e.code, {'error': 'model: błąd ' + str(e.code)})
+        except Exception:
+            return self.send(502, {'error': 'model nie odpowiada'})
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/event-stream; charset=utf-8')
+        self.send_header('Cache-Control', 'no-cache')
+        self.send_header('X-Accel-Buffering', 'no')
+        self.send_header('Connection', 'close')
+        self.end_headers()
+        self.close_connection = True
+        pieces, usage, timings, alive = 0, None, None, True
+        try:
+            with r:
+                for line in r:
+                    if not line.startswith(b'data:'):
+                        continue
+                    payload = line[5:].strip()
+                    if payload == b'[DONE]':
+                        break
+                    try:
+                        j = json.loads(payload)
+                    except Exception:
+                        continue
+                    if j.get('usage'):
+                        usage = j['usage']
+                    if j.get('timings'):
+                        timings = j['timings']
+                        j.pop('timings', None)
+                    ch = (j.get('choices') or [{}])[0] if j.get('choices') else {}
+                    if (ch.get('delta') or {}).get('content'):
+                        pieces += 1
+                    if alive:
+                        try:
+                            self.wfile.write(b'data: ' + json.dumps(j, ensure_ascii=False).encode() + b'\n\n')
+                            self.wfile.flush()
+                        except Exception:
+                            alive = False  # telefon się rozłączył – liczymy to, co policzył model
+        except Exception:
+            pass
+        cost = int((usage or {}).get('completion_tokens') or pieces) + PER_QUESTION
+        charge(d, cost)
+        if timings:
+            learn_speed({'timings': timings})
+        if alive:
+            try:
+                self.wfile.write(b'data: ' + json.dumps({'dziobsi': {**info(d), 'cost': cost}}, ensure_ascii=False).encode() + b'\n\ndata: [DONE]\n\n')
+                self.wfile.flush()
+            except Exception:
+                pass
+
     def do_POST(self):
         if self.path in ('/credits/ad/start', '/credits/ad/done'):
             d = self.device()
@@ -258,10 +315,14 @@ class H(BaseHTTPRequestHandler):
         try:
             req = json.loads(raw)
             req['max_tokens'] = max(8, min(int(req.get('max_tokens') or 160), 160, st['left'] - PER_QUESTION if st['left'] > PER_QUESTION + 8 else 8))
-            req['stream'] = False
+            stream = bool(req.get('stream'))
+            if stream:
+                req['stream_options'] = {'include_usage': True}
             raw = json.dumps(req).encode()
         except Exception:
             return self.send(400, {'error': 'zły format'})
+        if stream:
+            return self.relay(d, raw)
         try:
             # bez kolejki: każde pytanie od razu trafia do modelu; przy tłoku wszystkie liczą się razem, tylko wolniej
             out = self.ask(raw)

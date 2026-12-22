@@ -231,7 +231,7 @@ let served = null;  // ostatnia odpowiedź: { cost } gdy z serwera
 const setCredits = c => { if (c && typeof c.left === 'number') { credits = { ...c, at: Date.now() }; emit(); } };
 const serverSet = () => !!(server && server.url) && !serverOff;
 const useServer = () => serverSet() && Date.now() - serverDownAt > 10000; // po błędzie: 10 s przerwy, potem znowu serwer
-async function viaServer(messages, maxTokens, opts = {}, timeoutMs = 40000) {
+async function viaServer(messages, maxTokens, opts = {}, timeoutMs = 40000, onText = null) {
   const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), timeoutMs); // (duży model na serwerze może potrzebować dłużej)
   try {
     const res = await fetch(server.url.replace(/\/+$/, '') + '/v1/chat/completions', {
@@ -239,7 +239,7 @@ async function viaServer(messages, maxTokens, opts = {}, timeoutMs = 40000) {
       headers: { 'Content-Type': 'application/json', 'X-DziobSi-Device': deviceId, ...(server.key ? { Authorization: 'Bearer ' + server.key } : {}) },
       body: JSON.stringify({ messages, max_tokens: maxTokens, temperature: opts.temperature || 0.3, top_p: 0.85, top_k: 30, min_p: 0.05,
         // bez kar frequency/presence – na serwerze rozbijały słowa („Kot y”); łagodna kara za powtórzenia wystarcza
-        repeat_penalty: 1.1, repeat_last_n: 64, cache_prompt: true, stream: false }),
+        repeat_penalty: 1.1, repeat_last_n: 64, cache_prompt: true, stream: !!onText }),
     });
     if (res.status === 401) throw new Error('serwer: zły klucz aplikacji');
     if (res.status === 429 || res.status === 503) {
@@ -248,6 +248,28 @@ async function viaServer(messages, maxTokens, opts = {}, timeoutMs = 40000) {
       const e = new Error('serwer jest teraz zajęty'); e.busy = true; throw e;
     }
     if (!res.ok) throw new Error('serwer: błąd ' + res.status);
+    if (/event-stream/.test(res.headers.get('content-type') || '') && res.body) {
+      // strumień: tekst pokazuje się na bieżąco, słowo po słowie
+      const rd = res.body.getReader(), dec = new TextDecoder();
+      let buf = '', text = '';
+      for (;;) {
+        const { value, done } = await rd.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+          if (!line.startsWith('data:')) continue;
+          const p = line.slice(5).trim();
+          if (p === '[DONE]') continue;
+          let j; try { j = JSON.parse(p); } catch (e) { continue; }
+          if (j.dziobsi) { setCredits(j.dziobsi); served = { cost: ((served && served.cost) || 0) + (j.dziobsi.cost || 0) }; }
+          const piece = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
+          if (piece) { text += piece; if (looping(text)) { try { ctrl.abort(); } catch (e) { /* nic */ } return text; } onText(noThink(text)); }
+        }
+      }
+      return text;
+    }
     const d = await res.json();
     if (d.dziobsi) { setCredits(d.dziobsi); served = { cost: ((served && served.cost) || 0) + (d.dziobsi.cost || 0) }; }
     if (d.timings) lastTimings = { ...d.timings, server: true };
@@ -289,7 +311,7 @@ const logger = {
   error: (...a) => { lastAbort = a.map(String).join(' ').slice(0, 200); console.error(...a); },
 };
 let noCache = false; // true = model działa, ale nie zmieścił się w pamięci (pobierze się znowu po restarcie)
-let convo = (() => { try { return (JSON.parse(localStorage.getItem('dziobsi:llm:convo')) || []).slice(-4); } catch (e) { return []; } })(); // rozmowa widziana przez model – rośnie od końca, by nie przeliczać jej od nowa
+let convo = (() => { try { return (JSON.parse(localStorage.getItem('dziobsi:llm:convo')) || []).slice(-80); } catch (e) { return []; } })(); // cała bieżąca rozmowa (model dostaje początek + ostatnie wymiany)
 let error = '';
 const listeners = new Set();
 const emit = () => listeners.forEach(fn => { try { fn(api.info()); } catch (e) { /* nic */ } });
@@ -302,7 +324,7 @@ async function generate(turns, onText, opts = {}) {
     // na serwerze pamięć zawsze w instrukcji (jedna wiadomość systemowa pasuje do każdego szablonu rozmowy)
     const mm = memoryMsg();
     const msgs = [{ role: 'system', content: system() + (mm.length ? '\n' + mm[0].content : '') }, ...SEED, ...turns];
-    try { return clean(noThink(await viaServer(msgs, maxTok, opts, 150000))); } catch (e) {
+    try { return clean(noThink(await viaServer(msgs, maxTok, opts, 150000, onText))); } catch (e) {
       if (!e.busy) serverDownAt = Date.now();
       lastServerError = e && e.name === 'AbortError' ? 'brak odpowiedzi w 150 s' : ((e && e.message) || String(e)).replace(/abort/gi, 'przerw'); emit();
       if (state !== 'ready') throw new Error('Serwer DziobSi nie odpowiada (' + lastServerError + ')');
@@ -473,7 +495,12 @@ const api = {
   variants: () => Object.fromEntries(Object.entries(VARIANTS).map(([k, v]) => [k, v.mb])),
 
   _testCrash() { fakeCrash = true; },
-  reset() { convo = []; try { localStorage.removeItem(CONVO_KEY); } catch (e) { /* brak */ } },
+  reset(seed) {
+    // seed = wiadomości otwartego czatu – model od razu zna całą tę rozmowę
+    convo = Array.isArray(seed) ? seed.filter(m => m && m.content).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: String(m.content).slice(0, 600) })) : [];
+    if (convo.length > 80) convo = [...convo.slice(0, 2), ...convo.slice(-78)];
+    try { if (convo.length) localStorage.setItem(CONVO_KEY, JSON.stringify(convo)); else localStorage.removeItem(CONVO_KEY); } catch (e) { /* brak */ }
+  },
 
   async chat(userText, onText, opts = {}) {
     served = null;
@@ -481,7 +508,7 @@ const api = {
       if (!crashed(e)) throw e;
       // silnik się wywrócił: uruchom go ponownie (za drugim razem w trybie oszczędnym) i spróbuj jeszcze raz
       onText && onText('🔄 Uruchamiam Mózg AI ponownie…');
-      convo = convo.slice(-2);
+      convo = convo.length > 4 ? [...convo.slice(0, 2), ...convo.slice(-2)] : convo;
       await api.restart(true);
       onText && onText('');
       return await chatOnce(userText, onText, opts);
@@ -510,10 +537,25 @@ async function chatOnce(userText, onText, opts = {}) {
       return /^(a|i|ale|to|no|czyli|więc|wiec|dlaczego|czemu|jak to|serio|naprawdę|naprawde|a co|a jak|a ile|a kto|a gdzie|a kiedy)\b/.test(t) ||
         /(?<![\p{L}])(tego|temu|tym|go|jego|jej|ich|nim|niej|nich|on|ona|oni|więcej|wiecej|jeszcze|inny|inna|inne|kolejn\p{L}*|następn\p{L}*|poprzedni\p{L}*|wcześniej|wczesniej|powtórz|powtorz|dalej)(?![\p{L}])/u.test(t);
     })();
-    const conv = () => (followUp ? convo.slice(ctx ? -2 : -4) : []);
+    // pamięć rozmowy: model ZAWSZE widzi pierwszą wymianę tego czatu (nie zapomina początku), krótką notkę ze środka
+    // i ostatnie wymiany (więcej, gdy wiadomość nawiązuje do poprzednich)
+    const cut = (m, n) => ({ role: m.role, content: m.content.length > n ? m.content.slice(0, n) + '…' : m.content });
+    const conv = () => {
+      if (!convo.length) return [];
+      const tailN = safe ? 2 : followUp ? (ctx ? 2 : 4) : 2;
+      const head = convo.slice(0, 2), tail = convo.slice(Math.max(2, convo.length - tailN));
+      const mid = convo.slice(2, Math.max(2, convo.length - tailN)).filter(m => m.role === 'user').map(m => m.content.slice(0, 70));
+      const out = head.map(m => cut(m, 280));
+      if (mid.length) {
+        let note = '', list = mid.length > 8 ? [...mid.slice(0, 3), '…', ...mid.slice(-4)] : mid;
+        note = '[Notatka: w tej rozmowie pisałem też: ' + list.map(x => x === '…' ? '…' : '„' + x + '”').join('; ') + ']';
+        out.push({ role: 'user', content: note }, { role: 'assistant', content: 'Pamiętam.' });
+      }
+      return out.concat(tail.map(m => cut(m, 400)));
+    };
     if (state !== 'ready' && !serverSet()) throw new Error('Mózg AI nie jest gotowy');
     // krótki kontekst: ostatnie 3 wymiany, najwyżej ~1200 znaków
-    if (convo.length > (safe ? 4 : 10) || convo.reduce((n, m) => n + m.content.length, 0) > (safe ? 800 : 2200)) convo = convo.slice(-2);
+    if (convo.length > 80) convo = [...convo.slice(0, 2), ...convo.slice(-76)]; // początek rozmowy zostaje zawsze
     let text = await generate([...conv(), { role: 'user', content: ask }], onText, { long: !!(ctx || opts.attach), creative: LONG_OK.test(userText) });
     if (ctx && text && copies(ctx.facts, text)) {
       const own = await generate([...conv(), { role: 'user', content: ask + '\n(Nie przepisuj – powiedz to prościej, swoimi słowami.)' }], onText, { long: true, temperature: 0.5 });
@@ -561,7 +603,7 @@ async function chatOnce(userText, onText, opts = {}) {
     text = text.replace(/\s*(\n|\s)\d{1,2}[.)]\s*$/, '').replace(/[ \t]*\n?[^.!?\n]*:\s*$/, '').trim(); // urwana lista („… 3.”, „Krok 2:”)
     if (text) {
       convo.push({ role: 'user', content: userText }, { role: 'assistant', content: text });
-      try { localStorage.setItem(CONVO_KEY, JSON.stringify(convo.slice(-10))); } catch (e) { /* brak */ }
+      try { localStorage.setItem(CONVO_KEY, JSON.stringify(convo.length > 80 ? [...convo.slice(0, 2), ...convo.slice(-78)] : convo)); } catch (e) { /* brak */ }
     }
     return text;
   }
