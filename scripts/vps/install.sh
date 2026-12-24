@@ -48,6 +48,9 @@ apt-get install -y -qq build-essential cmake git curl ca-certificates openssl li
 
 log "Pobieram i kompiluję llama.cpp pod TEN procesor (najszybsza wersja)"
 TAG=$(curl -fsSL --max-time 20 https://api.github.com/repos/ggml-org/llama.cpp/releases/latest | grep -oP '"tag_name":\s*"\K[^"]+' || true)
+if [ -x "$DIR/llama-server" ] && [ -n "$TAG" ] && [ "$(cat "$DIR/llama.cpp-version" 2>/dev/null)" = "$TAG" ] && [ "${REBUILD:-0}" != 1 ]; then
+  echo "   llama.cpp $TAG już skompilowany – pomijam (REBUILD=1 wymusza)"
+else
 rm -rf /tmp/llama.cpp
 git clone -q --depth 1 ${TAG:+--branch "$TAG"} https://github.com/ggml-org/llama.cpp /tmp/llama.cpp
 JOBS=$(( RAM_MB / 1500 )); [ "$JOBS" -lt 1 ] && JOBS=1; [ "$JOBS" -gt "$CORES" ] && JOBS=$CORES
@@ -58,6 +61,8 @@ mkdir -p "$DIR/models"
 install -m 755 /tmp/llama.cpp/build/bin/llama-server "$DIR/llama-server"
 echo "${TAG:-master}" > "$DIR/llama.cpp-version"
 rm -rf /tmp/llama.cpp
+fi
+mkdir -p "$DIR/models"
 
 log "Pobieram model Bielik (${MODEL})"
 hf_file() { # repozytorium + nazwa pliku GGUF w danej kwantyzacji (szukane w Hugging Face)
@@ -78,6 +83,17 @@ echo "   model: $REPO / $FILE"
 [ -s "$DIR/models/$FILE" ] || { curl -fL --retry 4 -o "$DIR/models/$FILE.part" "https://huggingface.co/$REPO/resolve/main/$FILE" && mv -f "$DIR/models/$FILE.part" "$DIR/models/$FILE"; }
 [ -s "$DIR/models/$FILE" ] || { echo "Nie udało się pobrać modelu"; exit 1; }
 echo "$REPO/$FILE" > "$DIR/model"
+# szybki model (Bielik 1.5B) obok mądrego – w aplikacji: Ustawienia → Model na serwerze
+FAST_FILE=""
+if [ "$MODEL" = duzy ] && [ "${FAST:-1}" = 1 ]; then
+  FAST_FILE="Bielik-1.5B-v3.0-Instruct-Q4_K_M.gguf"
+  log "Pobieram szybki model Bielik 1.5B"
+  [ -s "$DIR/models/$FAST_FILE" ] || { curl -fL --retry 4 -o "$DIR/models/$FAST_FILE.part" "https://huggingface.co/second-state/Bielik-1.5B-v3.0-Instruct-GGUF/resolve/main/$FAST_FILE" && mv -f "$DIR/models/$FAST_FILE.part" "$DIR/models/$FAST_FILE"; } || FAST_FILE=""
+  [ -s "$DIR/models/${FAST_FILE:-brak}" ] || FAST_FILE=""
+fi
+FAST_PORT=8081
+# model dostaje 90% mocy całego serwera (CPUQuota), 10% zostaje dla nginx, kredytów i SSH
+QUOTA=$(( CORES * 90 ))
 
 log "Tworzę klucz aplikacji i użytkownika usługi"
 id dziobsi >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin dziobsi
@@ -92,7 +108,8 @@ chown -R dziobsi: /etc/dziobsi "$DIR"; chmod 600 /etc/dziobsi/api-key
 #  -b/-ub 256           mniejsze bufory obliczeń
 #  --cache-ram 64       mała dodatkowa pamięć podręczna zapytań (domyślnie do 8 GB!)
 #  --cache-reuse 256    instrukcja i początek rozmowy liczone raz, potem z pamięci = szybki start odpowiedzi
-#  -t (rdzenie)         wszystkie rdzenie VPS-a
+#  -t (rdzenie)         wszystkie rdzenie VPS-a – każde pytanie liczy się na całym procesorze
+#  CPUQuota             model może zająć 90% mocy serwera (reszta dla systemu, żeby serwer nie zamarzał)
 cat > /etc/systemd/system/dziobsi.service <<UNIT
 [Unit]
 Description=DziobSi – serwer Mózgu AI (llama.cpp + Bielik)
@@ -107,6 +124,7 @@ ExecStart=$DIR/llama-server -m $DIR/models/$FILE --host 127.0.0.1 --port $PORT \
 Restart=always
 RestartSec=3
 Nice=-5
+CPUQuota=${QUOTA}%
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
@@ -116,9 +134,36 @@ PrivateTmp=true
 [Install]
 WantedBy=multi-user.target
 UNIT
+if [ -n "$FAST_FILE" ]; then
+cat > /etc/systemd/system/dziobsi-fast.service <<UNIT
+[Unit]
+Description=DziobSi – szybki model (Bielik 1.5B)
+After=network-online.target
+
+[Service]
+User=dziobsi
+ExecStart=$DIR/llama-server -m $DIR/models/$FAST_FILE --host 127.0.0.1 --port $FAST_PORT \\
+  -c $(( 2048 * SLOTS )) -np $SLOTS -n 160 -b 256 -ub 256 -t $CORES -tb $CORES \\
+  -fa on -ctk q8_0 -ctv q8_0 --cache-reuse 256 --cache-ram 64 \\
+  --no-ui --api-key-file /etc/dziobsi/api-key --alias dziobsi-szybki
+Restart=always
+RestartSec=3
+Nice=-5
+CPUQuota=${QUOTA}%
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=$DIR /etc/dziobsi
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+fi
 systemctl daemon-reload
 systemctl enable -q dziobsi
 systemctl restart dziobsi
+if [ -n "$FAST_FILE" ]; then systemctl enable -q dziobsi-fast; systemctl restart dziobsi-fast; else systemctl disable --now dziobsi-fast 2>/dev/null || true; fi
 
 KREDYTY_OPIS=$([ "$CREDITS_LIMIT" -gt 0 ] && echo "${CREDITS_LIMIT} na telefon dziennie" || echo "dzienne, dzielone automatycznie wg liczby osób (co ${CREDITS_STEP} os.), serwer wykorzystany min. w $(awk "BEGIN{print $CREDITS_TARGET*100}")%")
 log "Kredyty: $KREDYTY_OPIS"
@@ -132,7 +177,7 @@ After=dziobsi.service
 
 [Service]
 User=dziobsi
-Environment=CREDITS_LIMIT=$CREDITS_LIMIT CREDITS_TARGET=$CREDITS_TARGET CREDITS_STEP=$CREDITS_STEP SLOTS=$SLOTS UPSTREAM=http://127.0.0.1:$PORT CREDITS_DB=/var/lib/dziobsi/credits.db PORT=8090
+Environment=CREDITS_LIMIT=$CREDITS_LIMIT CREDITS_TARGET=$CREDITS_TARGET CREDITS_STEP=$CREDITS_STEP SLOTS=$SLOTS UPSTREAM=http://127.0.0.1:$PORT UPSTREAM_FAST=${FAST_FILE:+http://127.0.0.1:$FAST_PORT} CREDITS_DB=/var/lib/dziobsi/credits.db PORT=8090
 StateDirectory=dziobsi
 ExecStart=/usr/bin/python3 $DIR/credits.py
 Restart=always

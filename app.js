@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.54.0';
+  const APP_VERSION = '3.55.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -1511,6 +1511,21 @@
     window.DziobMemory.clear(); if (window.DziobLLM) DziobLLM.reset(); renderMemory();
   });
   renderMemory();
+  /* model na serwerze i szybkość odpowiedzi */
+  function renderSpeed() {
+    const L = window.DziobLLM; if (!L || !L.settings) return;
+    const st = L.settings(), cr = (L.info().credits || {});
+    document.querySelectorAll('#srvModelSeg button').forEach(b => b.classList.toggle('active', b.dataset.m === st.srvModel));
+    document.querySelectorAll('#speedSeg button').forEach(b => b.classList.toggle('active', b.dataset.s === st.speed));
+    const noFast = st.srvModel === 'szybki' && cr.models && !cr.models.includes('szybki');
+    $('#speedInfo').textContent = (st.srvModel === 'szybki' ? 'Bielik 1.5B: ok. 3× szybszy, ale prostsze odpowiedzi. ' : 'Bielik 4.5B: mądrzejszy, pisze wolniej. ') +
+      ({ fast: 'Szybka: krótkie odpowiedzi, bez dodatkowych poprawek.', normal: 'Normalna: zwykła długość, z poprawkami błędów.', exact: 'Dokładna: dłuższe, pełniejsze odpowiedzi – trwa dłużej.' }[st.speed]) +
+      (noFast ? ' ⚠️ Serwer nie ma jeszcze szybkiego modelu – odpowiada Bielik 4.5B.' : '');
+  }
+  document.querySelectorAll('#srvModelSeg button').forEach(b => b.addEventListener('click', () => { DziobLLM.setSrvModel(b.dataset.m); renderSpeed(); }));
+  document.querySelectorAll('#speedSeg button').forEach(b => b.addEventListener('click', () => { DziobLLM.setSpeed(b.dataset.s); renderSpeed(); }));
+  const hookSpeed = () => { if (window.DziobLLM && !hookSpeed.done) { hookSpeed.done = true; DziobLLM.onChange(renderSpeed); } };
+  hookSpeed(); window.addEventListener('dziobllm', hookSpeed);
   { const t = $('#crossMemToggle'), M = window.DziobMemory;
     if (t && M) { t.checked = M.cross(); t.addEventListener('change', () => { M.setCross(t.checked); renderMemory(); }); } }
 

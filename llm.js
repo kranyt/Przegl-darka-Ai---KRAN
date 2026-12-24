@@ -231,13 +231,17 @@ let served = null;  // ostatnia odpowiedź: { cost } gdy z serwera
 const setCredits = c => { if (c && typeof c.left === 'number') { credits = { ...c, at: Date.now() }; emit(); } };
 const serverSet = () => !!(server && server.url) && !serverOff;
 const useServer = () => serverSet() && Date.now() - serverDownAt > 10000; // po błędzie: 10 s przerwy, potem znowu serwer
+// ustawienia: model na serwerze (dokladny = Bielik 4.5B, szybki = Bielik 1.5B) i szybkość odpowiedzi (fast | normal | exact)
+const SRV_MODEL_KEY = 'dziobsi:srvModel', SPEED_KEY = 'dziobsi:speed';
+let srvModel = (() => { try { return localStorage.getItem(SRV_MODEL_KEY) || 'dokladny'; } catch (e) { return 'dokladny'; } })();
+let speed = (() => { try { return localStorage.getItem(SPEED_KEY) || 'normal'; } catch (e) { return 'normal'; } })();
 async function viaServer(messages, maxTokens, opts = {}, timeoutMs = 40000, onText = null) {
   const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), timeoutMs); // (duży model na serwerze może potrzebować dłużej)
   try {
     const res = await fetch(server.url.replace(/\/+$/, '') + '/v1/chat/completions', {
       method: 'POST', signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', 'X-DziobSi-Device': deviceId, ...(server.key ? { Authorization: 'Bearer ' + server.key } : {}) },
-      body: JSON.stringify({ messages, max_tokens: maxTokens, temperature: opts.temperature || 0.3, top_p: 0.85, top_k: 30, min_p: 0.05,
+      body: JSON.stringify({ model: srvModel === 'szybki' ? 'szybki' : 'dziobsi', messages, max_tokens: maxTokens, temperature: opts.temperature || 0.3, top_p: 0.85, top_k: 30, min_p: 0.05,
         // bez kar frequency/presence – na serwerze rozbijały słowa („Kot y”); łagodna kara za powtórzenia wystarcza
         repeat_penalty: 1.1, repeat_last_n: 64, cache_prompt: true, stream: !!onText }),
     });
@@ -318,7 +322,9 @@ const emit = () => listeners.forEach(fn => { try { fn(api.info()); } catch (e) {
 
 let fakeCrash = false; // tylko do testów automatycznych
 async function generate(turns, onText, opts = {}) {
-  const maxTok = opts.short ? 40 : opts.creative ? 200 : (safe ? 56 : 72) + (opts.long ? 24 : 0);
+  let maxTok = opts.short ? 40 : opts.creative ? 200 : (safe ? 56 : 72) + (opts.long ? 24 : 0);
+  if (speed === 'fast') maxTok = Math.min(maxTok, opts.creative ? 110 : 50); // krócej = szybciej
+  else if (speed === 'exact') maxTok = Math.min(160, maxTok + 56);          // dłużej i dokładniej
   // bez modelu w telefonie zawsze pytamy serwer (przerwa po błędzie ma sens tylko, gdy jest zapas w telefonie)
   if (serverSet() && (useServer() || state !== 'ready')) {
     // na serwerze pamięć zawsze w instrukcji (jedna wiadomość systemowa pasuje do każdego szablonu rozmowy)
@@ -495,6 +501,9 @@ const api = {
   variants: () => Object.fromEntries(Object.entries(VARIANTS).map(([k, v]) => [k, v.mb])),
 
   _testCrash() { fakeCrash = true; },
+  settings: () => ({ srvModel, speed }),
+  setSrvModel(m) { srvModel = m === 'szybki' ? 'szybki' : 'dokladny'; try { localStorage.setItem(SRV_MODEL_KEY, srvModel); } catch (e) { /* brak */ } emit(); },
+  setSpeed(v) { speed = ['fast', 'normal', 'exact'].includes(v) ? v : 'normal'; try { localStorage.setItem(SPEED_KEY, speed); } catch (e) { /* brak */ } emit(); },
   reset(seed) {
     // seed = wiadomości otwartego czatu – model od razu zna całą tę rozmowę
     convo = Array.isArray(seed) ? seed.filter(m => m && m.content).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: String(m.content).slice(0, 600) })) : [];
@@ -557,11 +566,12 @@ async function chatOnce(userText, onText, opts = {}) {
     // krótki kontekst: ostatnie 3 wymiany, najwyżej ~1200 znaków
     if (convo.length > 80) convo = [...convo.slice(0, 2), ...convo.slice(-76)]; // początek rozmowy zostaje zawsze
     let text = await generate([...conv(), { role: 'user', content: ask }], onText, { long: !!(ctx || opts.attach), creative: LONG_OK.test(userText) });
-    if (ctx && text && copies(ctx.facts, text)) {
+    const quick = speed === 'fast'; // tryb szybki: bez dodatkowych poprawek (każda to kolejne liczenie)
+    if (!quick && ctx && text && copies(ctx.facts, text)) {
       const own = await generate([...conv(), { role: 'user', content: ask + '\n(Nie przepisuj – powiedz to prościej, swoimi słowami.)' }], onText, { long: true, temperature: 0.5 });
       if (own && !copies(ctx.facts, own)) text = own;
     }
-    if (text && /^(jak|co|kto|gdzie|kiedy|dlaczego|czemu|ile|napisz|opowiedz|podaj|wyja[sś]nij)/i.test(userText.trim()) && /nie jestem (pew|w stanie)|nie wiem,? jak|nie potrafi[eę]|nie umiem/i.test(text)) {
+    if (!quick && text && /^(jak|co|kto|gdzie|kiedy|dlaczego|czemu|ile|napisz|opowiedz|podaj|wyja[sś]nij)/i.test(userText.trim()) && /nie jestem (pew|w stanie)|nie wiem,? jak|nie potrafi[eę]|nie umiem/i.test(text)) {
       onText && onText('');
       const sure = await generate([...conv(), { role: 'user', content: ask + '\n(Odpowiedz konkretnie – znasz odpowiedź.)' }], onText, { temperature: 0.5, long: true, creative: LONG_OK.test(userText) });
       if (sure && !/nie jestem (pew|w stanie)|nie wiem,? jak|nie potrafi[eę]|nie umiem/i.test(sure)) text = sure;
@@ -586,7 +596,7 @@ async function chatOnce(userText, onText, opts = {}) {
     const prevs = convo.filter(m => m.role === 'assistant').slice(-3).map(m => m.content);
     const prev = prevs[prevs.length - 1];
     let fresh = dropRepeats(text, prevs);
-    if (fresh.length < 25 && prevs.length) {
+    if (!quick && fresh.length < 25 && prevs.length) {
       // całe zdanie już padło wcześniej – jedna krótka, szybka nowa próba
       onText && onText('');
       const again = await generate([...convo, { role: 'user', content: userText + '\n(Odpowiedz inaczej niż wcześniej.)' }], onText, { temperature: 0.55, short: true });

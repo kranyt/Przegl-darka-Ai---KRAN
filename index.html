@@ -191,6 +191,22 @@
             </div>
           </div>
           <div class="setting">
+            <span>Model na serwerze <small class="muted">mądry albo szybki</small></span>
+            <div class="seg" id="srvModelSeg">
+              <button data-m="dokladny">Bielik 4.5B</button>
+              <button data-m="szybki">Bielik 1.5B ⚡</button>
+            </div>
+          </div>
+          <div class="setting">
+            <span>Szybkość odpowiedzi</span>
+            <div class="seg" id="speedSeg">
+              <button data-s="fast">Szybka</button>
+              <button data-s="normal">Normalna</button>
+              <button data-s="exact">Dokładna</button>
+            </div>
+          </div>
+          <p class="muted" id="speedInfo"></p>
+          <div class="setting">
             <span>Model czatu</span>
             <select id="chatModelSet" class="model-pick"></select>
           </div>
@@ -229,7 +245,7 @@
           <p class="muted">Samodzielne AI na telefon. 5 000 000 słów, tryb Code, działa bez internetu
             (z internetem potrafi jeszcze więcej).</p>
           <p class="muted"><a href="LICENCJE.txt" target="_blank" rel="noopener">Licencje</a></p>
-          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.54.0</b></div>
+          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.55.0</b></div>
         </div>
       </div>
     </section>
