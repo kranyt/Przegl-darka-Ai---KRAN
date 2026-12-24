@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.55.0';
+  const APP_VERSION = '3.56.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -1512,17 +1512,19 @@
   });
   renderMemory();
   /* model na serwerze i szybkość odpowiedzi */
+  const ACC = ['mini', 'szybki', 'dokladny'];
   function renderSpeed() {
     const L = window.DziobLLM; if (!L || !L.settings) return;
     const st = L.settings(), cr = (L.info().credits || {});
-    document.querySelectorAll('#srvModelSeg button').forEach(b => b.classList.toggle('active', b.dataset.m === st.srvModel));
+    $('#accRange').value = String(Math.max(0, ACC.indexOf(st.srvModel)));
+    document.querySelectorAll('.acc-labels span').forEach((e, k) => e.classList.toggle('on', ACC[k] === st.srvModel));
     document.querySelectorAll('#speedSeg button').forEach(b => b.classList.toggle('active', b.dataset.s === st.speed));
-    const noFast = st.srvModel === 'szybki' && cr.models && !cr.models.includes('szybki');
-    $('#speedInfo').textContent = (st.srvModel === 'szybki' ? 'Bielik 1.5B: ok. 3× szybszy, ale prostsze odpowiedzi. ' : 'Bielik 4.5B: mądrzejszy, pisze wolniej. ') +
+    const missing = cr.models && !cr.models.includes(st.srvModel) && st.srvModel !== 'dokladny';
+    $('#speedInfo').textContent = ({ mini: 'Błyskawiczny: najszybszy, ale najprostsze odpowiedzi i więcej pomyłek. ', szybki: 'Zwykły (domyślny): szybki i wystarczająco mądry na co dzień. ', dokladny: 'Dokładny: najmądrzejszy, ale pisze ok. 3× wolniej. ' }[st.srvModel]) +
       ({ fast: 'Szybka: krótkie odpowiedzi, bez dodatkowych poprawek.', normal: 'Normalna: zwykła długość, z poprawkami błędów.', exact: 'Dokładna: dłuższe, pełniejsze odpowiedzi – trwa dłużej.' }[st.speed]) +
-      (noFast ? ' ⚠️ Serwer nie ma jeszcze szybkiego modelu – odpowiada Bielik 4.5B.' : '');
+      (missing ? ' ⚠️ Serwer nie ma jeszcze tego modelu – odpowiada inny, najbliższy.' : '');
   }
-  document.querySelectorAll('#srvModelSeg button').forEach(b => b.addEventListener('click', () => { DziobLLM.setSrvModel(b.dataset.m); renderSpeed(); }));
+  $('#accRange').addEventListener('input', e => { DziobLLM.setSrvModel(ACC[+e.target.value]); renderSpeed(); });
   document.querySelectorAll('#speedSeg button').forEach(b => b.addEventListener('click', () => { DziobLLM.setSpeed(b.dataset.s); renderSpeed(); }));
   const hookSpeed = () => { if (window.DziobLLM && !hookSpeed.done) { hookSpeed.done = true; DziobLLM.onChange(renderSpeed); } };
   hookSpeed(); window.addEventListener('dziobllm', hookSpeed);

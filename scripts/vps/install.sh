@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # DziobSi – WSPÓLNY serwer Mózgu AI dla wszystkich użytkowników aplikacji (VPS, Ubuntu 24.04 LTS lub nowsze).
-# Silnik: llama.cpp (llama-server), model: Bielik 1.5B v3 Instruct (ten sam co w telefonie).
+# Silnik: llama.cpp (llama-server) + polskie modele językowe (licencje: LICENCJE.txt).
 # Ustawione na: szybkie odpowiedzi, mało RAM-u, kilka rozmów naraz, limity na osobę (ochrona przed zapchaniem).
 #
 # Uruchom na serwerze (jako root):
 #   curl -fsSL https://raw.githubusercontent.com/kranyt/Przegl-darka-Ai---KRAN/ccr-b750805c-pi5q7j/scripts/vps/install.sh | sudo bash
 # Opcje (zmienne przed „bash”):
-#   MODEL=duzy (Bielik 4.5B, mądrzejszy; domyślnie przy 6 GB RAM i więcej) | standard (1.5B) | lekki (1.5B, najmniej RAM)
+#   MODEL=duzy (4.5B, mądrzejszy; domyślnie przy 6 GB RAM i więcej) | standard (1.5B) | lekki (1.5B, najmniej RAM)
+#   EXTRA=0 (bez dodatkowych modeli: zwykłego i błyskawicznego)
 #   DOMAIN=twoja.domena.pl   HTTPS=0 (tylko test, bez certyfikatu)
 #   CREDITS_LIMIT=0 (kredyty dzienne liczone automatycznie z liczby osób; liczba = stały przydział na telefon)
 #   CREDITS_TARGET=0.75 (serwer wykorzystany min. w 75%)  CREDITS_STEP=3 (przydział zmienia się co ~3 osoby)
@@ -64,7 +65,7 @@ rm -rf /tmp/llama.cpp
 fi
 mkdir -p "$DIR/models"
 
-log "Pobieram model Bielik (${MODEL})"
+log "Pobieram główny model AI (${MODEL})"
 hf_file() { # repozytorium + nazwa pliku GGUF w danej kwantyzacji (szukane w Hugging Face)
   local name="$1" quant="$2" repo f
   for repo in $(curl -fsSL --max-time 20 "https://huggingface.co/api/models?search=${name}&limit=20" | grep -oP '"id":"\K[^"]+' | grep -i gguf); do
@@ -79,19 +80,33 @@ case "$MODEL" in
 esac
 [ -n "${PICK:-}" ] || { echo "Nie znalazłem modelu ${MODEL} – spróbuj MODEL=standard"; exit 1; }
 REPO=$(echo "$PICK" | cut -d/ -f1-2); FILE=$(echo "$PICK" | cut -d/ -f3-)
-echo "   model: $REPO / $FILE"
+echo "   główny model: ${MODEL}"
 [ -s "$DIR/models/$FILE" ] || { curl -fL --retry 4 -o "$DIR/models/$FILE.part" "https://huggingface.co/$REPO/resolve/main/$FILE" && mv -f "$DIR/models/$FILE.part" "$DIR/models/$FILE"; }
 [ -s "$DIR/models/$FILE" ] || { echo "Nie udało się pobrać modelu"; exit 1; }
 echo "$REPO/$FILE" > "$DIR/model"
-# szybki model (Bielik 1.5B) obok mądrego – w aplikacji: Ustawienia → Model na serwerze
-FAST_FILE=""
-if [ "$MODEL" = duzy ] && [ "${FAST:-1}" = 1 ]; then
-  FAST_FILE="Bielik-1.5B-v3.0-Instruct-Q4_K_M.gguf"
-  log "Pobieram szybki model Bielik 1.5B"
-  [ -s "$DIR/models/$FAST_FILE" ] || { curl -fL --retry 4 -o "$DIR/models/$FAST_FILE.part" "https://huggingface.co/second-state/Bielik-1.5B-v3.0-Instruct-GGUF/resolve/main/$FAST_FILE" && mv -f "$DIR/models/$FAST_FILE.part" "$DIR/models/$FAST_FILE"; } || FAST_FILE=""
-  [ -s "$DIR/models/${FAST_FILE:-brak}" ] || FAST_FILE=""
+# dodatkowe modele – w aplikacji: Ustawienia → Dokładność (suwak)
+#   szybki = 1.5B Q4_K_M (domyślny w aplikacji), mini = 1.5B w najmniejszej kwantyzacji (najszybszy, najsłabszy)
+B15=second-state/Bielik-1.5B-v3.0-Instruct-GGUF
+get_model() { # $1 = lista plików do spróbowania (pierwszy, który się pobierze); wypisuje nazwę pliku
+  local f
+  for f in $1; do
+    [ -s "$DIR/models/$f" ] && { echo "$f"; return; }
+    curl -fsL --retry 3 -o "$DIR/models/$f.part" "https://huggingface.co/$B15/resolve/main/$f" && mv -f "$DIR/models/$f.part" "$DIR/models/$f" && { echo "$f"; return; }
+    rm -f "$DIR/models/$f.part"
+  done
+}
+FAST_FILE=""; TINY_FILE=""
+if [ "${EXTRA:-1}" = 1 ]; then
+  if [ "$MODEL" = duzy ]; then
+    log "Pobieram model zwykły (szybki)"
+    FAST_FILE=$(get_model "Bielik-1.5B-v3.0-Instruct-Q4_K_M.gguf")
+  fi
+  log "Pobieram model błyskawiczny (najszybszy)"
+  TINY_FILE=$(get_model "Bielik-1.5B-v3.0-Instruct-Q2_K.gguf Bielik-1.5B-v3.0-Instruct-Q3_K_S.gguf Bielik-1.5B-v3.0-Instruct-Q3_K_M.gguf")
+  [ "$TINY_FILE" = "$FILE" ] && TINY_FILE=""
 fi
-FAST_PORT=8081
+echo "   zwykły: $([ -n "$FAST_FILE" ] && echo tak || echo "główny") · błyskawiczny: $([ -n "$TINY_FILE" ] && echo tak || echo brak)"
+FAST_PORT=8081; TINY_PORT=8082
 # model dostaje 90% mocy całego serwera (CPUQuota), 10% zostaje dla nginx, kredytów i SSH
 QUOTA=$(( CORES * 90 ))
 
@@ -112,7 +127,7 @@ chown -R dziobsi: /etc/dziobsi "$DIR"; chmod 600 /etc/dziobsi/api-key
 #  CPUQuota             model może zająć 90% mocy serwera (reszta dla systemu, żeby serwer nie zamarzał)
 cat > /etc/systemd/system/dziobsi.service <<UNIT
 [Unit]
-Description=DziobSi – serwer Mózgu AI (llama.cpp + Bielik)
+Description=DziobSi – serwer Mózgu AI
 After=network-online.target
 
 [Service]
@@ -134,18 +149,18 @@ PrivateTmp=true
 [Install]
 WantedBy=multi-user.target
 UNIT
-if [ -n "$FAST_FILE" ]; then
-cat > /etc/systemd/system/dziobsi-fast.service <<UNIT
+extra_unit() { # $1 nazwa usługi, $2 plik modelu, $3 port, $4 alias
+  cat > /etc/systemd/system/$1.service <<UNIT
 [Unit]
-Description=DziobSi – szybki model (Bielik 1.5B)
+Description=DziobSi – dodatkowy model ($4)
 After=network-online.target
 
 [Service]
 User=dziobsi
-ExecStart=$DIR/llama-server -m $DIR/models/$FAST_FILE --host 127.0.0.1 --port $FAST_PORT \\
+ExecStart=$DIR/llama-server -m $DIR/models/$2 --host 127.0.0.1 --port $3 \\
   -c $(( 2048 * SLOTS )) -np $SLOTS -n 160 -b 256 -ub 256 -t $CORES -tb $CORES \\
   -fa on -ctk q8_0 -ctv q8_0 --cache-reuse 256 --cache-ram 64 \\
-  --no-ui --api-key-file /etc/dziobsi/api-key --alias dziobsi-szybki
+  --no-ui --api-key-file /etc/dziobsi/api-key --alias $4
 Restart=always
 RestartSec=3
 Nice=-5
@@ -159,11 +174,14 @@ PrivateTmp=true
 [Install]
 WantedBy=multi-user.target
 UNIT
-fi
+}
+[ -n "$FAST_FILE" ] && extra_unit dziobsi-fast "$FAST_FILE" $FAST_PORT dziobsi-szybki
+[ -n "$TINY_FILE" ] && extra_unit dziobsi-mini "$TINY_FILE" $TINY_PORT dziobsi-mini
 systemctl daemon-reload
 systemctl enable -q dziobsi
 systemctl restart dziobsi
 if [ -n "$FAST_FILE" ]; then systemctl enable -q dziobsi-fast; systemctl restart dziobsi-fast; else systemctl disable --now dziobsi-fast 2>/dev/null || true; fi
+if [ -n "$TINY_FILE" ]; then systemctl enable -q dziobsi-mini; systemctl restart dziobsi-mini; else systemctl disable --now dziobsi-mini 2>/dev/null || true; fi
 
 KREDYTY_OPIS=$([ "$CREDITS_LIMIT" -gt 0 ] && echo "${CREDITS_LIMIT} na telefon dziennie" || echo "dzienne, dzielone automatycznie wg liczby osób (co ${CREDITS_STEP} os.), serwer wykorzystany min. w $(awk "BEGIN{print $CREDITS_TARGET*100}")%")
 log "Kredyty: $KREDYTY_OPIS"
@@ -177,7 +195,7 @@ After=dziobsi.service
 
 [Service]
 User=dziobsi
-Environment=CREDITS_LIMIT=$CREDITS_LIMIT CREDITS_TARGET=$CREDITS_TARGET CREDITS_STEP=$CREDITS_STEP SLOTS=$SLOTS UPSTREAM=http://127.0.0.1:$PORT UPSTREAM_FAST=${FAST_FILE:+http://127.0.0.1:$FAST_PORT} CREDITS_DB=/var/lib/dziobsi/credits.db PORT=8090
+Environment=CREDITS_LIMIT=$CREDITS_LIMIT CREDITS_TARGET=$CREDITS_TARGET CREDITS_STEP=$CREDITS_STEP SLOTS=$SLOTS UPSTREAM=http://127.0.0.1:$PORT UPSTREAM_FAST=${FAST_FILE:+http://127.0.0.1:$FAST_PORT} UPSTREAM_TINY=${TINY_FILE:+http://127.0.0.1:$TINY_PORT} CREDITS_DB=/var/lib/dziobsi/credits.db PORT=8090
 StateDirectory=dziobsi
 ExecStart=/usr/bin/python3 $DIR/credits.py
 Restart=always
@@ -290,7 +308,7 @@ printf '   odpowiedź: %s\n   czas: %.1f s · RAM Mózgu AI: %s MB\n' "$ANS" "$(
 cat <<DONE
 
 ✅ Gotowe! Serwer obsługuje wszystkich użytkowników DziobSi (${SLOTS} odpowiedzi naraz – przy tłoku nikt nie czeka w kolejce, odpowiedzi liczą się tylko trochę dłużej).
-   model: $(cat $DIR/model) · kredyty: $KREDYTY_OPIS
+   modele: dokładny$([ -n "$FAST_FILE" ] && echo ", zwykły")$([ -n "$TINY_FILE" ] && echo ", błyskawiczny") · kredyty: $KREDYTY_OPIS
 Te dwie linijki wpisuje się RAZ do aplikacji (plik server-config.js) – użytkownicy nic nie ustawiają:
    adres:  $URL
    klucz:  $KEY

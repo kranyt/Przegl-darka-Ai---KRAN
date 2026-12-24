@@ -190,11 +190,11 @@
               <button data-v="lekki">Lekka</button>
             </div>
           </div>
-          <div class="setting">
-            <span>Model na serwerze <small class="muted">mądry albo szybki</small></span>
-            <div class="seg" id="srvModelSeg">
-              <button data-m="dokladny">Bielik 4.5B</button>
-              <button data-m="szybki">Bielik 1.5B ⚡</button>
+          <div class="setting acc-set">
+            <span>Dokładność <small class="muted">wybiera model AI</small></span>
+            <div class="acc">
+              <input type="range" id="accRange" min="0" max="2" step="1" value="1" aria-label="Dokładność">
+              <div class="acc-labels"><span>⚡ Błyskawiczny</span><span>Zwykły</span><span>🎯 Dokładny</span></div>
             </div>
           </div>
           <div class="setting">
@@ -245,7 +245,7 @@
           <p class="muted">Samodzielne AI na telefon. 5 000 000 słów, tryb Code, działa bez internetu
             (z internetem potrafi jeszcze więcej).</p>
           <p class="muted"><a href="LICENCJE.txt" target="_blank" rel="noopener">Licencje</a></p>
-          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.55.0</b></div>
+          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.56.0</b></div>
         </div>
       </div>
     </section>

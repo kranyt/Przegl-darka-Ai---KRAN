@@ -41,7 +41,8 @@ TIERS = {
     'big': {'table': 'ads_big', 'seconds': AD2_SECONDS, 'need': AD2_PER_REWARD, 'reward': AD2_REWARD, 'max': AD2_MAX_REWARDS},
 }
 UPSTREAM = os.environ.get('UPSTREAM', 'http://127.0.0.1:8080')
-UPSTREAM_FAST = os.environ.get('UPSTREAM_FAST', '')  # szybki model (Bielik 1.5B); puste = tylko główny
+UPSTREAM_FAST = os.environ.get('UPSTREAM_FAST', '')  # model zwykły (1.5B); puste = główny
+UPSTREAM_TINY = os.environ.get('UPSTREAM_TINY', '')  # model błyskawiczny (najmniejszy); puste = zwykły albo główny
 DB = os.environ.get('CREDITS_DB', '/var/lib/dziobsi/credits.db')
 PORT = int(os.environ.get('PORT', '8090'))
 
@@ -126,7 +127,7 @@ def info(device):
             'ads': tinfo('small'), 'ads_big': tinfo('big'), 'carry_over': False,
             'reset_in': seconds_to_midnight(), 'daily': True, 'people_basis': p['users_basis'],
             'slow': bool(total >= p['budget'] and not FIXED),
-            'models': ['dokladny', 'szybki'] if UPSTREAM_FAST else ['dokladny']}
+            'models': ['dokladny', 'szybki'] + (['mini'] if UPSTREAM_TINY else [])}
 
 
 def charge(device, cost):
@@ -226,7 +227,12 @@ class H(BaseHTTPRequestHandler):
             return json.loads(r.read())
 
     def upstream(self):
-        return UPSTREAM_FAST if (UPSTREAM_FAST and getattr(self, 'fast', False)) else UPSTREAM
+        m = getattr(self, 'model', '')
+        if m == 'mini':
+            return UPSTREAM_TINY or UPSTREAM_FAST or UPSTREAM
+        if m == 'szybki':
+            return UPSTREAM_FAST or UPSTREAM
+        return UPSTREAM
 
     def relay(self, d, raw):
         """odpowiedź na bieżąco (strumień): pierwsze słowa po ~1 s zamiast czekania na całość"""
@@ -321,7 +327,7 @@ class H(BaseHTTPRequestHandler):
             req = json.loads(raw)
             req['max_tokens'] = max(8, min(int(req.get('max_tokens') or 160), 160, st['left'] - PER_QUESTION if st['left'] > PER_QUESTION + 8 else 8))
             stream = bool(req.get('stream'))
-            self.fast = req.get('model') == 'szybki'
+            self.model = str(req.get('model') or '')
             if stream:
                 req['stream_options'] = {'include_usage': True}
             raw = json.dumps(req).encode()

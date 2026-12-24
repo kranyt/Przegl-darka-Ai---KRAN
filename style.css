@@ -377,3 +377,10 @@ body.on-chat .top .credit-chip:not([hidden]) { display: inline-block; }
 .edit-tools input[type=range] { width: 90px; }
 .edit-hint { font-size: 12px; margin: 8px 0 0; }
 #paintCanvas.brush { cursor: crosshair; touch-action: none; }
+
+/* suwak dokładności (wybór modelu) */
+.acc-set{flex-wrap:wrap;gap:10px}
+.acc{flex:1 1 100%;display:flex;flex-direction:column;gap:6px}
+#accRange{width:100%;accent-color:#c96442;height:28px}
+.acc-labels{display:flex;justify-content:space-between;font-size:12px;opacity:.65}
+.acc-labels span.on{opacity:1;font-weight:700;color:#c96442}

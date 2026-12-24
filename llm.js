@@ -231,9 +231,10 @@ let served = null;  // ostatnia odpowiedź: { cost } gdy z serwera
 const setCredits = c => { if (c && typeof c.left === 'number') { credits = { ...c, at: Date.now() }; emit(); } };
 const serverSet = () => !!(server && server.url) && !serverOff;
 const useServer = () => serverSet() && Date.now() - serverDownAt > 10000; // po błędzie: 10 s przerwy, potem znowu serwer
-// ustawienia: model na serwerze (dokladny = Bielik 4.5B, szybki = Bielik 1.5B) i szybkość odpowiedzi (fast | normal | exact)
+// ustawienia: dokładność = model na serwerze (mini = błyskawiczny, szybki = zwykły – domyślny, dokladny = najmądrzejszy) i szybkość odpowiedzi (fast | normal | exact)
 const SRV_MODEL_KEY = 'dziobsi:srvModel', SPEED_KEY = 'dziobsi:speed';
-let srvModel = (() => { try { return localStorage.getItem(SRV_MODEL_KEY) || 'dokladny'; } catch (e) { return 'dokladny'; } })();
+const SRV_MODELS = ['mini', 'szybki', 'dokladny'];
+let srvModel = (() => { try { const m = localStorage.getItem(SRV_MODEL_KEY); return SRV_MODELS.includes(m) ? m : 'szybki'; } catch (e) { return 'szybki'; } })();
 let speed = (() => { try { return localStorage.getItem(SPEED_KEY) || 'normal'; } catch (e) { return 'normal'; } })();
 async function viaServer(messages, maxTokens, opts = {}, timeoutMs = 40000, onText = null) {
   const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), timeoutMs); // (duży model na serwerze może potrzebować dłużej)
@@ -241,7 +242,7 @@ async function viaServer(messages, maxTokens, opts = {}, timeoutMs = 40000, onTe
     const res = await fetch(server.url.replace(/\/+$/, '') + '/v1/chat/completions', {
       method: 'POST', signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', 'X-DziobSi-Device': deviceId, ...(server.key ? { Authorization: 'Bearer ' + server.key } : {}) },
-      body: JSON.stringify({ model: srvModel === 'szybki' ? 'szybki' : 'dziobsi', messages, max_tokens: maxTokens, temperature: opts.temperature || 0.3, top_p: 0.85, top_k: 30, min_p: 0.05,
+      body: JSON.stringify({ model: srvModel === 'dokladny' ? 'dziobsi' : srvModel, messages, max_tokens: maxTokens, temperature: opts.temperature || 0.3, top_p: 0.85, top_k: 30, min_p: 0.05,
         // bez kar frequency/presence – na serwerze rozbijały słowa („Kot y”); łagodna kara za powtórzenia wystarcza
         repeat_penalty: 1.1, repeat_last_n: 64, cache_prompt: true, stream: !!onText }),
     });
@@ -502,7 +503,7 @@ const api = {
 
   _testCrash() { fakeCrash = true; },
   settings: () => ({ srvModel, speed }),
-  setSrvModel(m) { srvModel = m === 'szybki' ? 'szybki' : 'dokladny'; try { localStorage.setItem(SRV_MODEL_KEY, srvModel); } catch (e) { /* brak */ } emit(); },
+  setSrvModel(m) { srvModel = SRV_MODELS.includes(m) ? m : 'szybki'; try { localStorage.setItem(SRV_MODEL_KEY, srvModel); } catch (e) { /* brak */ } emit(); },
   setSpeed(v) { speed = ['fast', 'normal', 'exact'].includes(v) ? v : 'normal'; try { localStorage.setItem(SPEED_KEY, speed); } catch (e) { /* brak */ } emit(); },
   reset(seed) {
     // seed = wiadomości otwartego czatu – model od razu zna całą tę rozmowę
