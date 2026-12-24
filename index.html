@@ -34,9 +34,30 @@
       <span id="brandTitle">DziobSi</span>
       <select id="chatModel" class="model-pick" aria-label="Model czatu"></select>
       <button id="creditChip" class="credit-chip" type="button" hidden title="Kredyty"></button>
+      <button id="accChip" class="acc-chip" type="button" aria-expanded="false" title="Dokładność i szybkość">Zwykły</button>
     </div>
     <span class="status" id="status">…</span>
   </header>
+
+  <!-- dokładność i szybkość – na ekranie czatu -->
+  <div id="accPanel" class="acc-panel glass" hidden>
+          <div class="setting acc-set">
+            <span>Dokładność <small class="muted">wybiera model AI</small></span>
+            <div class="acc">
+              <input type="range" id="accRange" min="0" max="2" step="1" value="1" aria-label="Dokładność">
+              <div class="acc-labels"><span>⚡ Błyskawiczny</span><span>Zwykły</span><span>🎯 Dokładny</span></div>
+            </div>
+          </div>
+          <div class="setting">
+            <span>Szybkość odpowiedzi</span>
+            <div class="seg" id="speedSeg">
+              <button data-s="fast">Szybka</button>
+              <button data-s="normal">Normalna</button>
+              <button data-s="exact">Dokładna</button>
+            </div>
+          </div>
+          <p class="muted" id="speedInfo"></p>
+  </div>
 
   <main>
     <!-- CZAT -->
@@ -190,22 +211,6 @@
               <button data-v="lekki">Lekka</button>
             </div>
           </div>
-          <div class="setting acc-set">
-            <span>Dokładność <small class="muted">wybiera model AI</small></span>
-            <div class="acc">
-              <input type="range" id="accRange" min="0" max="2" step="1" value="1" aria-label="Dokładność">
-              <div class="acc-labels"><span>⚡ Błyskawiczny</span><span>Zwykły</span><span>🎯 Dokładny</span></div>
-            </div>
-          </div>
-          <div class="setting">
-            <span>Szybkość odpowiedzi</span>
-            <div class="seg" id="speedSeg">
-              <button data-s="fast">Szybka</button>
-              <button data-s="normal">Normalna</button>
-              <button data-s="exact">Dokładna</button>
-            </div>
-          </div>
-          <p class="muted" id="speedInfo"></p>
           <div class="setting">
             <span>Model czatu</span>
             <select id="chatModelSet" class="model-pick"></select>
@@ -245,7 +250,7 @@
           <p class="muted">Samodzielne AI na telefon. 5 000 000 słów, tryb Code, działa bez internetu
             (z internetem potrafi jeszcze więcej).</p>
           <p class="muted"><a href="LICENCJE.txt" target="_blank" rel="noopener">Licencje</a></p>
-          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.56.0</b></div>
+          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.57.0</b></div>
         </div>
       </div>
     </section>

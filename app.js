@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.56.0';
+  const APP_VERSION = '3.57.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -1517,6 +1517,7 @@
     const L = window.DziobLLM; if (!L || !L.settings) return;
     const st = L.settings(), cr = (L.info().credits || {});
     $('#accRange').value = String(Math.max(0, ACC.indexOf(st.srvModel)));
+    $('#accChip').textContent = { mini: '⚡ Błyskawiczny', szybki: '⚖️ Zwykły', dokladny: '🎯 Dokładny' }[st.srvModel];
     document.querySelectorAll('.acc-labels span').forEach((e, k) => e.classList.toggle('on', ACC[k] === st.srvModel));
     document.querySelectorAll('#speedSeg button').forEach(b => b.classList.toggle('active', b.dataset.s === st.speed));
     const missing = cr.models && !cr.models.includes(st.srvModel) && st.srvModel !== 'dokladny';
@@ -1524,6 +1525,9 @@
       ({ fast: 'Szybka: krótkie odpowiedzi, bez dodatkowych poprawek.', normal: 'Normalna: zwykła długość, z poprawkami błędów.', exact: 'Dokładna: dłuższe, pełniejsze odpowiedzi – trwa dłużej.' }[st.speed]) +
       (missing ? ' ⚠️ Serwer nie ma jeszcze tego modelu – odpowiada inny, najbliższy.' : '');
   }
+  const accChip = $('#accChip'), accPanel = $('#accPanel');
+  accChip.addEventListener('click', e => { e.stopPropagation(); accPanel.hidden = !accPanel.hidden; accChip.setAttribute('aria-expanded', String(!accPanel.hidden)); });
+  document.addEventListener('click', e => { if (!accPanel.hidden && !accPanel.contains(e.target) && e.target !== accChip) { accPanel.hidden = true; accChip.setAttribute('aria-expanded', 'false'); } });
   $('#accRange').addEventListener('input', e => { DziobLLM.setSrvModel(ACC[+e.target.value]); renderSpeed(); });
   document.querySelectorAll('#speedSeg button').forEach(b => b.addEventListener('click', () => { DziobLLM.setSpeed(b.dataset.s); renderSpeed(); }));
   const hookSpeed = () => { if (window.DziobLLM && !hookSpeed.done) { hookSpeed.done = true; DziobLLM.onChange(renderSpeed); } };
