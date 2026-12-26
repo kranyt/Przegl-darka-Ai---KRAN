@@ -1,2 +1,55 @@
 # Przegl-darka-Ai---KRAN
 Przeglądarka używa Sztucznej Inteligencji Gemini
+
+# Mango Coast – gra na telefon
+
+Oryginalna gra akcji z otwartym światem w słonecznym, fikcyjnym mieście inspirowanym Miami. Działa w przeglądarce telefonu (WebGL 2), bez instalacji. Można ją dodać do ekranu głównego i grać offline.
+
+![Jazda bulwarem](docs/jazda.jpg)
+![Łódź w zatoce](docs/lodz.jpg)
+![Plaża](docs/plaza.jpg)
+
+## Uruchomienie
+
+```sh
+cd game && python3 -m http.server 8080   # potem http://localhost:8080
+```
+
+Nie ma etapu budowania. Na GitHub Pages wystarczy udostępnić katalog `game/`. Dopisek `?fps` w adresie pokazuje liczbę klatek, `?q=niska|srednia|wysoka` wymusza jakość.
+
+## Co jest w grze
+
+- miasto ok. 1,2 × 1 km: plaża i bulwar art déco, zatoka z dwiema groblami, centrum z wieżowcami, port, magazyny z muralami, wille, wyspa i molo
+- 6 misji fabularnych, kursy taxi, napady na sklepy, 20 ukrytych złotych mango
+- dwie postacie do przełączania, 5 modeli aut i łódź, ruch uliczny z sygnalizacją, przechodnie
+- 5 poziomów poszukiwań: radiowozy, policjanci, śmigłowiec. Policja szuka w ostatnim znanym miejscu, a zmiana auta poza jej wzrokiem pomaga uciec
+- pełna doba, burze, trzy stacje radiowe z muzyką generowaną na żywo
+
+## Sterowanie
+
+| | Telefon | Klawiatura | Pad |
+|---|---|---|---|
+| Ruch, kamera | lewa i prawa strona ekranu | WASD i mysz | gałki |
+| Auto | ikona auta | F | Y |
+| Akcja, misja, sklep | żółty przycisk | E | X |
+| Broń, strzał | ikony | Q, lewy przycisk | LB, RT |
+| Skok, drift | ikona, Drift | Spacja | A, RB |
+
+## Jak to powstało
+
+| Katalog | Zawartość |
+|---|---|
+| `tools/blender/` | skrypty Blendera (`bpy`): postacie, auta, rekwizyty, palmy i ich impostory, ikona |
+| `tools/textures.py` | 24 materiały PBR miasta liczone z map wysokości |
+| `game/js/` | silnik i logika gry (three.js) |
+| `game/tests/` | testy rozgrywki i misji: `node game/tests/run.cjs game/tests/missions.cjs` (wymaga Playwright) |
+
+Unreal Engine nie jest użyty.
+
+Optymalizacja: całe miasto to jeden materiał z tablicą tekstur, auta i rekwizyty są rysowane instancjami, palmy mają LOD i impostory, światło setek latarni i neonów siedzi w jednej teksturze, a rozdzielczość sama dopasowuje się do płynności.
+
+## Licencje
+
+- three.js: MIT. Kroje Big Shoulders Display i Barlow Condensed: SIL OFL 1.1.
+- Postacie: na bazie siatki, skór, ubrań i włosów MakeHuman. Projekt udostępnia te zasoby na CC0; użyta paczka npm `makehuman-data` pochodzi z 2017 r., sprzed tej zmiany, i ma jeszcze w metadanych AGPL3.
+- Reszta (pojazdy, miasto, tekstury, dźwięk, muzyka, fabuła) powstała dla tej gry.
