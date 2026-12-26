@@ -31,7 +31,8 @@ Bez zmiennej `KEYSTORE` plik jest podpisany kluczem testowym. Do Google Play pot
 
 - miasto ok. 1,2 × 1 km: plaża i bulwar art déco, zatoka z dwiema groblami, centrum z wieżowcami, port, magazyny z muralami, wille, wyspa i molo
 - 6 misji fabularnych, kursy taxi, napady na sklepy, 20 ukrytych złotych mango
-- dwie postacie do przełączania, 5 modeli aut i łódź, ruch uliczny z sygnalizacją, przechodnie
+- dwie postacie do przełączania, 8 modeli pojazdów (także autobus i van) oraz łódź
+- żywe miasto: 32–72 auta w ruchu i 56–160 przechodniów naraz, zależnie od jakości. Kierowcy ustępują pierwszeństwa i omijają przeszkody, a ludzie czekają na światłach, siedzą w kawiarniach, rozmawiają w grupkach i opalają się
 - 5 poziomów poszukiwań: radiowozy, policjanci, śmigłowiec. Policja szuka w ostatnim znanym miejscu, a zmiana auta poza jej wzrokiem pomaga uciec
 - pełna doba, burze, trzy stacje radiowe z muzyką generowaną na żywo
 
@@ -56,7 +57,7 @@ Bez zmiennej `KEYSTORE` plik jest podpisany kluczem testowym. Do Google Play pot
 
 Unreal Engine nie jest użyty.
 
-Optymalizacja: całe miasto to jeden materiał z tablicą tekstur, auta i rekwizyty są rysowane instancjami, palmy mają LOD i impostory, światło setek latarni i neonów siedzi w jednej teksturze, a rozdzielczość sama dopasowuje się do płynności.
+Optymalizacja: całe miasto to jeden materiał z tablicą tekstur, auta i rekwizyty są rysowane instancjami, palmy mają LOD i impostory, dalszy tłum odtwarza animacje wypalone w teksturze, światło setek latarni i neonów siedzi w jednej teksturze, a rozdzielczość sama dopasowuje się do płynności.
 
 ## Licencje
 

@@ -2,9 +2,9 @@
 import { THREE, G, clamp, lerp, smooth } from './util.js';
 const V2 = THREE.Vector2, V3 = THREE.Vector3, C3 = THREE.Color;
 export const QUAL = {
-  niska: { px: .8, msaa: 0, shadow: 0, bloom: 0, tex: 256, dist: .6, peds: 7, cars: 12, aniso: 2 },
-  srednia: { px: 1.15, msaa: 2, shadow: 1024, bloom: 1, tex: 512, dist: .8, peds: 11, cars: 18, aniso: 4 },
-  wysoka: { px: 1.6, msaa: 4, shadow: 2048, bloom: 1, tex: 512, dist: 1, peds: 15, cars: 24, aniso: 8 },
+  niska: { px: .8, msaa: 0, shadow: 0, bloom: 0, tex: 256, dist: .6, lod: .6, peds: 56, rigs: 5, cars: 32, npc: 512, aniso: 2 },
+  srednia: { px: 1.15, msaa: 2, shadow: 1024, bloom: 1, tex: 512, dist: .8, lod: .8, peds: 105, rigs: 9, cars: 52, npc: 768, aniso: 4 },
+  wysoka: { px: 1.6, msaa: 4, shadow: 2048, bloom: 1, tex: 512, dist: 1, lod: 1.2, peds: 160, rigs: 14, cars: 72, npc: 1024, aniso: 8 },
 };
 export const LM = 1400; // zasieg mapy swiatel w metrach
 Object.assign(G.u, {
@@ -18,11 +18,12 @@ const U_DECL = `uniform float uTime,uNight,uWet,uFogD,uFlash; uniform sampler2D 
 let pid = 0;
 /** dokleja do materialu three wspolne oswietlenie: mapa latarni/AO, mgla powietrzna, mokre powierzchnie */
 export function patch(mat, o = {}) {
-  const key = 'p' + (pid++);
+  const key = o.key || 'p' + (pid++);
   mat.customProgramCacheKey = () => key;
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, G.u, o.uniforms || {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWP;\n${o.vDecl || ''}`)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${o.vNorm || ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${o.vBegin || ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>\nvec4 wp_=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwp_=instanceMatrix*wp_;\n#endif\nvWP=(modelMatrix*wp_).xyz;\n${o.vEnd || ''}`);
     let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${U_DECL}\n${SKYFN}\nfloat h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\n${o.fDecl || ''}`);
@@ -141,7 +142,7 @@ export class Gfx {
 }
 // ---------------------------------------------------------------- tekstury
 export const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Brak pliku ' + src)); i.src = src; });
-export async function tex(src, { srgb = false, wrap = true, aniso = 4 } = {}) { const t = new THREE.Texture(await loadImg(src)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.needsUpdate = true; return t; }
+export async function tex(src, { srgb = false, wrap = true, aniso = 4, size = 0 } = {}) { let im = await loadImg(src); if (size && im.width > size) { try { im = await createImageBitmap(im, { resizeWidth: size, resizeHeight: size, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { } } const t = new THREE.Texture(im); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.needsUpdate = true; return t; }
 export async function cityArrays(q) {
   const N = 24, S = q.tex, im = await Promise.all(['a', 'n', 'm'].map(k => loadImg(`assets/tex/city_${k}.webp`))), c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }), A = new Uint8Array(S * S * 4 * N), B = new Uint8Array(S * S * 4 * N);
   for (let l = 0; l < N; l++) { const g = i => { x.drawImage(im[i], 0, l * 512, 512, 512, 0, 0, S, S); return x.getImageData(0, 0, S, S).data; }; const a = g(0), n = g(1), m = g(2), o = l * S * S * 4;

@@ -64,16 +64,16 @@ def curl(B):
     return B
 WK=np.stack([W[b]+(sum(W[f] for f in FING if f.endswith(b[-2:])) if b.startswith('hand') else 0) for b in KEEP],1)
 WK/=np.maximum(WK.sum(1,keepdims=True),1e-6)
-def human(sex,eth,mus,wei,h=0,extra=()):
+def human(sex,eth,mus,wei,h=0,extra=(),age='young'):
     B=V.copy()
-    for e,w in eth.items(): B+=target(f'macrodetails/{e}-{sex}-young',w)
+    for e,w in eth.items(): B+=target(f'macrodetails/{e}-{sex}-{age}',w)
     ms={-1:'minmuscle',0:'averagemuscle',1:'maxmuscle'}; ws={-1:'minweight',0:'averageweight',1:'maxweight'}
     def ax(v): return {0:1-abs(v),int(np.sign(v)) or 1:abs(v)}
     for m,a in ax(mus).items():
         for w,b in ax(wei).items():
             if a*b>0:
-                B+=target(f'macrodetails/universal-{sex}-young-{ms[m]}-{ws[w]}',a*b)
-                if h: B+=target(f'macrodetails/height/{sex}-young-{ms[m]}-{ws[w]}-{"max" if h>0 else "min"}height',a*b*abs(h))
+                B+=target(f'macrodetails/universal-{sex}-{age}-{ms[m]}-{ws[w]}',a*b)
+                if h: B+=target(f'macrodetails/height/{sex}-{age}-{ms[m]}-{ws[w]}-{"max" if h>0 else "min"}height',a*b*abs(h))
     for t,w in extra: B+=target(t,w)
     return curl(B)
 def proxy(kind,name):
@@ -136,6 +136,7 @@ SK=dict(wf=S+'young_caucasian_female/textures/young_lightskinned_female_diffuse.
  af=S+'young_african_female/textures/young_darkskinned_female_diffuse.png',asf=S+'young_asian_female/textures/young_lightskinned_female_diffuse3.png',
  wm=S+'young_caucasian_male/textures/young_lightskinned_male_diffuse.png',wm2=S+'young_caucasian_male/textures/young_lightskinned_male_diffuse2.png',
  am=S+'young_african_male/textures/young_darkskinned_male_diffuse.png',asm=S+'young_asian_male/textures/young_lightskinned_male_diffuse3.png',
+ om=S+'old_caucasian_male/textures/old_lightskinned_male_diffuse.png',oaf=S+'old_african_female/textures/old_darkskinned_female_diffuse.png',
  mm=S+'middleage_caucasian_male/textures/middleage_lightskinned_male_diffuse.png',mam=S+'middleage_african_male/textures/middleage_darkskinned_male_diffuse.png')
 TEE=[(0,0,1,.415),(.73,.55,1,.87)]
 def tee(p): return [(r,p) for r in TEE]
@@ -152,6 +153,10 @@ C={
 'f_jog':dict(sex='female',eth={'asian':1},mus=.5,wei=-.4,h=.35,skin='asf',suit='female_sportsuit01',tex=lambda:cloth('female_sportsuit01',tee(flat('#20c4b0'))),shoes='shoes05',hair='ponytail01',htint=(.3,.28,.3),eye='brown',brow='eyebrow001'),
 'f_beach':dict(sex='female',eth={'caucasian':1},mus=0,wei=0,h=-.1,skin='wf2',suit='female_casualsuit02',tex=lambda:cloth('female_casualsuit02',tee(stripes('#f7f3ea','#2e6fa7'))),shoes='shoes02',hair='bob02',eye='blue',brow='eyebrow001'),
 'f_town':dict(sex='female',eth={'african':1},mus=.1,wei=.3,skin='af',suit='female_casualsuit01',tex=lambda:cloth('female_casualsuit01',tee(tropical('#f6c445','#ef8b3a','#f7dc83','#d64550'))),shoes='shoes05',hair='Braid01',eye='brown',brow='eyebrow001'),
+'m_old':dict(sex='male',age='old',eth={'caucasian':1},mus=-.2,wei=.35,skin='om',suit='male_casualsuit03',tex=lambda:cloth('male_casualsuit03',tint=(1.25,1.15,1.0),gray=.8),shoes='shoes01',hair='short02',htint=(1.9,1.9,1.95),eye='blue',brow='eyebrow002'),
+'f_old':dict(sex='female',age='old',eth={'african':1},mus=-.1,wei=.5,skin='oaf',suit='female_elegantsuit01',tex=lambda:cloth('female_elegantsuit01',tint=(1.7,.9,1.25),gray=.6),shoes='shoes01',hair='afro01',htint=(3.2,3.2,3.2),eye='brown',brow='eyebrow001'),
+'m_jacket':dict(sex='male',eth={'asian':.6,'caucasian':.4},mus=.2,wei=-.2,h=.1,skin='asm',suit='male_casualsuit05',tex=lambda:cloth('male_casualsuit05',tint=(1.5,1.15,.85),gray=.5),shoes='shoes02',hair='short01',eye='brown',brow='eyebrow001'),
+'f_run':dict(sex='female',eth={'african':.7,'caucasian':.3},mus=.5,wei=-.3,h=.2,skin='af',stint=(1.2,1.12,1.05),suit='female_sportsuit01',tex=lambda:cloth('female_sportsuit01',tee(flat('#ff7a59'))),shoes='shoes05',hair='afro01',eye='brown',brow='eyebrow001'),
 }
 def cop():
     im=cloth('male_casualsuit01',tint=(.55,.62,.85),gray=.85); d=ImageDraw.Draw(im)
@@ -163,8 +168,8 @@ def slotuv(uv,s):
 def yup(v): return np.stack([v[:,0],-v[:,2],v[:,1]],1)*.1   # dm y-up -> m z-up, twarz w -Y
 def build(name,c):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    B=human(c['sex'],c['eth'],c['mus'],c['wei'],c.get('h',0),c.get('extra',()))
-    tri=c.get('tri',(3000,2300,1500,500))
+    B=human(c['sex'],c['eth'],c['mus'],c['wei'],c.get('h',0),c.get('extra',()),c.get('age','young'))
+    LOD=os.environ.get('LOD'); tri=(520,560,300,70) if LOD else c.get('tri',(3000,2300,1500,500))
     suit=proxy('clothes',c['suit']); shoes=proxy('clothes',c['shoes']); hair=proxy('hair',c['hair']); eyes=proxy('eyes','Low-Poly'); brow=proxy('eyebrows',c['brow'])
     dele=suit['dele']|shoes['dele']
     gy=min(fit(shoes,B)[:,1].min(),B[:13380,1].min())
@@ -173,6 +178,7 @@ def build(name,c):
     parts.append(('skin',B,[F[i] for i in fb],[FT[i] for i in fb],UV,WK,tri[0]))
     for s,P,t in (('suit',suit,tri[1]),('hair',hair,tri[2]),('shoes',shoes,tri[3]*2),('eyes',eyes,9999),('brow',brow,200)):
         parts.append((s,fit(P,B),P['f'],P['t'],P['uv'],fitw(P),t))
+    if LOD: parts=parts[:4]
     obs=[]
     for s,v,f,t,uv,w,tr in parts:
         used=np.unique(np.concatenate([np.array(q) for q in f])); mp=-np.ones(len(v),int); mp[used]=range(len(used))
@@ -211,6 +217,8 @@ def build(name,c):
     bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active=ob
     bpy.ops.object.vertex_group_limit_total(limit=4); bpy.ops.object.vertex_group_normalize_all(lock_active=False)
     ob.data.materials.clear()
+    if LOD:
+        bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath=f'{OUT}/{name}_lod.glb',export_format='GLB',export_materials='NONE',export_animations=False,use_selection=True,export_yup=True); print('LOD',name,sum(len(p.vertices)-2 for p in ob.data.polygons)); return ob,ao
     # atlas
     skin=np.asarray(tex(D+'/'+SK[c['skin']],'RGB'))/255.; skin=np.clip(skin*np.array(c.get('stint',(1,1,1))),0,1)
     skin=np.clip(skin*(1+(rng.rand(512,512,1)-.5)*.035),0,1)

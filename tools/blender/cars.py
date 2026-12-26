@@ -23,6 +23,15 @@ C={
 'pickup':dict(L=5.6,wr=.41,wb=1.75,wbr=-1.75,top=[(-2.8,1.1),(-2.7,1.12),(-1.0,1.13),(-.98,1.2),(-.82,1.72),(-.5,1.82),(.3,1.81),(.6,1.72),(1.2,1.22),(1.7,1.16),(2.6,1.04),(2.8,.9)],
   sh=[(-2.8,1.06),(-1,1.09),(1.2,1.10),(2.2,1.06),(2.6,.98),(2.8,.86)],bot=[(-2.8,.52),(-2.5,.4),(2.5,.36),(2.8,.42)],w=[(-2.8,.93),(-2.7,.97),(-1.7,.99),(0,.97),(1.7,.99),(2.5,.96),(2.74,.88),(2.8,.8)],roof=.75,
   ws=(.62,1.18),rg=(-.99,-.8),win=(-.74,1.02),bp=.12,doors=[-.72,.14,1.08],hl='block',tl='vert',vent=False,clad=True,bed=True),
+'hatch':dict(L=4.05,wr=.33,wb=1.27,wbr=-1.25,top=[(-2.02,1.0),(-1.95,1.18),(-1.6,1.42),(-.8,1.52),(0,1.51),(.25,1.47),(.98,1.08),(1.4,1.0),(1.9,.84),(2.02,.72)],
+  sh=[(-2.02,.94),(-1.4,1.0),(-.2,.96),(.9,.95),(1.5,.88),(1.9,.76),(2.02,.64)],bot=[(-2.02,.38),(-1.8,.24),(1.8,.2),(2.02,.26)],w=[(-2.02,.78),(-1.9,.87),(-1.2,.90),(0,.89),(1.25,.90),(1.8,.84),(1.95,.74),(2.02,.62)],roof=.64,
+  ws=(.27,.95),rg=(-1.93,-1.55),win=(-1.62,.80),bp=-.35,doors=[-.42,.84],hl='sweep',tl='vert',vent=False),
+'van':dict(L=5.6,wr=.36,wb=1.85,wbr=-1.75,top=[(-2.8,2.2),(-2.74,2.36),(-2.5,2.42),(0,2.44),(1.15,2.40),(1.4,2.28),(2.2,1.36),(2.5,1.22),(2.74,1.06),(2.8,.94)],
+  sh=[(-2.8,1.16),(-1,1.18),(1.2,1.16),(2.2,1.14),(2.5,1.06),(2.8,.84)],bot=[(-2.8,.44),(-2.5,.32),(2.5,.28),(2.8,.34)],w=[(-2.8,.96),(-2.7,.99),(-1.7,1.0),(0,1.0),(1.8,1.0),(2.5,.95),(2.74,.85),(2.8,.76)],roof=.86,
+  ws=(1.40,2.18),rg=(-2.79,-2.72),win=(.95,2.0),bp=None,doors=[-.9,.85,1.95],hl='block',tl='vert',vent=False,clad=True,fy=1.1,fz=2.6),
+'bus':dict(L=10.6,wr=.48,wb=3.2,wbr=-3.1,top=[(-5.3,2.75),(-5.22,2.95),(-5.0,3.02),(0,3.04),(4.9,3.02),(5.12,2.9),(5.24,2.3),(5.3,1.6)],
+  sh=[(-5.3,1.22),(0,1.24),(5.0,1.22),(5.3,1.05)],bot=[(-5.3,.46),(-5.1,.34),(5.1,.32),(5.3,.38)],w=[(-5.3,1.16),(-5.2,1.22),(-4,1.25),(4,1.25),(5.1,1.22),(5.24,1.15),(5.3,1.06)],roof=.94,
+  ws=(5.0,5.29),rg=(-5.295,-5.27),win=(-4.95,5.0),bp=None,bps=[-3.6,-2.2,-.8,.6,2.0,3.4],doors=[-1.0,0.4,3.55,4.85],hl='block',tl='vert',vent=False,fy=1.35,fz=3.2,bus=True),
 }
 SK=np.array([0,.08,.13,.22,.36,.44,.475,.70,.79,1.0])
 def loft(c):
@@ -43,7 +52,7 @@ def loft(c):
             return (2*t**3-3*t**2+1)*a+(t**3-2*t**2+t)*ma+(-2*t**3+3*t**2)*b+(t**3-t**2)*mb
         return np.maximum(interp(Y),0),interp(Z)
     return sec,f
-R=dict(sport=.345,muscle=.35,sedan=.335,suv=.385,pickup=.41)
+R=dict(sport=.345,muscle=.35,sedan=.335,suv=.385,pickup=.41,hatch=.33,van=.36,bus=.48)
 def paint(name,c,sec,f):
     """zwraca albedo+maska lakieru (RGBA) oraz ORM: R=emisja(0 brak,.33 stop,.66 przod,1 kierunek) G=roughness B=metal"""
     SS=2; W,H=1024*SS,512*SS; L=c['L']/2
@@ -76,9 +85,11 @@ def paint(name,c,sec,f):
             xa=a1-(slA*.86)*np.clip(t,0,1); xc=a0+(slC*.62)*np.clip(t,0,1)
             wmask=(t>.05)&(t<.95)&(x<xa)&(x>xc); put(wmask,(.012,.012,.013),.35)
             g=(t>.10)&(t<.90)&(x<xa-.035)&(x>xc+.035)
-            for b in (c['bp'],c.get('bp2')):
+            for b in (c['bp'],c.get('bp2'),*c.get('bps',())):
                 if b is not None: g&=np.abs(x-b)>.04
             put(g,gl,.03)
+            if c.get('bus'):
+                put(side&(np.abs(z-(sh-.22))<.05),(.93,.93,.9),.3); put(side&(np.abs(z-(sh-.36))<.02),(.95,.55,.08),.3)
             put((np.abs(t-.03)<.022)&(x<a1)&(x>a0),(.7,.7,.72) if name in('sedan','muscle') else (.03,.03,.03),.2,1 if name in('sedan','muscle') else 0)
             # szyba czolowa i tylna
             for (x0,x1) in (c['ws'],c['rg']):
@@ -118,8 +129,14 @@ def paint(name,c,sec,f):
         return np.concatenate([A,mask[...,None]],-1),np.stack([em,ro,me],-1)
     u,v=np.meshgrid((np.arange(W)+.5)/W,(np.arange(H)+.5)/H); x=(u*2-1)*L; s=1-v
     y,z=sec(x.ravel(),s.ravel()); m1=fill(x,y.reshape(x.shape),z.reshape(x.shape),s,'m')
-    yy,zz=np.meshgrid((np.arange(H)+.5)/H*1.05,1.85*(1-(np.arange(H)+.5)/H))
+    yy,zz=np.meshgrid((np.arange(H)+.5)/H*c.get('fy',1.05),c.get('fz',1.85)*(1-(np.arange(H)+.5)/H))
     fx=fill(np.full(yy.shape,L-.05),yy,zz,np.full(yy.shape,.3),'f'); rx=fill(np.full(yy.shape,-L+.05),yy,zz,np.full(yy.shape,.3),'r')
+    if name=='bus':   # szyba czolowa autobusu maluje sie w rzucie przednim, nad nia tablica kierunkowa
+        for vw in (fx,rx):
+            A,O=vw; m=(zz>1.32)&(zz<2.62)&(yy<1.10); A[m]=(.012,.012,.013,0); O[m]=(0,.3,0); m=(zz>1.38)&(zz<2.56)&(yy<1.05)&(yy>.02); A[m]=(.018,.022,.026,0); O[m]=(0,.03,0)
+        A,O=fx; m=(zz>2.66)&(zz<2.88)&(yy<.75); A[m]=(.02,.02,.02,0); O[m]=(0,.4,0); m&=(np.abs(zz-2.77)<.06)&(np.sin(yy*46)>-.3); A[m]=(1,.6,.1,0); O[m]=(.66,.4,0)
+    if name=='van':
+        A,O=rx; m=(zz>1.36)&(zz<2.1)&(yy<.78)&(yy>.05); A[m]=(.018,.022,.026,0); O[m]=(0,.04,0); m=(yy<.012)&(zz>.5); A[m]=(.05,.05,.05,0)
     res=[]
     for k in (0,1):
         im=np.concatenate([m1[k],np.concatenate([fx[k],rx[k]],1)],0); n=im.shape[2]
@@ -187,8 +204,8 @@ def car(name,c,lod):
         for li in p.loop_indices:
             q=me.vertices[me.loops[li].vertex_index].co
             if arch or bed: uv[li]=BLK; continue
-            if n.x>.72 and ctr.x>L-.5: uv[li]=(abs(q.y)/1.05*.5,q.z/1.85*.5); continue
-            if n.x<-.72 and ctr.x<-L+.5: uv[li]=(.5+abs(q.y)/1.05*.5,q.z/1.85*.5); continue
+            if n.x>.72 and ctr.x>L-.5: uv[li]=(abs(q.y)/c.get('fy',1.05)*.5,q.z/c.get('fz',1.85)*.5); continue
+            if n.x<-.72 and ctr.x<-L+.5: uv[li]=(.5+abs(q.y)/c.get('fy',1.05)*.5,q.z/c.get('fz',1.85)*.5); continue
             # odwrotnosc: s z polozenia
             yy,zz=sec(np.full(400,min(max(q.x,-L),L)),xs); k=np.argmin((yy-abs(q.y))**2+(zz-q.z)**2); uv[li]=((q.x/L+1)/2,.5+.5*min(max(xs[k],.002),.998))
     lay.data.foreach_set('uv',uv.astype('f4').ravel()); me.polygons.foreach_set('use_smooth',[True]*len(me.polygons))
@@ -258,7 +275,7 @@ def export(path):
 def preview(ob,name,c):
     s=bpy.context.scene; mt=bpy.data.materials.new('m'); mt.use_nodes=True; nt=mt.node_tree; b=nt.nodes['Principled BSDF']; L=nt.links.new
     i=nt.nodes.new('ShaderNodeTexImage'); i.image=bpy.data.images.load(os.path.abspath(f'{OUT}/{name}.webp')); j=nt.nodes.new('ShaderNodeTexImage'); j.image=bpy.data.images.load(os.path.abspath(f'{OUT}/{name}_m.webp')); j.image.colorspace_settings.name='Non-Color'
-    mx=nt.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.inputs[7].default_value=dict(sport=(.85,.18,.02,1),muscle=(.5,.01,.02,1),sedan=(.05,.12,.25,1),suv=(.7,.7,.68,1),pickup=(.02,.2,.22,1))[name]
+    mx=nt.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.inputs[7].default_value=dict(sport=(.85,.18,.02,1),muscle=(.5,.01,.02,1),hatch=(.75,.6,.05,1),van=(.8,.8,.78,1),bus=(.02,.32,.34,1),sedan=(.05,.12,.25,1),suv=(.7,.7,.68,1),pickup=(.02,.2,.22,1))[name]
     L(i.outputs[1],mx.inputs[0]); L(i.outputs[0],mx.inputs[6]); L(mx.outputs[2],b.inputs['Base Color']); sp=nt.nodes.new('ShaderNodeSeparateColor'); L(j.outputs[0],sp.inputs[0]); L(sp.outputs[1],b.inputs['Roughness']); L(sp.outputs[2],b.inputs['Metallic'])
     ob.data.materials.clear(); ob.data.materials.append(mt); wo=wheel('five'); wm=bpy.data.materials.new('w'); wm.use_nodes=True; vc=wm.node_tree.nodes.new('ShaderNodeVertexColor'); vc.layer_name='Color'; wb=wm.node_tree.nodes['Principled BSDF']; wm.node_tree.links.new(vc.outputs[0],wb.inputs['Base Color']); wm.node_tree.links.new(vc.outputs[1],wb.inputs['Metallic']); wb.inputs['Roughness'].default_value=.35; wo.data.materials.append(wm)
     sec,f=loft(c); r=R[name]
@@ -270,7 +287,7 @@ def preview(ob,name,c):
     w=bpy.data.worlds.new('w'); s.world=w; w.use_nodes=True; e=w.node_tree.nodes.new('ShaderNodeTexEnvironment'); e.image=bpy.data.images.load(os.environ['S']+'/npm/hdri/venice.exr'); w.node_tree.links.new(e.outputs[0],w.node_tree.nodes['Background'].inputs[0])
     s.render.engine='CYCLES'; s.cycles.samples=16; s.cycles.use_denoising=False; s.render.resolution_x=560; s.render.resolution_y=330
     for k,(a,h,dst) in enumerate(((.65,1.25,7.2),(math.pi-.6,1.6,7.4))):
-        cd=bpy.data.cameras.new('c'); cd.lens=45; co=bpy.data.objects.new('c',cd); s.collection.objects.link(co); co.location=(dst*math.cos(a),-dst*math.sin(a),h); co.rotation_euler=(Vector((0,0,.62))-co.location).to_track_quat('-Z','Y').to_euler(); s.camera=co; s.render.filepath=f'{os.environ["PREV"]}/car_{name}_{k}.png'; bpy.ops.render.render(write_still=True)
+        cd=bpy.data.cameras.new('c'); cd.lens=45; co=bpy.data.objects.new('c',cd); s.collection.objects.link(co); co.location=(dst*c['L']/4.8*math.cos(a),-dst*c['L']/4.8*math.sin(a),h); co.rotation_euler=(Vector((0,0,.62))-co.location).to_track_quat('-Z','Y').to_euler(); s.camera=co; s.render.filepath=f'{os.environ["PREV"]}/car_{name}_{k}.png'; bpy.ops.render.render(write_still=True)
 if __name__=='__main__':
     for n,c in C.items():
         if ONLY and n not in ONLY: continue
