@@ -17,6 +17,16 @@ cd game && python3 -m http.server 8080   # potem http://localhost:8080
 
 Nie ma etapu budowania. Na GitHub Pages wystarczy udostępnić katalog `game/`. Dopisek `?fps` w adresie pokazuje liczbę klatek, `?q=niska|srednia|wysoka` wymusza jakość.
 
+## Aplikacja na Androida
+
+`android/` to pełnoekranowa powłoka WebView (Android 8+), która działa bez internetu i bez żadnych uprawnień. Budowanie bez Gradle:
+
+```sh
+BT=<sdk>/build-tools/35.0.0 PLATFORM=<sdk>/platforms/android-35 android/build.sh   # wynik: android/build/MangoCoast.apk
+```
+
+Bez zmiennej `KEYSTORE` plik jest podpisany kluczem testowym. Do Google Play potrzebny jest własny klucz.
+
 ## Co jest w grze
 
 - miasto ok. 1,2 × 1 km: plaża i bulwar art déco, zatoka z dwiema groblami, centrum z wieżowcami, port, magazyny z muralami, wille, wyspa i molo
