@@ -3,8 +3,9 @@ import { THREE, G, clamp, lerp, smooth } from './util.js';
 const V2 = THREE.Vector2, V3 = THREE.Vector3, C3 = THREE.Color;
 export const QUAL = {
   niska: { env: 64, rooms: 0, px: .8, msaa: 0, shadow: 0, bloom: 0, tex: 256, dist: .6, lod: .6, peds: 56, rigs: 5, cars: 32, npc: 512, aniso: 2 },
-  srednia: { env: 128, rooms: 1, px: 1.15, msaa: 2, shadow: 1024, bloom: 1, tex: 512, dist: .8, lod: .8, peds: 105, rigs: 9, cars: 52, npc: 768, aniso: 4 },
-  wysoka: { env: 256, rooms: 1, px: 1.6, msaa: 4, shadow: 2048, bloom: 1, tex: 512, dist: 1, lod: 1.2, peds: 160, rigs: 14, cars: 72, npc: 1024, aniso: 8 },
+  srednia: { env: 128, rooms: 1, px: 1.15, msaa: 2, shadow: 1024, bloom: 1, tex: 512, dist: .8, lod: .7, peds: 105, rigs: 7, cars: 52, npc: 768, aniso: 4 },
+  wysoka: { env: 256, rooms: 1, px: 1.6, msaa: 4, shadow: 2048, bloom: 1, tex: 512, dist: 1, lod: 1.2, peds: 160, rigs: 14, cars: 72, npc: 1024, aniso: 8, ssao: 1 },
+  ultra: { env: 256, rooms: 1, px: 2.2, msaa: 4, shadow: 4096, bloom: 1, tex: 512, dist: 1.3, lod: 1.8, peds: 190, rigs: 24, cars: 80, npc: 1024, aniso: 16, ssao: 1 },
 };
 export const LM = 1400; // zasieg mapy swiatel w metrach
 Object.assign(G.u, {
@@ -90,15 +91,19 @@ export class Gfx {
     const vs = `varying vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`, sm = (f, u) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: 'precision highp float; varying vec2 v;' + f, uniforms: u, depthTest: false, depthWrite: false });
     this.mDown = sm(`uniform sampler2D t; uniform vec2 p; uniform float k; void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec2 o=vec2(float(i&1),float(i>>1))*2.-1.; vec3 s=min(texture2D(t,v+o*p).rgb,vec3(14.)); if(k>0.){ float l=max(s.r,max(s.g,s.b)); s*=smoothstep(k,k*2.4,l); } c+=s; } gl_FragColor=vec4(c*.25,1.); }`, { t: { value: null }, p: { value: new V2() }, k: { value: 1 } });
     this.mBlur = sm(`uniform sampler2D t; uniform vec2 p; void main(){ vec3 c=texture2D(t,v).rgb*.227; c+=(texture2D(t,v+p*1.385).rgb+texture2D(t,v-p*1.385).rgb)*.316; c+=(texture2D(t,v+p*3.231).rgb+texture2D(t,v-p*3.231).rgb)*.0703; gl_FragColor=vec4(c,1.); }`, { t: { value: null }, p: { value: new V2() } });
-    this.mOut = sm(`uniform sampler2D t,b1,b2; uniform vec2 px; uniform float bl,fx,hurt,sat,flash,uTime,ex; uniform vec3 sp; 
+    // SSAO w polowie rozdzielczosci: polozenie i normalna z glebi, 12 probek po spirali
+    this.mAO = sm(`uniform highp sampler2D d; uniform vec2 px; uniform vec4 pr; uniform float nr,fa; float Z(vec2 u){ float z=texture2D(d,u).r*2.-1.; return 2.*nr*fa/(fa+nr-z*(fa-nr)); } vec3 P(vec2 u){ float z=Z(u); return vec3((u*2.-1.)*pr.xy*z,-z); }
+      void main(){ vec3 p=P(v); if(-p.z>90.){ gl_FragColor=vec4(1.); return; } vec3 r=P(v+vec2(px.x,0.))-p,l=p-P(v-vec2(px.x,0.)),t=P(v+vec2(0.,px.y))-p,b=p-P(v-vec2(0.,px.y)); vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(t.z)<abs(b.z)?t:b)); float a0=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.283,R=.75,rs=clamp(R/(-p.z)/pr.y*.5,px.y*3.,.18),o=0.; for(int i=0;i<12;i++){ float f=(float(i)+.5)/12.,a=a0+float(i)*2.4; vec2 u=v+vec2(cos(a)*pr.y/pr.x,sin(a))*rs*f; vec3 q=P(u)-p; float L=length(q); o+=max(dot(q/max(L,.001),n)-.12,0.)*smoothstep(R*2.,R*.4,L); } o=1.-o/12.*2.5; gl_FragColor=vec4(vec3(mix(clamp(o,0.,1.),1.,smoothstep(50.,90.,-p.z))),1.); }`, { d: { value: null }, px: { value: new V2() }, pr: { value: new THREE.Vector4() }, nr: { value: .18 }, fa: { value: 2600 } });
+    this.mAOb = sm(`uniform sampler2D t; uniform highp sampler2D d; uniform vec2 p; float Z(vec2 u){ float z=texture2D(d,u).r*2.-1.; return 936./(2600.18-z*2599.82); } void main(){ float z=Z(v),s=0.,w=0.; for(int i=-3;i<4;i++){ vec2 u=v+p*float(i); float k=exp(-abs(Z(u)-z)*4./(1.+z*.08))*(1.-abs(float(i))*.2); s+=texture2D(t,u).r*k; w+=k; } gl_FragColor=vec4(vec3(s/w),1.); }`, { t: { value: null }, d: { value: null }, p: { value: new V2() } });
+    this.mOut = sm(`uniform sampler2D t,b1,b2,ao; uniform vec2 px; uniform float aoOn; uniform float bl,fx,hurt,sat,flash,uTime,ex; uniform vec3 sp; 
       vec3 aces(vec3 x){ mat3 a=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); x=a*x; x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.432951)+.238081); return clamp(b*x,0.,1.); }
       vec3 S(vec2 u){ return texture2D(t,u).rgb; }
-      void main(){ vec3 c=S(v); if(fx>.5){ vec3 a=S(v+vec2(px.x,0.)),d=S(v-vec2(px.x,0.)),e=S(v+vec2(0.,px.y)),g=S(v-vec2(0.,px.y)); vec3 w=vec3(.3,.6,.1); float lc=dot(min(c,1.),w),la=dot(min(a,1.),w),ld=dot(min(d,1.),w),le=dot(min(e,1.),w),lg=dot(min(g,1.),w); float ct=max(max(la,ld),max(le,lg))-min(min(la,ld),min(le,lg)); vec3 av=(a+d+e+g)*.25; if(fx<1.5){ c=mix(c,av,smoothstep(.10,.45,ct)*.55);} c+=(c-av)*.16*(1.-smoothstep(.1,.4,ct)); c=max(c,0.); }
+      void main(){ vec3 c=S(v); if(aoOn>.5){ float o=texture2D(ao,v).r, lu=dot(min(c,3.),vec3(.3,.6,.1)); c*=mix(mix(o,1.,.10),1.,smoothstep(.9,2.6,lu)); } if(fx>.5){ vec3 a=S(v+vec2(px.x,0.)),d=S(v-vec2(px.x,0.)),e=S(v+vec2(0.,px.y)),g=S(v-vec2(0.,px.y)); vec3 w=vec3(.3,.6,.1); float lc=dot(min(c,1.),w),la=dot(min(a,1.),w),ld=dot(min(d,1.),w),le=dot(min(e,1.),w),lg=dot(min(g,1.),w); float ct=max(max(la,ld),max(le,lg))-min(min(la,ld),min(le,lg)); vec3 av=(a+d+e+g)*.25; if(fx<1.5){ c=mix(c,av,smoothstep(.10,.45,ct)*.55);} c+=(c-av)*.16*(1.-smoothstep(.1,.4,ct)); c=max(c,0.); }
         c+=bl*(texture2D(b1,v).rgb*.55+texture2D(b2,v).rgb*.75); if(sp.z>.01){ vec2 dl=(sp.xy-v)/14.,u=v+dl*fract(sin(dot(v,vec2(12.9,78.2)))*43758.5); vec3 g=vec3(0.); float w=1.; for(int i=0;i<14;i++){ g+=min(texture2D(b1,u).rgb,vec3(3.))*w; w*=.90; u+=dl; } c+=g*sp.z*vec3(.075,.062,.045); } c*=ex; vec2 q=v-.5; c*=1.-dot(q,q)*.55; c=aces(c);
         float l=dot(c,vec3(.25,.6,.15)); c=mix(vec3(l),c,sat*1.10); c=mix(c,c*c*(3.-2.*c),.16); c+=vec3(.012,-.002,-.008)*smoothstep(.3,.9,l)+vec3(-.006,.002,.014)*(1.-smoothstep(0.,.4,l));
         c=mix(c,vec3(.55,.03,.02),hurt*smoothstep(.12,.55,dot(q,q)*1.8)); c=mix(c,vec3(1.),flash);
         c=mix(c*12.92,1.055*pow(max(c,0.0031308),vec3(1./2.4))-.055,step(.0031308,c)); c+=(fract(sin(dot(v+fract(uTime),vec2(12.9898,78.233)))*43758.5453)-.5)*.012; gl_FragColor=vec4(c,1.); }`,
-      { t: { value: null }, b1: { value: null }, b2: { value: null }, px: { value: new V2() }, bl: { value: q.bloom ? .5 : 0 }, fx: { value: q.msaa ? 2 : 1 }, hurt: { value: 0 }, sat: { value: 1 }, flash: { value: 0 }, uTime: G.u.uTime, ex: { value: 1 }, sp: { value: new V3() } });
+      { t: { value: null }, b1: { value: null }, b2: { value: null }, ao: { value: null }, aoOn: { value: q.ssao ? 1 : 0 }, px: { value: new V2() }, bl: { value: q.bloom ? .5 : 0 }, fx: { value: q.msaa ? 2 : 1 }, hurt: { value: 0 }, sat: { value: 1 }, flash: { value: 0 }, uTime: G.u.uTime, ex: { value: 1 }, sp: { value: new V3() } });
     this.resize();
   }
   resize() {
@@ -106,7 +111,7 @@ export class Gfx {
     if (this.W === W && this.H === H) return; this.W = W; this.H = H; this.r.setSize(W, H, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
     for (const t of [this.rt, this.b1, this.b1b, this.b2, this.b2b]) t && t.dispose();
     const o = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }, mk = d => new THREE.WebGLRenderTarget(Math.max(2, W / d | 0), Math.max(2, H / d | 0), o);
-    this.rt = new THREE.WebGLRenderTarget(W, H, { ...o, depthBuffer: true, samples: this.q.msaa });
+    this.rt = new THREE.WebGLRenderTarget(W, H, { ...o, depthBuffer: true, samples: this.q.msaa }); if (this.q.ssao) { this.rt.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); for (const t of [this.ao, this.aob]) t && t.dispose(); const ao = { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }; this.ao = new THREE.WebGLRenderTarget(W >> 1, H >> 1, ao); this.aob = new THREE.WebGLRenderTarget(W >> 1, H >> 1, ao); }
     if (this.q.bloom) { this.b1 = mk(4); this.b1b = mk(4); this.b2 = mk(12); this.b2b = mk(12); }
     this.mOut.uniforms.px.value.set(1 / W, 1 / H);
   }
@@ -138,6 +143,7 @@ export class Gfx {
   pass(m, t) { this.tri.material = m; this.r.setRenderTarget(t); this.r.render(this.triS, this.fs); }
   render() {
     const r = this.r; r.info.reset(); G.u.uTime.value = G.time; r.setRenderTarget(this.rt); r.render(this.scene, this.cam); this.drawInfo = { calls: r.info.render.calls, tris: r.info.render.triangles };
+    if (this.q.ssao) { const a = this.mAO.uniforms, b = this.mAOb.uniforms, c = this.cam, h = Math.tan(c.fov * Math.PI / 360), D = this.rt.depthTexture; a.d.value = b.d.value = D; a.px.value.set(1 / this.W, 1 / this.H); a.pr.value.set(h * c.aspect, h, 0, 0); a.nr.value = c.near; a.fa.value = c.far; this.pass(this.mAO, this.ao); b.t.value = this.ao.texture; b.p.value.set(2 / this.W, 0); this.pass(this.mAOb, this.aob); b.t.value = this.aob.texture; b.p.value.set(0, 2 / this.H); this.pass(this.mAOb, this.ao); this.mOut.uniforms.ao.value = this.ao.texture; }
     const o = this.mOut.uniforms; if (this.q.bloom) {
       const d = this.mDown.uniforms, b = this.mBlur.uniforms, n = G.u.uNight.value; d.t.value = this.rt.texture; d.p.value.set(1 / this.W, 1 / this.H); d.k.value = lerp(1.9, .85, n); this.pass(this.mDown, this.b1);
       b.t.value = this.b1.texture; b.p.value.set(1 / this.b1.width, 0); this.pass(this.mBlur, this.b1b); b.t.value = this.b1b.texture; b.p.value.set(0, 1 / this.b1.height); this.pass(this.mBlur, this.b1);

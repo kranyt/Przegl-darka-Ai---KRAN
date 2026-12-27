@@ -55,13 +55,13 @@ def loft(c):
 R=dict(sport=.345,muscle=.35,sedan=.335,suv=.385,pickup=.41,hatch=.33,van=.36,bus=.48)
 def paint(name,c,sec,f):
     """zwraca albedo+maska lakieru (RGBA) oraz ORM: R=emisja(0 brak,.33 stop,.66 przod,1 kierunek) G=roughness B=metal"""
-    SS=2; W,H=1024*SS,512*SS; L=c['L']/2
+    SS=2; HG={}; W,H=1024*SS,512*SS; L=c['L']/2
     def fill(x,y,z,s,view):
-        n=x.shape; A=np.zeros(n+(3,))+.07; mask=np.ones(n); ro=np.zeros(n)+.28; me=np.zeros(n); em=np.zeros(n); ay=np.abs(y)
+        n=x.shape; A=np.zeros(n+(3,))+.07; mask=np.ones(n); ro=np.zeros(n)+.28; me=np.zeros(n); em=np.zeros(n); ay=np.abs(y); hg=np.zeros(n); HG[view]=hg
         def put(m,col,r=.4,mt=0,e=0,p=0):
-            A[m]=col; mask[m]=p; ro[m]=r; me[m]=mt; em[m]=e
+            A[m]=col; mask[m]=p; ro[m]=r; me[m]=mt; em[m]=e; hg[m]=-.45 if r>.3 else -.22
         sh,tp,bt,w=f['sh'](x),f['top'](x),f['bot'](x),f['w'](x)
-        def line(m): A[m]=.12; mask[m]=.0; ro[m]=.8
+        def line(m): A[m]=.12; mask[m]=.0; ro[m]=.8; hg[m]=-1.
         rad=R[name]; gl=(.018,.022,.026); blk=(.035,.035,.038)
         put(z<bt+.07,blk,.75)
         if c.get('clad'):
@@ -141,6 +141,8 @@ def paint(name,c,sec,f):
     for k in (0,1):
         im=np.concatenate([m1[k],np.concatenate([fx[k],rx[k]],1)],0); n=im.shape[2]
         im=im.reshape(1024,SS,1024,SS,n).mean((1,3)); res.append(im)
+    from scipy.ndimage import gaussian_filter as gf
+    hh=np.concatenate([HG['m'],np.concatenate([HG['f'],HG['r']],1)],0); hh=gf(hh,1.6)+.35*gf(hh,5); gx=(np.roll(hh,-1,1)-np.roll(hh,1,1))*1.5; gy=(np.roll(hh,1,0)-np.roll(hh,-1,0))*1.5; ln=np.sqrt(gx**2+gy**2+1); nm=np.stack([-gx/ln,-gy/ln,1/ln],-1).reshape(1024,SS,1024,SS,3).mean((1,3)); Image.fromarray(((nm*.5+.5)*255).clip(0,255).astype('uint8')).save(f'{OUT}/{name}_n.webp',quality=88)
     res[0][-6:,-6:]=(.02,.02,.022,0); res[1][-6:,-6:]=(0,.85,0)   # czarny texel
     res[0][-6:,-14:-8]=(.62,.62,.64,0); res[1][-6:,-14:-8]=(0,.22,1)  # chrom
     a=res[0]; a[...,:3]=np.clip(a[...,:3],0,1)**(1/2.2)
@@ -183,12 +185,12 @@ def box(c,r,uv):
 PNT=(.5,1-.5*(1-.30))  # lakier na drzwiach: s=.30
 def car(name,c,lod):
     bpy.ops.wm.read_factory_settings(use_empty=True); sec,f=loft(c)
-    ss=[0,.08,.105,.13,.17,.22,.29,.36,.40,.43,.44,.45,.475,.53,.60,.66,.70,.73,.76,.79,.86,.93,1.] if lod==0 else [0,.08,.13,.22,.36,.44,.475,.70,.79,1.]
-    ob=bodymesh(name,c,sec,46 if lod==0 else 15,np.array(ss)); fixn(ob); r=R[name]; L=c['L']/2
+    ss=[0,.08,.105,.13,.15,.18,.22,.26,.31,.36,.40,.425,.438,.446,.46,.475,.50,.54,.59,.64,.675,.70,.72,.74,.765,.79,.84,.89,.95,1.] if lod==0 else [0,.08,.13,.22,.36,.44,.475,.70,.79,1.]
+    ob=bodymesh(name,c,sec,70 if lod==0 else 15,np.array(ss)); fixn(ob); r=R[name]; L=c['L']/2
     nb=len(ob.data.polygons)
     for wx in (c['wb'],c['wbr']):
         for sd in (1,-1):
-            bpy.ops.mesh.primitive_cylinder_add(vertices=28 if lod==0 else 10,radius=r+.055,depth=.42,location=(wx,sd*(f['w'](wx)-.10),r+.01),rotation=(math.pi/2,0,0)); cut(ob,bpy.context.object)
+            bpy.ops.mesh.primitive_cylinder_add(vertices=44 if lod==0 else 10,radius=r+.055,depth=.42,location=(wx,sd*(f['w'](wx)-.10),r+.01),rotation=(math.pi/2,0,0)); cut(ob,bpy.context.object)
     if c.get('bed'):
         bpy.ops.mesh.primitive_cube_add(size=1,location=(-1.86,0,1.12),scale=(1.62,1.62,.9)); cut(ob,bpy.context.object)
     me=ob.data
@@ -243,7 +245,7 @@ def car(name,c,lod):
 def wheel(kind):
     """felga + opona, os Y, promien 1, szer 0.6; kolory przez vertex color (alfa=metalicznosc)"""
     V=[];Fc=[];Cl=[]
-    def lathe(prof,col,n=28):
+    def lathe(prof,col,n=40):
         b=len(V)
         for k in range(n):
             a=k/n*2*math.pi

@@ -37,6 +37,7 @@ Bez zmiennej `KEYSTORE` plik jest podpisany kluczem testowym. Do Google Play pot
 - dwie postacie do przełączania, 8 modeli pojazdów (także autobus i van) oraz łódź
 - żywe miasto: 32–72 auta w ruchu i 56–160 przechodniów naraz, zależnie od jakości. Kierowcy ustępują pierwszeństwa i omijają przeszkody, a ludzie czekają na światłach, siedzą w kawiarniach, rozmawiają w grupkach i opalają się
 - 5 poziomów poszukiwań: radiowozy, policjanci, śmigłowiec. Policja szuka w ostatnim znanym miejscu, a zmiana auta poza jej wzrokiem pomaga uciec
+- 1000 animacji z motion capture (893 nagrania): chód, bieg, taniec, gesty, sport, praca. Można je obejrzeć w telefonie, w zakładce „Animacje”
 - pełna doba, burze, trzy stacje radiowe z muzyką generowaną na żywo
 
 ## Sterowanie
@@ -55,6 +56,7 @@ Bez zmiennej `KEYSTORE` plik jest podpisany kluczem testowym. Do Google Play pot
 | Katalog | Zawartość |
 |---|---|
 | `tools/blender/` | skrypty Blendera (`bpy`): postacie, auta, broń, rekwizyty, palmy i ich impostory, ikona |
+| `tools/mocap.py` | przenosi nagrania CMU na szkielet gry, wycina 1000 rozłącznych fragmentów i pakuje je do 4 MB |
 | `tools/textures.py` | 24 materiały PBR miasta liczone z map wysokości |
 | `game/js/` | silnik i logika gry (three.js) |
 | `game/tests/` | testy rozgrywki i misji: `node game/tests/run.cjs game/tests/missions.cjs` (wymaga Playwright) |
@@ -67,4 +69,5 @@ Optymalizacja: całe miasto to jeden materiał z tablicą tekstur, auta i rekwiz
 
 - three.js: MIT. Kroje Big Shoulders Display i Barlow Condensed: SIL OFL 1.1.
 - Postacie: na bazie siatki, skór, ubrań i włosów MakeHuman. Projekt udostępnia te zasoby na CC0; użyta paczka npm `makehuman-data` pochodzi z 2017 r., sprzed tej zmiany, i ma jeszcze w metadanych AGPL3.
+- Ruch: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, finansowanie NSF EIA-0196217), konwersja BVH: B. Hahne. Baza pozwala używać danych także w produktach komercyjnych, ale nie sprzedawać samych danych.
 - Reszta (pojazdy, miasto, tekstury, dźwięk, muzyka, fabuła) powstała dla tej gry.

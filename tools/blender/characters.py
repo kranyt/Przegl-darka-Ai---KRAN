@@ -169,7 +169,7 @@ def yup(v): return np.stack([v[:,0],-v[:,2],v[:,1]],1)*.1   # dm y-up -> m z-up,
 def build(name,c):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     B=human(c['sex'],c['eth'],c['mus'],c['wei'],c.get('h',0),c.get('extra',()),c.get('age','young'))
-    LOD=os.environ.get('LOD'); tri=(520,560,300,70) if LOD else c.get('tri',(3000,2300,1500,500))
+    LOD=os.environ.get('LOD'); tri=(520,560,300,70) if LOD else c.get('tri',(3900,3000,1800,600))
     suit=proxy('clothes',c['suit']); shoes=proxy('clothes',c['shoes']); hair=proxy('hair',c['hair']); eyes=proxy('eyes','Low-Poly'); brow=proxy('eyebrows',c['brow'])
     dele=suit['dele']|shoes['dele']
     gy=min(fit(shoes,B)[:,1].min(),B[:13380,1].min())

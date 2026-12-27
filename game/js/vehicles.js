@@ -11,7 +11,7 @@ export const Cars = {
   list: [], pool: {}, spawnT: 0, id: 1,
   init(scene, A) {
     this.scene = scene; const mk = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); return m; };
-    for (const k in A.cars) { const c = A.cars[k], mat = patch(new THREE.MeshStandardMaterial({ map: c.map, vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 1.35 }), {
+    for (const k in A.cars) { const c = A.cars[k], mat = patch(new THREE.MeshStandardMaterial({ map: c.map, normalMap: c.nrm, normalScale: new THREE.Vector2(.9, .9), vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 1.35 }), {
       uniforms: { tM: { value: c.mask } }, vDecl: 'attribute vec4 fx; varying vec4 vFx; varying vec3 vOP;', vEnd: 'vFx=fx; vOP=position;', fDecl: 'uniform sampler2D tM; varying vec4 vFx; varying vec3 vOP; float pm=0.,mt=0.;',
       color: `vec4 ms=texture2D(tM,vMapUv); pm=smoothstep(.62,.92,ms.b); mt=ms.b<.62?clamp(ms.b*2.,0.,1.):0.; float ao=vColor.r; vec3 pc=vec3(1.); 
         ao=color_ao; pc=vPaint;
