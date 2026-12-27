@@ -36,10 +36,23 @@ public class Main extends Activity {
                     return new WebResourceResponse(mime(p), p.endsWith("js") || p.endsWith("css") || p.endsWith("html") ? "utf-8" : null, 200, "OK", h, getAssets().open("www" + p));
                 } catch (IOException e) { return none(); }
             }
-            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !HOST.equals(r.getUrl().getHost()); }
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { restart(); return true; }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                if (HOST.equals(r.getUrl().getHost()) && "/__restart".equals(r.getUrl().getPath())) { restart(); return true; }
+                return !HOST.equals(r.getUrl().getHost());
+            }
         });
         setContentView(web);
-        web.loadUrl("https://" + HOST + "/index.html");
+        web.loadUrl("https://" + HOST + "/index.html" + (getIntent().getBooleanExtra("safe", false) ? "?safe=1" : ""));
+    }
+
+    /** Nowy proces: po awarii sterownika WebView blokuje WebGL az do zamkniecia aplikacji. */
+    private void restart() {
+        android.content.Intent i = new android.content.Intent(this, Main.class);
+        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        i.putExtra("safe", true);
+        startActivity(i);
+        Runtime.getRuntime().exit(0);
     }
 
     private static WebResourceResponse none() {

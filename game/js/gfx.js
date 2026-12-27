@@ -80,8 +80,8 @@ const K = [
 ];
 const KC = K.map(k => k.map((v, i) => i && i < 7 ? new C3(v) : v));
 export class Gfx {
-  constructor(canvas, q) {
-    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false });
+  constructor(canvas, q, context) {
+    const r = this.r = new THREE.WebGLRenderer({ canvas, context, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false });
     r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.info.autoReset = false; r.shadowMap.enabled = q.shadow > 0; r.shadowMap.type = THREE.PCFShadowMap; r.setPixelRatio(1);
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(62, 1, .18, 2600);
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.scene.add(this.sun, this.sun.target);
@@ -164,15 +164,15 @@ export class Gfx {
 export const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Brak pliku ' + src)); i.src = src; });
 export async function tex(src, { srgb = false, wrap = true, aniso = 4, size = 0 } = {}) { let im = await loadImg(src); if (size && im.width > size) { try { im = await createImageBitmap(im, { resizeWidth: size, resizeHeight: size, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { } } const t = new THREE.Texture(im); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.needsUpdate = true; return t; }
 async function cityHD(q) {
-  const N = 24, S = 1024, HS = 512, c = document.createElement('canvas'), A = new Uint8Array(S * S * 4 * N), B = new Uint8Array(S * S * 4 * N), H = new Uint8Array(HS * HS * N); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }), hr = await fetch('assets/tex/hd.json').then(r => r.json()).catch(() => Array(24).fill(0));
+  const N = 24, S = q.tex, HS = S >> 1, D = 1024, c = document.createElement('canvas'), A = new Uint8Array(S * S * 4 * N), B = new Uint8Array(S * S * 4 * N), H = new Uint8Array(HS * HS * N); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }), hr = await fetch('assets/tex/hd.json').then(r => r.json()).catch(() => Array(24).fill(0));
   for (let f = 0; f < 4; f++) { const im = await Promise.all(['a', 'n', 'm'].map(k => loadImg(`assets/tex/hd_${k}${f}.webp`)));
-    for (let k = 0; k < 6; k++) { const l = f * 6 + k, o = l * S * S * 4, g = i => { x.drawImage(im[i], (k & 1) * S, (k >> 1) * S, S, S, 0, 0, S, S); return x.getImageData(0, 0, S, S).data; }, a = g(0), n = g(1), m = g(2);
+    for (let k = 0; k < 6; k++) { const l = f * 6 + k, o = l * S * S * 4, g = i => { x.drawImage(im[i], (k & 1) * D, (k >> 1) * D, D, D, 0, 0, S, S); return x.getImageData(0, 0, S, S).data; }, a = g(0), n = g(1), m = g(2);
       for (let yy = 0; yy < S; yy++) for (let xx = 0, i = yy * S * 4, j = o + (S - 1 - yy) * S * 4; xx < S; xx++, i += 4, j += 4) { A[j] = a[i]; A[j + 1] = a[i + 1]; A[j + 2] = a[i + 2]; A[j + 3] = m[i]; B[j] = n[i]; B[j + 1] = n[i + 1]; B[j + 2] = n[i + 2]; B[j + 3] = m[i + 1]; if (!(xx & 1) && !(yy & 1)) H[l * HS * HS + (HS - 1 - (yy >> 1)) * HS + (xx >> 1)] = m[i + 2]; } await new Promise(r => setTimeout(r)); } }
-  const mk = (d, s, fm, srgb) => { const t = new THREE.DataArrayTexture(d, s, s, N); t.format = fm; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = q.aniso; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
+  const mk = (d, s, fm, srgb) => { const t = new THREE.DataArrayTexture(d, s, s, N); t.format = fm; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = q.aniso; t.unpackAlignment = 1; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; t.needsUpdate = true; return t; };
   return [mk(A, S, THREE.RGBAFormat, 1), mk(B, S, THREE.RGBAFormat), mk(H, HS, THREE.RedFormat), hr.map(v => Math.min(v, .34))];
 }
 export async function cityArrays(q) {
-  if (q.hd && q.tex >= 1024) try { return await cityHD(q); } catch (e) { console.warn('Tekstury HD niedostepne, uzywam zwyklych', e); }
+  if (q.hd) try { return await cityHD(q); } catch (e) { console.warn('Tekstury HD niedostepne, uzywam zwyklych', e); }
   const N = 24, S = Math.min(512, q.tex), im = await Promise.all(['a', 'n', 'm'].map(k => loadImg(`assets/tex/city_${k}.webp`))), c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }), A = new Uint8Array(S * S * 4 * N), B = new Uint8Array(S * S * 4 * N);
   for (let l = 0; l < N; l++) { const g = i => { x.drawImage(im[i], 0, l * 512, 512, 512, 0, 0, S, S); return x.getImageData(0, 0, S, S).data; }; const a = g(0), n = g(1), m = g(2), o = l * S * S * 4;
     for (let yy = 0; yy < S; yy++) for (let xx = 0; xx < S; xx++) { const i = (yy * S + xx) * 4, j = o + ((S - 1 - yy) * S + xx) * 4; A[j] = a[i]; A[j + 1] = a[i + 1]; A[j + 2] = a[i + 2]; A[j + 3] = m[i]; B[j] = n[i]; B[j + 1] = n[i + 1]; B[j + 2] = n[i + 2]; B[j + 3] = m[i + 1]; } }

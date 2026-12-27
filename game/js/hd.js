@@ -7,8 +7,9 @@ export const HD = {
   /** jesli poprzednie uruchomienie w tym trybie sie nie dokonczylo (brak pamieci), wylacza go */
   begin(force) { if (!force && !this.want()) return false; if (!force && get('mc-hdt') === '1') { put('mc-hd', null); put('mc-hdt', null); this.failed = 1; return false; } put('mc-hdt', '1'); return true; },
   ok() { put('mc-hdt', null); },
-  lost() { put('mc-hd', null); put('mc-hdt', null); location.reload(); },
-  profile(q) { const m = Math.max, low = (navigator.deviceMemory || 8) <= 4; return { ...q, hd: 1, env: 256, rooms: 1, msaa: 4, shadow: low ? 2048 : 4096, bloom: 1, ssao: 1, tex: low ? 512 : 1024, aniso: 16, px: m(q.px, 1.4), dist: m(q.dist, 1.15), lod: m(q.lod, 1.5), rigs: m(q.rigs, 14), npc: 1024 }; }
+  off() { put('mc-hd', null); put('mc-hdt', null); },
+  /** telefony dostaja lzejszy profil: ten sam wyglad, ok. 3 razy mniej pamieci grafiki */
+  profile(q) { const m = Math.max, ph = matchMedia('(pointer:coarse)').matches, low = (navigator.deviceMemory || (ph ? 4 : 8)) <= 4; return { ...q, hd: 1, env: ph ? 128 : 256, rooms: 1, msaa: ph ? 2 : 4, shadow: low || ph ? 2048 : 4096, bloom: 1, ssao: 1, tex: low ? 512 : ph ? 768 : 1024, aniso: ph ? 8 : 16, px: ph ? Math.min(m(q.px, 1.15), 1.4) : m(q.px, 1.4), dist: m(q.dist, ph ? 1 : 1.15), lod: m(q.lod, ph ? .9 : 1.5), rigs: m(q.rigs, ph ? 9 : 14), npc: m(q.npc, 768) }; }
 };
 /** odbicia ekranowe z poprzedniej klatki (rgb = kolor, a = glebia widoku) */
 export const SSR = /* glsl */`uniform highp sampler2D uPv; uniform mat4 uPVP;
