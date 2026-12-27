@@ -8,6 +8,7 @@ Oryginalna gra akcji z otwartym światem w słonecznym, fikcyjnym mieście inspi
 ![Jazda bulwarem](docs/jazda.jpg)
 ![Łódź w zatoce](docs/lodz.jpg)
 ![Plaża](docs/plaza.jpg)
+![Celowanie](docs/bron.jpg)
 
 ## Uruchomienie
 
@@ -30,7 +31,9 @@ Bez zmiennej `KEYSTORE` plik jest podpisany kluczem testowym. Do Google Play pot
 ## Co jest w grze
 
 - miasto ok. 1,2 × 1 km: plaża i bulwar art déco, zatoka z dwiema groblami, centrum z wieżowcami, port, magazyny z muralami, wille, wyspa i molo
-- 6 misji fabularnych, kursy taxi, napady na sklepy, 20 ukrytych złotych mango
+- 14 misji fabularnych w dwóch aktach (pościgi, śledzenie, eskorta, obrona klubu, walka ze śmigłowcem i na motorówkach), każdą można powtórzyć
+- 3 trasy wyścigów, kurierka, kursy taxi, napady na sklepy, 20 ukrytych złotych mango
+- 7 rodzajów broni o fikcyjnych modelach: odrzut, rozrzut, przeładowanie, ślady po kulach, granaty i wyrzutnia, koło broni
 - dwie postacie do przełączania, 8 modeli pojazdów (także autobus i van) oraz łódź
 - żywe miasto: 32–72 auta w ruchu i 56–160 przechodniów naraz, zależnie od jakości. Kierowcy ustępują pierwszeństwa i omijają przeszkody, a ludzie czekają na światłach, siedzą w kawiarniach, rozmawiają w grupkach i opalają się
 - 5 poziomów poszukiwań: radiowozy, policjanci, śmigłowiec. Policja szuka w ostatnim znanym miejscu, a zmiana auta poza jej wzrokiem pomaga uciec
@@ -43,21 +46,22 @@ Bez zmiennej `KEYSTORE` plik jest podpisany kluczem testowym. Do Google Play pot
 | Ruch, kamera | lewa i prawa strona ekranu | WASD i mysz | gałki |
 | Auto | ikona auta | F | Y |
 | Akcja, misja, sklep | żółty przycisk | E | X |
-| Broń, strzał | ikony | Q, lewy przycisk | LB, RT |
+| Broń, strzał | ikony | Q, Tab lub 1–8, lewy przycisk | LB, RT |
+| Celowanie, przeładowanie | ikony | prawy przycisk, R | LT, B |
 | Skok, drift | ikona, Drift | Spacja | A, RB |
 
 ## Jak to powstało
 
 | Katalog | Zawartość |
 |---|---|
-| `tools/blender/` | skrypty Blendera (`bpy`): postacie, auta, rekwizyty, palmy i ich impostory, ikona |
+| `tools/blender/` | skrypty Blendera (`bpy`): postacie, auta, broń, rekwizyty, palmy i ich impostory, ikona |
 | `tools/textures.py` | 24 materiały PBR miasta liczone z map wysokości |
 | `game/js/` | silnik i logika gry (three.js) |
 | `game/tests/` | testy rozgrywki i misji: `node game/tests/run.cjs game/tests/missions.cjs` (wymaga Playwright) |
 
 Unreal Engine nie jest użyty.
 
-Optymalizacja: całe miasto to jeden materiał z tablicą tekstur, auta i rekwizyty są rysowane instancjami, palmy mają LOD i impostory, dalszy tłum odtwarza animacje wypalone w teksturze, światło setek latarni i neonów siedzi w jednej teksturze, a rozdzielczość sama dopasowuje się do płynności.
+Optymalizacja: całe miasto to jeden materiał z tablicą tekstur, auta i rekwizyty są rysowane instancjami, palmy mają LOD i impostory, dalszy tłum odtwarza animacje wypalone w teksturze, cienie całego miasta to jedna rzadko odświeżana mapa, wnętrza za szybami liczy shader, światło setek latarni i neonów siedzi w jednej teksturze, a rozdzielczość sama dopasowuje się do płynności.
 
 ## Licencje
 
