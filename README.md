@@ -9,6 +9,7 @@ Oryginalna gra akcji z otwartym światem w słonecznym, fikcyjnym mieście inspi
 ![Łódź w zatoce](docs/lodz.jpg)
 ![Plaża](docs/plaza.jpg)
 ![Celowanie](docs/bron.jpg)
+![Auta](docs/auta.jpg)
 
 ## Uruchomienie
 
@@ -37,6 +38,7 @@ Bez zmiennej `KEYSTORE` plik jest podpisany kluczem testowym. Do Google Play pot
 - dwie postacie do przełączania, 8 modeli pojazdów (także autobus i van) oraz łódź
 - żywe miasto: 32–72 auta w ruchu i 56–160 przechodniów naraz, zależnie od jakości. Kierowcy ustępują pierwszeństwa i omijają przeszkody, a ludzie czekają na światłach, siedzą w kawiarniach, rozmawiają w grupkach i opalają się
 - 5 poziomów poszukiwań: radiowozy, policjanci, śmigłowiec. Policja szuka w ostatnim znanym miejscu, a zmiana auta poza jej wzrokiem pomaga uciec
+- auta z wnętrzem i kierowcą za przezroczystą szybą, ludzie z własnymi rysami twarzy, okularami, czapkami i mundurami
 - 1000 animacji z motion capture (893 nagrania): chód, bieg, taniec, gesty, sport, praca. Można je obejrzeć w telefonie, w zakładce „Animacje”
 - pełna doba, burze, trzy stacje radiowe z muzyką generowaną na żywo
 

@@ -114,6 +114,9 @@ def paint(name,c,sec,f):
             else: gr=(q>.42)&(q<.86)&(ay<.52)|((q>.10)&(q<.28)&(ay<.6))
             put(low&gr,(.02,.02,.022),.55); mesh=(np.sin(z*230)>.55)|(np.sin(y*230)>.75); put(low&gr&mesh,(.09,.09,.095),.35,.6)
             put(low&dr,(.03,.03,.035),.2); put(low&hl,white,.08,0,.66)
+            if c['hl']!='quad':   # soczewki i odblysnik w kloszu
+                zc=zt-dict(slim=.10,sweep=.14).get(c['hl'],.17)+dict(slim=.22,sweep=.12).get(c['hl'],0)*(ay-(.7 if c['hl']=='slim' else .6)); rr_=dict(slim=.030,sweep=.040).get(c['hl'],.058); u=((ay-.02)%(rr_*2.5))-rr_*1.25; q_=np.hypot(u,z-zc); m=low&hl; A[m]*=.34; A[m&(q_<rr_)]=(.95,.96,1.); A[m&(q_<rr_*.96)&(q_>rr_*.74)]=(.20,.21,.23); A[m&(np.abs(z-zc)>rr_*1.02)]=(.62,.64,.68)
+            else: m=low&hl; q_=np.minimum(np.hypot(ay-.70,z-(zt-.13)),np.hypot(ay-.52,z-(zt-.13))); A[m&(q_>.060)]=(.55,.56,.58); A[m&(q_<.022)]=(1,1,1); A[m&(q_>.022)&(q_<.030)]=(.4,.42,.45)
             put(low&(ay<.26)&(np.abs(z-(zb+.20*(zt-zb)+.03))<.055),(.88,.88,.84),.5)
         if rr.any():
             zb=f['bot'](np.array([-L+.1]))[0]; red=(.55,.012,.01); low=rr&(x<-L+.30) if view=='m' else rr; up=ztr-.13
@@ -145,6 +148,7 @@ def paint(name,c,sec,f):
     hh=np.concatenate([HG['m'],np.concatenate([HG['f'],HG['r']],1)],0); hh=gf(hh,1.6)+.35*gf(hh,5); gx=(np.roll(hh,-1,1)-np.roll(hh,1,1))*1.5; gy=(np.roll(hh,1,0)-np.roll(hh,-1,0))*1.5; ln=np.sqrt(gx**2+gy**2+1); nm=np.stack([-gx/ln,-gy/ln,1/ln],-1).reshape(1024,SS,1024,SS,3).mean((1,3)); Image.fromarray(((nm*.5+.5)*255).clip(0,255).astype('uint8')).save(f'{OUT}/{name}_n.webp',quality=88)
     res[0][-6:,-6:]=(.02,.02,.022,0); res[1][-6:,-6:]=(0,.85,0)   # czarny texel
     res[0][-6:,-14:-8]=(.62,.62,.64,0); res[1][-6:,-14:-8]=(0,.22,1)  # chrom
+    for k,(cc,rr) in enumerate((((.30,.19,.11),.62),((.035,.036,.04),.7),((.42,.25,.16),.55),((.12,.22,.34),.85),((.10,.10,.11),.6))): a0=1024-22-8*k; res[0][-6:,a0:a0+6]=(*cc,0); res[1][-6:,a0:a0+6]=(0,rr,0)
     a=res[0]; a[...,:3]=np.clip(a[...,:3],0,1)**(1/2.2)
     # maska w B: 0 = zwykly, .5 = metal, 1 = lakier
     res[1][...,2]=np.where(a[...,3]>res[1][...,2]*.5,.5+.5*a[...,3],res[1][...,2]*.5)*(np.maximum(a[...,3],res[1][...,2])>.02)
@@ -182,7 +186,55 @@ def ell(c,r,uv,seg=10):
 def box(c,r,uv):
     from mathutils import Matrix
     return solid(lambda bm:bmesh.ops.create_cube(bm,size=2,matrix=Matrix.Translation(c)@Matrix.Diagonal((*r,1))),uv,'b')
+def SW(k): return ((1024-3-8*k-.5)/1024,1-1021.5/1024)   # probki koloru w rogu atlasu
+SEAT,DASH,SKIN,SHRT,LEA2=SW(2),SW(3),SW(4),SW(5),SW(6)
 PNT=(.5,1-.5*(1-.30))  # lakier na drzwiach: s=.30
+def frame(name,c,f):
+    """os x przedniego fotela, wysokosc siedziska, polowa szerokosci wnetrza"""
+    x=c['ws'][0]-(.30 if name not in('van','bus') else .35); x={'bus':4.35,'van':1.05}.get(name,x); zf=float(f['bot'](x))+(.06 if name!='bus' else .36); H=float(f['top'](x)); return x,zf,H,float(f['w'](x))*.86
+def seat(x,y,z,h,w=.25,col=None):
+    col=col or SEAT; from mathutils import Matrix as M
+    def rb(ce,hf,rot,u): 
+        def fn(bm): bmesh.ops.create_cube(bm,size=2,matrix=M.Translation(ce)@M.Rotation(rot,4,'Y')@M.Diagonal((*hf,1))); bmesh.ops.bevel(bm,geom=bm.edges[:],offset=.035,segments=2,affect='EDGES')
+        return solid(fn,u,'s')
+    return [rb((x,y,z+.16),(.25,w,.08),-.10,col),rb((x-.27,y,z+.16+h*.5),(.07,w*.94,h*.5),-.20,col),rb((x-.27-h*.24,y,z+.25+h),(.045,w*.48,.085),-.12,DASH)]
+def interior(name,c,sec,f,L):
+    x,z,H,w=frame(name,c,f); o=[]; bw=c['ws'][1]-.05; bk={'van':.45,'pickup':-.80,'sport':-.62}.get(name,c['rg'][0]+.30); zb=float(f['sh'](x))
+    # wanna: podloga i boczki widoczne od srodka
+    def tub(bm):
+        v=[bm.verts.new(p) for p in ((bk,-w,z),(bw,-w,z),(bw,w,z),(bk,w,z),(bk,-w*1.05,zb),(bw,-w*1.05,zb),(bw,w*1.05,zb),(bk,w*1.05,zb))]; [bm.faces.new([v[i] for i in q]) for q in((0,1,2,3),(0,4,5,1),(3,2,6,7),(0,3,7,4),(1,5,6,2))]
+    o.append(solid(tub,DASH,'tub'))
+    # wewnetrzna skorupa dachu i slupkow: ta sama paint-mapa, wiec szyby zostaja otworami
+    xs=np.linspace(-L*.985,min(c['ws'][1]+.02,L*.985),34); ss=np.array([.475,.53,.60,.66,.70,.735,.765,.80,.86,.93,1.]); me=bpy.data.meshes.new('lin'); vs=[];fs=[];uv=[]
+    for sd in(1,-1):
+        b=len(vs)
+        for xx in xs:
+            y,q=sec(np.full(len(ss),xx),ss)
+            for a,h,s0 in zip(y,q,ss): k=.965; vs.append((xx*.995,sd*a*k,zb+(h-zb)*.965)); uv.append(((xx/L+1)/2,.5+.5*s0))
+        m=len(ss)
+        for i in range(len(xs)-1):
+            for j in range(m-1): q=(b+i*m+j,b+i*m+j+1,b+(i+1)*m+j+1,b+(i+1)*m+j); fs.append(q if sd>0 else q[::-1])
+    me.from_pydata(vs,[],fs); l=me.uv_layers.new(name='UVMap'); l.data.foreach_set('uv',np.array([uv[k.vertex_index] for k in me.loops],'f4').ravel()); me.polygons.foreach_set('use_smooth',[True]*len(fs)); lo=bpy.data.objects.new('lin',me); bpy.context.collection.objects.link(lo); me.update(); n=me.polygons[len(xs)//2*(len(ss)-1)+len(ss)-2].normal.z
+    if n>0: me.flip_normals()
+    o.append(lo); hh=min(.62,(H-z)*.46); yy=w*.52
+    # deska, kierownica, fotele
+    dz=zb-.02; o.append(box((c['ws'][1]-.30 if name not in('bus','van') else bw-.22,0,dz-.10),(.26,w*.98,.10),DASH)); st=(x+.42,yy,z+hh*.92)
+    from mathutils import Matrix as M
+    def wheel_(bm):
+        n,m=16,6; V=[[bm.verts.new(M.Translation(st)@M.Rotation(-1.05,4,'Y')@Vector(((.175+.014*math.cos(b))*math.cos(a),(.175+.014*math.cos(b))*math.sin(a),.014*math.sin(b)))) for b in(j/m*math.tau for j in range(m))] for a in(i/n*math.tau for i in range(n))]; [bm.faces.new((V[i][j],V[(i+1)%n][j],V[(i+1)%n][(j+1)%m],V[i][(j+1)%m])) for i in range(n) for j in range(m)]
+    o.append(solid(wheel_,DASH,'st')); o.append(ell((st[0]+.02,st[1],st[2]-.01),(.05,.06,.05),DASH,8)); col=SEAT if name in('muscle','sedan','hatch','pickup') else LEA2
+    for y in(yy,-yy): o+=seat(x,y,z,hh,min(.25,w*.42),col)
+    if name in('sedan','suv','hatch','pickup'): [o.extend(seat(x-(.92 if name!='pickup' else .86),y,z+.03,hh*.92,w*.46,col)) for y in(yy,-yy)]
+    if name=='bus':
+        for i in range(8): [o.extend(seat(2.9-i*.98,sg*w*.68,z,.62,.40,SHRT)) for sg in(1,-1)]
+    return o
+def driver(name,c,f):
+    x,z,H,w=frame(name,c,f); y=w*.52; h=min(.62,(H-z)*.46); s=min(1,(H-z-.16)/.98); T=z+.26; from mathutils import Matrix as M
+    def limb(a,b,r0,r1,u):
+        a,b=Vector(a),Vector(b); d=b-a; q=d.to_track_quat('Z','Y').to_matrix().to_4x4(); return solid(lambda bm:bmesh.ops.create_cone(bm,cap_ends=True,segments=8,radius1=r0,radius2=r1,depth=d.length,matrix=M.Translation((a+b)/2)@q),u,'l')
+    sh=T+.50*s; o=[ell((x-.10,y,T+.24*s),(.13,.19,.31*s),SHRT,12),ell((x-.10,y,sh+.27*s),(.105,.082,.125),SKIN,12),ell((x-.125,y,sh+.31*s),(.112,.092,.115),DASH,12),limb((x-.10,y,sh+.05),(x-.10,y,sh+.18*s),.05,.05,SKIN)]
+    for sg in(1,-1): el=(x+.12,y+sg*.24,T+.22*s); o+=[limb((x-.08,y+sg*.19,sh-.03),el,.058,.045,SHRT),limb(el,(x+.40,y+sg*.13,z+h*.95),.042,.034,SKIN),limb((x-.02,y+sg*.10,z+.24),(x+.40,y+sg*.12,z+.26),.08,.065,DASH)]
+    return o
 def car(name,c,lod):
     bpy.ops.wm.read_factory_settings(use_empty=True); sec,f=loft(c)
     ss=[0,.08,.105,.13,.15,.18,.22,.26,.31,.36,.40,.425,.438,.446,.46,.475,.50,.54,.59,.64,.675,.70,.72,.74,.765,.79,.84,.89,.95,1.] if lod==0 else [0,.08,.13,.22,.36,.44,.475,.70,.79,1.]
@@ -190,7 +242,7 @@ def car(name,c,lod):
     nb=len(ob.data.polygons)
     for wx in (c['wb'],c['wbr']):
         for sd in (1,-1):
-            bpy.ops.mesh.primitive_cylinder_add(vertices=44 if lod==0 else 10,radius=r+.055,depth=.42,location=(wx,sd*(f['w'](wx)-.10),r+.01),rotation=(math.pi/2,0,0)); cut(ob,bpy.context.object)
+            bpy.ops.mesh.primitive_cylinder_add(vertices=44 if lod==0 else 10,radius=r+.042,depth=.42,location=(wx,sd*(f['w'](wx)-.10),r+.01),rotation=(math.pi/2,0,0)); cut(ob,bpy.context.object)
     if c.get('bed'):
         bpy.ops.mesh.primitive_cube_add(size=1,location=(-1.86,0,1.12),scale=(1.62,1.62,.9)); cut(ob,bpy.context.object)
     me=ob.data
@@ -200,7 +252,7 @@ def car(name,c,lod):
         n=p.normal; ctr=p.center; vv=[me.vertices[i].co for i in p.vertices]
         arch=False
         for wx in (c['wb'],c['wbr']):
-            if all(abs(math.hypot(q.x-wx,q.z-r-.01)-(r+.055))<.012 for q in vv) and abs(n.y)<.2: arch=True
+            if all(abs(math.hypot(q.x-wx,q.z-r-.01)-(r+.042))<.012 for q in vv) and abs(n.y)<.2: arch=True
             if abs(abs(ctr.y)-(f['w'](wx)-.31))<.02 and abs(n.y)>.95 and math.hypot(ctr.x-wx,ctr.z-r)<r: arch=True
         bed=c.get('bed') and -2.68<ctr.x<-1.04 and abs(ctr.y)<.82 and .6<ctr.z<1.16 and all(q.z<1.17 for q in vv) and (abs(n.z)>.9 and ctr.z<.7 or abs(n.z)<.3)
         for li in p.loop_indices:
@@ -224,11 +276,17 @@ def car(name,c,lod):
         if name=='muscle': ex.append(box((-L+.16,0,1.04),(.09,.80,.018),PNT)); ex.append(box((1.35,0,.985),(.36,.24,.025),PNT))
         if name=='suv': [ex.append(box((-.8,sd*.60,1.80),(.95,.018,.016),BLK)) for sd in (1,-1)]
         if name=='pickup': ex.append(box((L+.0,0,.52),(.05,.80,.07),CHR)); ex.append(box((-L-.0,0,.56),(.06,.82,.06),CHR))
+    drv=0
+    if lod==0:
+        for dx in c['doors'][:-1]: ex+= [box((dx+.17,sd*(float(f['w'](dx+.17))*.985+.008),float(f['sh'](dx+.17))-.13),(.085,.014,.014),CHR if name in('muscle','sedan') else BLK) for sd in(1,-1)]
+        for sd in ((1,-1) if name!='van' else (1,)): ex.append(solid(lambda bm:bmesh.ops.create_cone(bm,cap_ends=True,segments=12,radius1=.042,radius2=.042,depth=.16,matrix=__import__('mathutils').Matrix.Translation((-L+.04,sd*.55,float(f['bot'](-L+.1))+.10))@__import__('mathutils').Matrix.Rotation(math.pi/2,4,'Y')),CHR,'ex'))
+        ex+=interior(name,c,sec,f,L); drv=len(ex); ex+=driver(name,c,f)
+        for e in ex[drv:]: e.data.attributes.new('drv','FLOAT','POINT').data.foreach_set('value',[1.]*len(e.data.vertices))
     active(ob); [e.select_set(True) for e in ex]
     if ex: bpy.ops.object.join()
     ob.name=name+('_lod' if lod else '')
     bpy.ops.object.modifier_add(type='TRIANGULATE'); bpy.ops.object.modifier_apply(modifier=ob.modifiers[-1].name)
-    # AO na wierzcholkach
+    # AO na wierzcholkach (kanal G: 0 = kierowca, znika gdy auto jest puste)
     bm=bmesh.new(); bm.from_mesh(ob.data); bv=BVHTree.FromBMesh(bm); rg=np.random.RandomState(1); dirs=rg.normal(size=(40,3)); dirs/=np.linalg.norm(dirs,axis=1)[:,None]
     col=ob.data.color_attributes.new('Color','BYTE_COLOR','POINT'); ob.data.color_attributes.active_color=col
     nrm=[v.normal.copy() for v in ob.data.vertices]
@@ -240,7 +298,9 @@ def car(name,c,lod):
             w=d.dot(nrm[v.index]); t+=w; o=v.co+nrm[v.index]*.012+d*.01; hit=bv.ray_cast(o,d,1.2)
             if hit[0] is not None: h+=w*(1-hit[3]/1.2)
             elif d.z<-.01 and o.z/-d.z<1.6: h+=w*(1-(o.z/-d.z)/1.6)*.9
-        a=1-min(.92,h/max(t,1e-4)); col.data[v.index].color_srgb=(a,a,a,1)
+        a=1-min(.92,h/max(t,1e-4)); q=v.co
+        if abs(q.y)>.90*float(f['w'](min(max(q.x,-L),L))) and q.z>r*.9: a=max(a,.86)
+        dv=ob.data.attributes.get('drv'); col.data[v.index].color_srgb=(a,0. if dv and dv.data[v.index].value>.5 else 1.,a,1)
     bm.free(); print(name,lod,'tris',len(ob.data.polygons)); return ob
 def wheel(kind):
     """felga + opona, os Y, promien 1, szer 0.6; kolory przez vertex color (alfa=metalicznosc)"""

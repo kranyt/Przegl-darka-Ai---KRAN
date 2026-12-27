@@ -3,7 +3,7 @@ import { THREE, G, clamp, lerp, smooth } from './util.js';
 const V2 = THREE.Vector2, V3 = THREE.Vector3, C3 = THREE.Color;
 export const QUAL = {
   niska: { env: 64, rooms: 0, px: .8, msaa: 0, shadow: 0, bloom: 0, tex: 256, dist: .6, lod: .6, peds: 56, rigs: 5, cars: 32, npc: 512, aniso: 2 },
-  srednia: { env: 128, rooms: 1, px: 1.15, msaa: 2, shadow: 1024, bloom: 1, tex: 512, dist: .8, lod: .7, peds: 105, rigs: 7, cars: 52, npc: 768, aniso: 4 },
+  srednia: { env: 128, rooms: 1, px: 1.15, msaa: 2, shadow: 1024, bloom: 1, tex: 512, dist: .8, lod: .6, peds: 105, rigs: 7, cars: 52, npc: 768, aniso: 4 },
   wysoka: { env: 256, rooms: 1, px: 1.6, msaa: 4, shadow: 2048, bloom: 1, tex: 512, dist: 1, lod: 1.2, peds: 160, rigs: 14, cars: 72, npc: 1024, aniso: 8, ssao: 1 },
   ultra: { env: 256, rooms: 1, px: 2.2, msaa: 4, shadow: 4096, bloom: 1, tex: 512, dist: 1.3, lod: 1.8, peds: 190, rigs: 24, cars: 80, npc: 1024, aniso: 16, ssao: 1 },
 };
@@ -203,7 +203,7 @@ export function propMaterial(o = {}) {
   });
 }
 export function vegMaterial(map, sway) {
-  const m = patch(new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: .7, metalness: 0, alphaTest: .42, side: THREE.DoubleSide }), {
+  const m = patch(new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: .7, metalness: 0, alphaTest: .42, alphaToCoverage: !!(G.q && G.q.msaa), side: THREE.DoubleSide }), {
     vBegin: sway ? `{ vec3 ip=vec3(instanceMatrix[3]); float k=smoothstep(1.,9.,position.y); float g=sin(G_T*1.1+ip.x*.13+ip.z*.17)*.10+sin(G_T*2.7+ip.x*.4+position.x*1.2)*.04; transformed.x+=g*k*G_W; transformed.z+=g*.6*k*G_W; float lf=smoothstep(.3,2.2,length(position.xz)); transformed.y+=sin(G_T*2.1+position.x*2.+position.z*1.7+ip.x)*.07*lf*G_W; }`.replaceAll('G_T', 'uTime').replaceAll('G_W', '(1.+uWet*2.5)') : '',
     vDecl: sway ? 'uniform float uTime,uWet;' : '', color: `diffuseColor.rgb*=vColor.rgb*1.15;`,
     light: `{ float tr=pow(max(dot(normalize(vWP-cameraPosition),uSun),0.),3.); reflectedLight.directDiffuse+=diffuseColor.rgb*tr*farSh(vWP,vec3(0.))*(1.-uNight)*(1.-uWet)*.5*vec3(1.,1.02,.55); }`,

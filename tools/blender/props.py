@@ -59,8 +59,8 @@ A=Image.new('RGBA',(2048,2048),(0,0,0,0)); d=ImageDraw.Draw(A)
 def leafcol(k): 
     g=.75+.5*k; return (int(62*g+10*rng.rand()),int(92*g+14*rng.rand()),int(30*g),255)
 for sd in (1,-1):   # listki
-    for i in range(118):
-        x=60+i*16.4; L=(290*math.sin(min(1,(i+9)/52)*math.pi/2)*(1-max(0,(i-70)/62)**2*.80)); a=.62-.22*i/118+rng.normal()*.03; w=8.6
+    for i in range(158):
+        x=60+i*12.25; L=(290*math.sin(min(1,(i+12)/70)*math.pi/2)*(1-max(0,(i-94)/83)**2*.80)); a=.62-.22*i/158+rng.normal()*.03; w=6.4
         ex,ey=x+L*math.sin(a),320+sd*L*math.cos(a)*(.98+.05*rng.rand()); mx,my=x+(ex-x)*.45+6,320+(ey-320)*.45
         d.polygon([(x-w*.6,320),(mx-w,my),(ex,ey),(mx+w,my),(x+w*.6,320)],fill=leafcol(rng.rand())); d.line([(x,320),(mx,my),(ex,ey)],fill=(118,132,62,255),width=2)
 d.polygon([(0,308),(2040,317),(2040,323),(0,332)],fill=(150,142,82,255))
@@ -72,7 +72,7 @@ b=np.clip(.52+.10*np.asarray(Image.fromarray((n*255).astype('uint8')).filter(Ima
 A.paste(Image.fromarray((np.stack([b*225,b*208,b*184],-1)).astype('uint8')),(0,1664))
 b=np.clip(.35+.25*np.abs(np.sin(xx*.09+3*np.sin(yy*.013+xx*.01)))+.15*n,0,1); A.paste(Image.fromarray((np.stack([b*190,b*158,b*128],-1)).astype('uint8')),(512,1664))
 FR=(0,1-320/1024,1,1); BR=(0,1-832/1024,.5,1-320/1024); PB=(.02,.01,.24,.18); TB=(.27,.01,.48,.18)
-def frond(g,o,az,el,L,droop,wd,seg=6):
+def frond(g,o,az,el,L,droop,wd,seg=7):
     p=Vector(o); dr=Vector((math.cos(az)*math.cos(el),math.sin(az)*math.cos(el),math.sin(el))); side=Vector((-math.sin(az),math.cos(az),0)); V=[];U=[];F=[]; roll=rng.normal()*.25
     for i in range(seg+1):
         t=i/seg; up=side.cross(dr)*-1; s2=(side*math.cos(roll)+up*math.sin(roll)); u2=s2.cross(dr)*-1; w=wd*(.55+.45*math.sin(min(1,t*2)*math.pi/2))
@@ -93,7 +93,7 @@ def palm(name,h,lean,rad,nf,L,trunkc):
         for k in range(5): g.lathe([(0,-.13),(.11,-.05),(.11,.05),(0,.13)],'#6b7a34',.5,6,m=Matrix.Translation((c[0]+.24*math.cos(k*1.26),.24*math.sin(k*1.26),h-.22)))
     # normalne liczone z kuli = miekkie, naturalne oswietlenie
     o=g.make(name,ao=.55,uv=True,fix=False); return o
-pa=palm('palm_a',8.6,.0,.19,20,2.9,(1.25,1.2,1.12)); pb=palm('palm_b',6.4,.16,.14,22,3.0,(1.1,1.0,.88))
+pa=palm('palm_a',8.6,.0,.19,30,3.0,(1.25,1.2,1.12)); pb=palm('palm_b',6.4,.16,.14,32,3.1,(1.1,1.0,.88))
 def tree():
     g=G(); g.tube([(0,0,0),(.05,.02,1.3),(-.05,0,2.4)],[.22,.15,.12],(1,1,1),.9,7,uvr=TB)
     for a in range(4): b=a*T/4+.3; g.tube([(-.05,0,2.1),(.9*math.cos(b),.9*math.sin(b),3.3)],[.09,.04],(1,1,1),.9,5,uvr=TB)
@@ -176,12 +176,16 @@ def _(g):
 @P('umbrella')
 def _(g):
     g.lathe([(.025,0),(.025,2.35)],WH,.5,5)
-    n=8
-    for k in range(n):
-        a,b=k/n*T,(k+1)/n*T; g.add([(0,0,2.45),(1.35*math.cos(a),1.35*math.sin(a),1.95),(1.35*math.cos(b),1.35*math.sin(b),1.95),(1.35*math.cos(b),1.35*math.sin(b),1.80),(1.35*math.cos(a),1.35*math.sin(a),1.80)],[(0,1,2),(1,4,3,2)],(1,1,1) if k%2 else (.92,.9,.86),.8)
+    n=8; P2=lambda r,a,z:(r*math.cos(a),r*math.sin(a),z)
+    for k in range(n):   # wypukly klin z tkaniny, falbana i zebro
+        a0=k/n*T; cc=(1,1,1) if k%2 else (.90,.88,.84); V=[];F=[]; m=4
+        for i,(r,z) in enumerate(((.03,2.47),(.42,2.41),(.82,2.27),(1.15,2.08),(1.36,1.90),(1.37,1.75))):
+            for j in range(m+1): t=j/m; sg=math.sin(t*math.pi); V.append(P2(r*(1-.045*sg*(i>2)),a0+t*T/n,z+(.030*sg*min(1,r) if i<4 else -.05*sg*(i==5)+.012*sg)))
+        F=[(i*(m+1)+j,i*(m+1)+j+1,(i+1)*(m+1)+j+1,(i+1)*(m+1)+j) for i in range(5) for j in range(m)]; g.add(V,F,cc,.82,sm=True); g.tube([P2(.05,a0,2.43),P2(.8,a0,2.24),P2(1.34,a0,1.90)],.009,WH,.4,4)
+    g.lathe([(0,2.60),(.03,2.56),(.035,2.50),(.02,2.46)],WH,.4,6)
 @P('lounger')
 def _(g):
-    g.box((0,-.25,.3),(.3,.65,.04),WH,.6); g.box((0,.68,.5),(.3,.36,.04),WH,.6,m=Matrix.Translation((0,.4,.3))@Matrix.Rotation(.6,4,'X')@Matrix.Translation((0,-.4,-.36))); g.box((0,-.25,.355),(.27,.62,.02),(.9,.9,.9),.9)
+    g.box((0,-.25,.3),(.3,.65,.04),WH,.6); g.box((0,.68,.5),(.3,.36,.04),WH,.6,m=Matrix.Translation((0,.4,.3))@Matrix.Rotation(.6,4,'X')@Matrix.Translation((0,-.4,-.36))); [g.box((0,-.72+k*.31,.365),(.27,.145,.030),(.92,.92,.92),.9) for k in range(4)]; g.box((0,.68,.565),(.25,.34,.025),(.92,.92,.92),.9,m=Matrix.Translation((0,.4,.3))@Matrix.Rotation(.6,4,'X')@Matrix.Translation((0,-.4,-.36))); g.tube([(-.2,.98,.80),(.2,.98,.80)],.055,(1,1,1),.9,8)
     for x in(-.25,.25): [g.box((x,y,.14),(.025,.025,.14),WH,.6) for y in(-.8,.35)]
 @P('cafe')
 def _(g):
