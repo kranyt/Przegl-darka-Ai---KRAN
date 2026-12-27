@@ -2,10 +2,10 @@
 import { THREE, G, clamp, lerp, smooth } from './util.js';
 const V2 = THREE.Vector2, V3 = THREE.Vector3, C3 = THREE.Color;
 export const QUAL = {
-  niska: { env: 64, rooms: 0, px: .8, msaa: 0, shadow: 0, bloom: 0, tex: 256, dist: .6, lod: .6, peds: 56, rigs: 5, cars: 32, npc: 512, aniso: 2 },
-  srednia: { env: 128, rooms: 1, px: 1.15, msaa: 2, shadow: 1024, bloom: 1, tex: 512, dist: .8, lod: .6, peds: 105, rigs: 7, cars: 52, npc: 768, aniso: 4 },
-  wysoka: { env: 256, rooms: 1, px: 1.6, msaa: 4, shadow: 2048, bloom: 1, tex: 512, dist: 1, lod: 1.2, peds: 160, rigs: 14, cars: 72, npc: 1024, aniso: 8, ssao: 1 },
-  ultra: { env: 256, rooms: 1, px: 2.2, msaa: 4, shadow: 4096, bloom: 1, tex: 512, dist: 1.3, lod: 1.8, peds: 190, rigs: 24, cars: 80, npc: 1024, aniso: 16, ssao: 1 },
+  niska: { env: 64, rooms: 0, px: .8, msaa: 0, shadow: 0, bloom: 0, tex: 256, dist: .6, lod: .6, peds: 78, rigs: 5, cars: 32, npc: 512, aniso: 2 },
+  srednia: { env: 128, rooms: 1, px: 1.15, msaa: 2, shadow: 1024, bloom: 1, tex: 512, dist: .8, lod: .6, peds: 145, rigs: 7, cars: 52, npc: 768, aniso: 4 },
+  wysoka: { env: 256, rooms: 1, px: 1.6, msaa: 4, shadow: 2048, bloom: 1, tex: 512, dist: 1, lod: 1.2, peds: 215, rigs: 14, cars: 72, npc: 1024, aniso: 8, ssao: 1 },
+  ultra: { env: 256, rooms: 1, px: 2.2, msaa: 4, shadow: 4096, bloom: 1, tex: 512, dist: 1.3, lod: 1.8, peds: 260, rigs: 24, cars: 80, npc: 1024, aniso: 16, ssao: 1 },
 };
 export const LM = 1400; // zasieg mapy swiatel w metrach
 Object.assign(G.u, {
@@ -37,8 +37,8 @@ export function patch(mat, o = {}) {
     if (o.emis) f = f.replace('#include <emissivemap_fragment>', o.emis);
     if (!mat.isMeshBasicMaterial) f = f.replace('#include <aomap_fragment>', `
       { vec3 wn=inverseTransformDirection(normal,viewMatrix); vec2 q=(vWP.xz+wn.xz*1.2)/${LM.toFixed(1)}+.5; vec4 lm=texture2D(uLM,q); float hh=max(vWP.y,0.);
-        float ao=mix(lm.a,1.,clamp(hh*.16+abs(wn.y)*.0,0.,1.)); ao=mix(1.,ao,step(-.6,vWP.y)); ${o.noLM ? 'ao=1.;' : ''}
-        reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=mix(1.,ao,.85); reflectedLight.directDiffuse*=mix(1.,ao,.25);
+        float ins=smoothstep(.15,.06,lm.a)*step(hh,4.2)*step(.05,vWP.y); lm.a=mix(lm.a,.9,ins); lm.rgb*=1.-ins; float ao=mix(lm.a,1.,clamp(hh*.16+abs(wn.y)*.0,0.,1.)); ao=mix(1.,ao,step(-.6,vWP.y)); ${o.noLM ? 'ao=1.;' : ''}
+        reflectedLight.indirectDiffuse*=ao*mix(1.,.22,ins); reflectedLight.indirectSpecular*=mix(1.,.16,ins); reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.87,.70)*ins*(.62+.34*clamp(wn.y*.7+.3,0.,1.)+.10*clamp(hh*.3,0.,1.)); reflectedLight.indirectSpecular*=mix(1.,ao,.85); reflectedLight.directDiffuse*=mix(1.,ao,.25);
         float fs_=farSh(vWP,wn); reflectedLight.directDiffuse*=fs_; reflectedLight.directSpecular*=fs_; float up=.55+.45*clamp(wn.y+.3,0.,1.); vec3 ll=lm.rgb*lm.rgb*uNight*exp(-hh*.13)*up*7.5; reflectedLight.indirectDiffuse+=ll*diffuseColor.rgb*.9;
         ${o.wet ? 'if(wet>.05&&wn.y>.7){ vec2 rd=normalize(vWP.xz-cameraPosition.xz); vec3 a=vec3(0.); for(int i=1;i<5;i++){ vec3 e=texture2D(uLM,(vWP.xz+rd*(float(i)*4.5-2.)+wn.xz*9.)/1400.+.5).rgb; a+=e*e; } float fr=pow(1.-clamp(normalize(cameraPosition-vWP).y,0.,1.),2.5); reflectedLight.indirectSpecular+=a*wet*uNight*(1.-roughnessFactor)*(.08+.42*fr); }' : ''} reflectedLight.indirectDiffuse+=uFlash*diffuseColor.rgb*.8; }
       ${o.light || ''}`);
@@ -100,7 +100,7 @@ export class Gfx {
       vec3 S(vec2 u){ return texture2D(t,u).rgb; }
       void main(){ vec3 c=S(v); if(aoOn>.5){ float o=texture2D(ao,v).r, lu=dot(min(c,3.),vec3(.3,.6,.1)); c*=mix(mix(o,1.,.10),1.,smoothstep(.9,2.6,lu)); } if(fx>.5){ vec3 a=S(v+vec2(px.x,0.)),d=S(v-vec2(px.x,0.)),e=S(v+vec2(0.,px.y)),g=S(v-vec2(0.,px.y)); vec3 w=vec3(.3,.6,.1); float lc=dot(min(c,1.),w),la=dot(min(a,1.),w),ld=dot(min(d,1.),w),le=dot(min(e,1.),w),lg=dot(min(g,1.),w); float ct=max(max(la,ld),max(le,lg))-min(min(la,ld),min(le,lg)); vec3 av=(a+d+e+g)*.25; if(fx<1.5){ c=mix(c,av,smoothstep(.10,.45,ct)*.55);} c+=(c-av)*.16*(1.-smoothstep(.1,.4,ct)); c=max(c,0.); }
         c+=bl*(texture2D(b1,v).rgb*.55+texture2D(b2,v).rgb*.75); if(sp.z>.01){ vec2 dl=(sp.xy-v)/14.,u=v+dl*fract(sin(dot(v,vec2(12.9,78.2)))*43758.5); vec3 g=vec3(0.); float w=1.; for(int i=0;i<14;i++){ g+=min(texture2D(b1,u).rgb,vec3(3.))*w; w*=.90; u+=dl; } c+=g*sp.z*vec3(.075,.062,.045); } c*=ex; vec2 q=v-.5; c*=1.-dot(q,q)*.55; c=aces(c);
-        float l=dot(c,vec3(.25,.6,.15)); c=mix(vec3(l),c,sat*1.10); c=mix(c,c*c*(3.-2.*c),.16); c+=vec3(.012,-.002,-.008)*smoothstep(.3,.9,l)+vec3(-.006,.002,.014)*(1.-smoothstep(0.,.4,l));
+        float l=dot(c,vec3(.25,.6,.15)); c=mix(vec3(l),c,sat*1.10); c=mix(c,c*c*(3.-2.*c),.16); c+=vec3(.012,-.002,-.008)*smoothstep(.3,.9,l)+vec3(.004,.003,.006)*(1.-smoothstep(0.,.4,l));
         c=mix(c,vec3(.55,.03,.02),hurt*smoothstep(.12,.55,dot(q,q)*1.8)); c=mix(c,vec3(1.),flash);
         c=mix(c*12.92,1.055*pow(max(c,0.0031308),vec3(1./2.4))-.055,step(.0031308,c)); c+=(fract(sin(dot(v+fract(uTime),vec2(12.9898,78.233)))*43758.5453)-.5)*.012; gl_FragColor=vec4(c,1.); }`,
       { t: { value: null }, b1: { value: null }, b2: { value: null }, ao: { value: null }, aoOn: { value: q.ssao ? 1 : 0 }, px: { value: new V2() }, bl: { value: q.bloom ? .5 : 0 }, fx: { value: q.msaa ? 2 : 1 }, hurt: { value: 0 }, sat: { value: 1 }, flash: { value: 0 }, uTime: G.u.uTime, ex: { value: 1 }, sp: { value: new V3() } });
@@ -124,7 +124,7 @@ export class Gfx {
     if (w > 0) { const g = new C3(), dk = lerp(1, .5, w); for (const k of ['uZen', 'uHor', 'uGlow', 'uCloudC', 'uCloudD']) { const c = u[k].value, l = (c.r * .3 + c.g * .5 + c.b * .2) * dk; g.setRGB(l * .92, l, l * 1.08); c.lerp(g, w * .85); } }
     u.uCover.value = lerp(.47, .95, w); u.uFogD.value = lerp(lerp(.00082, .0011, u.uNight.value), .0032, w); u.uWet.value = w;
     const L = this.sun, night = e < -.03; L.color.copy(night ? new C3('#8fb0ee') : u.uSunC.value); L.intensity = (night ? .45 : pw) * (1 - w * .82); this.sd = this.sd || new V3(); this.sd.copy(s); if (night) this.sd.set(-s.x, Math.abs(s.y) + .35, -s.z).normalize(); else this.sd.y = Math.max(this.sd.y, .13); this.sd.normalize();
-    this.scene.environmentIntensity = am; this.hemi.intensity = .34 + .55 * am; this.hemi.color.copy(u.uHor.value); this.mOut.uniforms.ex.value = lerp(1.30, 1.3, u.uNight.value);
+    this.scene.environmentIntensity = am; this.hemi.intensity = .42 + .72 * am; this.hemi.groundColor.set('#c9ac86'); this.hemi.color.copy(u.uHor.value); this.mOut.uniforms.ex.value = lerp(1.30, 1.3, u.uNight.value);
     this.envT += dt; if (Math.abs(e - this.envH) > .03 || Math.abs(w - (this.envW || 0)) > .12 || this.envT < 0) { this.envH = e; this.envW = w; this.envT = 0; const o = this.pm.fromScene(this.envScene, 0, .1, 100, { size: this.q.env }); if (this.env) this.env.dispose(); this.env = o; this.scene.environment = o.texture; }
   }
   sunAt(p) {
@@ -182,7 +182,7 @@ export function cityMaterial(A, B, ROOMS) {
       if(road){ float kd=vTi.b, ac=(vTi.r-.5)*13., m; vec3 wt=vec3(.62,.61,.57); float wear=.55+.45*smoothstep(.25,.6,texture2D(uCl,vWP.xz*.09).b);
         if(kd>.15){ float al2=vU.y*6.; if(kd<.35){ m=ln(abs(ac)-.16,.06); al=mix(al,vec3(.62,.42,.08),m*wear); m=ln(abs(ac)-4.15,.06)*step(.5,fract(al2/3.)); al=mix(al,wt,m*wear); mk=m; }
           else { float g=vTi.g*7.; float fa=fwidth(ac)*.8; m=smoothstep(.24+fa,.24-fa,abs(fract(ac/1.1)-.5))*mix(1.,.5,clamp(fa*2.-.4,0.,1.))*step(1.0,g)*step(g,4.2)*step(abs(ac),6.3); m=max(m,ln(g-5.4,.2)*step(ac*(kd>.6?-1.:1.),-.2)*step(abs(ac),4.2)); al=mix(al,wt,m*wear); mk=m; } }
-        al*=1.-.16*(ln(abs(abs(ac)-2.6)-.85,.45))*step(.1,kd); }
+        al*=1.-.16*(ln(abs(abs(ac)-2.6)-.85,.45))*step(.1,kd); vec2 mc=vec2(ac-1.1,mod(vWP.x+vWP.z,37.)-18.); if(kd>.15&&kd<.35){ float md=length(mc); if(md<.44){ al=vec3(.13,.13,.14)*(.75+.5*step(.5,fract(mc.x*9.))*step(.5,fract(mc.y*9.))); if(md>.36) al=vec3(.07); } float oil=smoothstep(.62,.8,texture2D(uCl,vWP.xz*.11).g)*ln(abs(ac)-2.6,.7); al*=1.-.4*oil; } }
       diffuseColor.rgb=al;`,
     rough: `float roughnessFactor=mix(tb.b,.5,mk*.4); if(uWet>.01){ float pud=flatg*smoothstep(.40,.56,texture2D(uCl,vWP.xz*.047).r+uWet*.10); wet=uWet*mix(.72,1.,pud)*mix(.3,1.,flatg); roughnessFactor=mix(roughnessFactor,mix(.24,.05,pud),wet*.92); diffuseColor.rgb*=1.-.42*wet; }`,
     metal: `float metalnessFactor=(vL==2.||vL==22.)?win*.78:win*.42; if(vL==2.||vL==22.) diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*2.1,win); else diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.06,.075,.085),win*.9*step(vL,10.5));`,

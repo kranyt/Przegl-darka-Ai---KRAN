@@ -1,5 +1,5 @@
 // Tryb offline: po pierwszym uruchomieniu gra dziala bez internetu
-const C = 'mango-coast-v5';
+const C = 'mango-coast-v6';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== C).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

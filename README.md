@@ -10,6 +10,8 @@ Oryginalna gra akcji z otwartym światem w słonecznym, fikcyjnym mieście inspi
 ![Plaża](docs/plaza.jpg)
 ![Celowanie](docs/bron.jpg)
 ![Auta](docs/auta.jpg)
+![Wnętrze baru](docs/wnetrze.jpg)
+![Ragdoll](docs/ragdoll.jpg)
 
 ## Uruchomienie
 
@@ -32,11 +34,14 @@ Bez zmiennej `KEYSTORE` plik jest podpisany kluczem testowym. Do Google Play pot
 ## Co jest w grze
 
 - miasto ok. 1,2 × 1 km: plaża i bulwar art déco, zatoka z dwiema groblami, centrum z wieżowcami, port, magazyny z muralami, wille, wyspa i molo
+- 152 budynki z prawdziwym wnętrzem (hotele, sklepy, jubilerzy, butiki, bary, lombardy): wchodzi się bez wczytywania, a kasy, sejfy i gabloty da się okraść
+- w mieście trwają zawsze 2–4 kradzieże: torebek, aut i napady na sklepy. Złodzieja można zatrzymać i dostać nagrodę
+- ragdoll: ciosy, kij, potrącenia, wybuchy i część trafień z broni przewracają postać fizycznie
 - 14 misji fabularnych w dwóch aktach (pościgi, śledzenie, eskorta, obrona klubu, walka ze śmigłowcem i na motorówkach), każdą można powtórzyć
 - 3 trasy wyścigów, kurierka, kursy taxi, napady na sklepy, 20 ukrytych złotych mango
 - 7 rodzajów broni o fikcyjnych modelach: odrzut, rozrzut, przeładowanie, ślady po kulach, granaty i wyrzutnia, koło broni
 - dwie postacie do przełączania, 8 modeli pojazdów (także autobus i van) oraz łódź
-- żywe miasto: 32–72 auta w ruchu i 56–160 przechodniów naraz, zależnie od jakości. Kierowcy ustępują pierwszeństwa i omijają przeszkody, a ludzie czekają na światłach, siedzą w kawiarniach, rozmawiają w grupkach i opalają się
+- żywe miasto: 32–72 auta w ruchu i 78–215 przechodniów naraz, zależnie od jakości. Kierowcy ustępują pierwszeństwa i omijają przeszkody, a ludzie czekają na światłach, siedzą w kawiarniach, rozmawiają w grupkach i opalają się
 - 5 poziomów poszukiwań: radiowozy, policjanci, śmigłowiec. Policja szuka w ostatnim znanym miejscu, a zmiana auta poza jej wzrokiem pomaga uciec
 - auta z wnętrzem i kierowcą za przezroczystą szybą, ludzie z własnymi rysami twarzy, okularami, czapkami i mundurami
 - 1000 animacji z motion capture (893 nagrania): chód, bieg, taniec, gesty, sport, praca. Można je obejrzeć w telefonie, w zakładce „Animacje”

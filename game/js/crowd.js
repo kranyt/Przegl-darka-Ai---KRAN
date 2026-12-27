@@ -13,9 +13,9 @@ export class Lite {
   clip(c, t) { const m = MV[c]; this.c = c; this.f = (t * Moves.fps / m.len) % 1; }
   idle(t) { if (Moves.ok) return this.clip(this.vi, t); this.c = 'idle'; this.f = t * .16 % 1; } phone() { this.c = 'phone'; } talk(t) { if (Moves.ok) return this.clip(this.vt, t); this.c = 'talk'; this.f = t * .3 % 1; } exer(t) { if (Moves.ok) this.clip(this.ve, t); else this.idle(t); } dance(t) { if (Moves.ok) return this.clip(this.vd, t); this.c = 'dance'; this.f = t / 2.0944 % 1; } sit(t = 0) { this.c = 'sit'; this.f = t * .1 % 1; } lie() { this.c = 'lie'; } cower() { this.c = 'cower'; } hands() { this.c = 'hands'; } set(b) { if (b === 'spine_02') this.c = 'fall'; }
 }
-for (const m of ['add', 'emote', 'aim', 'punch', 'air', 'swim', 'apply', 'hold']) Lite.prototype[m] = noop;
+for (const m of ['add', 'emote', 'flinch', 'rise', 'aim', 'punch', 'air', 'swim', 'apply', 'hold']) Lite.prototype[m] = noop;
 const free = {}; // pula pelnych szkieletow
-export function getRig(name, v) { const L = free[name]; const r = L && L.length ? L.pop() : new Rig(G.A, name); r.variant(v); r.em = r.want = null; r.ms = null; r.mvs = Moves.person(name); r.o.visible = true; r.g.visible = true; G.gfx.scene.add(r.g); return r; }
+export function getRig(name, v) { const L = free[name]; const r = L && L.length ? L.pop() : new Rig(G.A, name); r.variant(v); r.em = r.want = r.rag = r.fl = null; r.rb = 0; r.ms = null; r.mvs = Moves.person(name); r.o.visible = true; r.g.visible = true; G.gfx.scene.add(r.g); return r; }
 export function putRig(r) { r.hold(null); G.gfx.scene.remove(r.g); (free[r.name] = free[r.name] || []).push(r); }
 export const VARS = [[0, 1], [.7, 1.05], [1.5, .9], [2.5, 1], [3.5, .85], [4.6, 1.1], [0, .62], [5.4, 1]];
 export const Crowd = {

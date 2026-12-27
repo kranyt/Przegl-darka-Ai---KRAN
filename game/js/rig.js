@@ -24,6 +24,7 @@ function rest(A, n) {
   B.forEach((b, i) => { const p = bone[b].parent, pn = p && p.isBone ? p.name : null, Np = pn && N[pn] ? N[pn] : new Q(), Rp = pn ? W[pn] : new Q(); o.pre[i] = Np.clone().multiply(Rp).invert(); o.post[i] = N[b].clone().multiply(W[b]); });
   // odniesienie do pozy T, w ktorej zapisany jest motion capture
   { const T = {}; for (const b of B) T[b] = new Q(); for (const s of ['l', 'r']) { const X = new V(s === 'l' ? 1 : -1, -.06, 0).normalize(), dir = (a, b) => new V().subVectors(P[b + '_' + s], P[a + '_' + s]).normalize(); T['upperarm_' + s].setFromUnitVectors(dir('upperarm', 'lowerarm'), X); T['lowerarm_' + s].setFromUnitVectors(dir('lowerarm', 'hand'), X); T['hand_' + s].copy(T['lowerarm_' + s]); for (const [a, b] of [['thigh', 'calf'], ['calf', 'foot']]) { const k = dir(a, b); T[a + '_' + s].setFromUnitVectors(k, new V(k.x * .5, -1, 0).normalize()); } } o.preT = []; o.postT = []; B.forEach((b, i) => { const p = bone[b].parent, pn = p && p.isBone ? p.name : null, Tp = pn && T[pn] ? T[pn] : new Q(), Rp = pn ? W[pn] : new Q(); o.preT[i] = Tp.clone().multiply(Rp).invert(); o.postT[i] = T[b].clone().multiply(W[b]); }); }
+  o.bw = B.map(b => W[b]); o.bp = B.map(b => P[b]); o.pi = B.map(b => { const p = bone[b].parent; return p && p.isBone && p.name in IX ? IX[p.name] : -1; });
   o.pel = bone.pelvis.position.clone(); o.pinv = W[bone.pelvis.parent.name] ? W[bone.pelvis.parent.name].clone().invert() : new Q(); o.L1 = P.thigh_l.distanceTo(P.calf_l); o.L2 = P.calf_l.distanceTo(P.foot_l); o.hip = P.pelvis.y; o.H = P.head.y + .2; return info[n] = o;
 }
 export class Rig {
@@ -66,7 +67,16 @@ export class Rig {
   exer(t) { if (this.mvs?.ex) this.req(this.mvs.ex, 1); else this.idle(t); }
   dance(t) { if (this.mvs?.dance) return this.req(this.mvs.dance, 1); const a = Math.sin(t * 6), b = Math.sin(t * 3); this.set('pelvis', 0, 14 * b, 7 * b); this.set('spine_02', 4, -10 * b, -5 * b); this.set('spine_03', a * 3); this.set('upperarm_l', -120 + 25 * a, 0, 28); this.set('upperarm_r', -60 - 30 * a, 0, -32); this.set('lowerarm_l', -50 - 20 * a); this.set('lowerarm_r', -80); this.set('thigh_l', -12 - 10 * b); this.set('calf_l', 22 + 14 * b); this.set('thigh_r', -12 + 10 * b); this.set('calf_r', 22 - 14 * b); this.set('head', a * 5, 8 * b); }
   /** miesza ruch proceduralny z motion capture */
+  /** drgniecie od trafienia (bez upadku) */
+  flinch(ax, az, k = 1) { this.fl = { ax, az, k }; }
+  /** zapamietaj poze ragdolla i plynnie wroc do animacji */
+  rise(T = .85) { this.sq = this.b.map(b => b.quaternion.clone()); this.sp0 = this.b[0].position.clone(); this.rb = 1; this.rT = T; }
   apply(dt) {
+    if (this.rag) { this.rag.write(this); return; } this.apply0(dt);
+    if (this.fl) { const f = this.fl; f.k -= dt * 4.2; if (f.k <= 0) this.fl = null; else { const s = Math.sin(f.k * 3.1) * .55; for (const i of [2, 3, 5]) { E.set(f.ax * s, 0, f.az * s, 'XYZ'); q1.setFromEuler(E); q2.copy(this.R.pre[i]).multiply(q1).multiply(q1.copy(this.R.pre[i]).invert()); this.b[i].quaternion.premultiply(q2); } } }
+    if (this.rb > 0) { this.rb -= dt / this.rT; const k = clamp(this.rb), w = k * k * (3 - 2 * k); for (let i = 0; i < NB; i++) this.b[i].quaternion.slerp(this.sq[i], w); this.b[0].position.lerp(this.sp0, w); }
+  }
+  apply0(dt) {
     const k = 1 - Math.exp(-this.k * dt), e = this.e, t = this.t, R = this.R; for (let i = 0; i < e.length; i++) e[i] += (t[i] - e[i]) * k;
     for (let i = 0; i < NB; i++) { E.set(e[i * 3], e[i * 3 + 1], e[i * 3 + 2], 'YXZ'); q1.setFromEuler(E); this.b[i].quaternion.copy(R.pre[i]).multiply(q1).multiply(R.post[i]); }
     let dy = 0; if (this.auto) { const leg = s => { const a = e[IX['thigh_' + s] * 3], b = a + e[IX['calf_' + s] * 3]; return R.L1 * Math.cos(a) + R.L2 * Math.cos(b); }; dy = Math.max(leg('l'), leg('r')) - (R.L1 + R.L2) + (this.bounce || 0); }
