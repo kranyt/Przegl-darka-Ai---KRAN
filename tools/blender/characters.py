@@ -176,6 +176,7 @@ class Acc:
         n,m=len(P),len(P[0]); s.add([q for r in P for q in r],[(i*m+j,i*m+(j+1)%m,(i+1)*m+(j+1)%m,(i+1)*m+j) for i in range(n-1) for j in range(m if loop else m-1)],c,b)
     def box(s,o,h,c,b): v=[(o[0]+x*h[0],o[1]+y*h[1],o[2]+z*h[2]) for x in(-1,1) for y in(-1,1) for z in(-1,1)]; s.add(v,[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)],c,b)
     def data(s): uv=np.array([((c%4+.5)*.25,1-(c//4+.5)*.5) for c in s.c]); w=np.zeros((len(s.v),len(KEEP))); w[range(len(s.v)),[KEEP.index(b) for b in s.b]]=1; return np.array(s.v),[list(f) for f in s.f],[list(f) for f in s.f],uv,w
+HAT=[]
 def accessories(L,B,hv,sv):
     A=Acc(); el,er=B[list(groups['joint-l-eye'])].mean(0),B[list(groups['joint-r-eye'])].mean(0); E=(el+er)/2; ed=abs(el[0]-er[0])/2; T2=math.tau
     hd=np.concatenate([hv,B[:13380][WK[:13380,KEEP.index('head')]>.9]]); top=hd[hd[:,1]>E[1]+.35]; cx,cz=0,(top[:,2].max()+top[:,2].min())/2; rx=np.percentile(np.abs(top[:,0]),99)*1.05; rz=(top[:,2].max()-top[:,2].min())/2*1.04; ty=np.percentile(top[:,1],99.6)
@@ -192,7 +193,7 @@ def accessories(L,B,hv,sv):
         if k in('czapka','policja','kapelusz'):
             y0=E[1]+(.62 if k!='kapelusz' else .60)
             if k=='kapelusz': dome(y0,3,ty-y0+.22,.22); A.grid([ring(y0+.0,1.03),ring(y0+.20,1.02)],4,loop=True); A.grid([ring(y0+.02,1.0),ring(y0-.03,1.35),ring(y0+.02,1.68),ring(y0-.02,1.68),ring(y0-.06,1.35),ring(y0-.03,1.0)],3,loop=True)
-            if k=='czapka': dome(y0,5,ty-y0+.12); A.box((0,ty+.12,cz),(.06,.04,.06),6,'head')
+            if k=='czapka': HAT.append((rx,rz,cz,y0,ty-y0+.12)); dome(y0,5,ty-y0+.12); A.box((0,ty+.12,cz),(.06,.04,.06),6,'head')
             if k=='policja': A.grid([ring(y0,1.02),ring(y0+.32,1.05)],0,loop=True); A.grid([ring(y0+.32,1.05),ring(y0+.62,1.30,-.02),ring(y0+.72,1.27,-.02),ring(y0+.74,.6),ring(y0+.74,.02)],4,loop=True); f=cz+rz*1.12; A.add([(-.16,y0+.52,f+.05),(.16,y0+.52,f+.05),(.13,y0+.24,f),(0,y0+.12,f),(-.13,y0+.24,f)],[(4,3,2,1,0)],2)
             if k!='kapelusz':
                 n=12; o=[];i2=[]
@@ -224,6 +225,8 @@ def build(name,c):
     for s,P,t in (('suit',suit,tri[1]),('hair',hair,tri[2]),('shoes',shoes,tri[3]*2),('acc',None,0),('eyes',eyes,9999),('brow',brow,260),('lash',lash,360)):
         if s=='acc':
             d=accessories(c.get('acc',()),B,fit(hair,B),fit(suit,B))
+            if HAT:   # wlosy pod czapka schowane w obrysie kopuly, zeby nie przebijaly
+                rx,rz,cz,y0,h=HAT.pop(); hi=[p[0] for p in parts].index('hair'); q=parts[hi]; v=q[1].copy(); m=v[:,1]>y0-.22; v[m,1]=np.minimum(v[m,1],y0+h*.86); mr=.88*np.cos(np.arcsin(np.clip((v[:,1]-y0)/h,0,.97)))**.62; r=np.hypot(v[:,0]/rx,(v[:,2]-cz)/rz); k=np.where(m,np.minimum(1,mr/np.maximum(r,1e-6)),1); v[:,0]*=k; v[:,2]=cz+(v[:,2]-cz)*k; parts[hi]=(q[0],v,*q[2:])
             if d: parts.append((s,*d,1e9))
             else: na=1
             continue

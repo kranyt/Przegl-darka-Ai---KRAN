@@ -2,12 +2,18 @@
 import numpy as np, sys, os
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from scipy.ndimage import gaussian_filter as gf
-OUT=sys.argv[1]; os.makedirs(OUT,exist_ok=True); N=512; S=2; M=N*S
+OUT=sys.argv[1]; os.makedirs(OUT,exist_ok=True); HD=bool(os.environ.get('HD')); N=1024 if HD else 512; S=2; M=N*S; K=M/1024
+import json
+from scipy.spatial import cKDTree
+from multiprocessing import Pool
 R=np.random.RandomState(11)
 def noise(sc,seed=0,n=M):
     """okresowy szum 0..1, sc = liczba cech na kafel"""
     r=np.random.RandomState(seed); f=np.fft.fft2(r.randn(n,n)); k=np.hypot(*np.meshgrid(np.fft.fftfreq(n)*n,np.fft.fftfreq(n)*n)); a=np.real(np.fft.ifft2(f*np.exp(-(k/sc)**2))); a-=a.min(); return a/a.max()
 def fbm(sc,seed,o=4): return sum(noise(sc*2**i,seed+i)*.55**i for i in range(o))/sum(.55**i for i in range(o))
+def cells(n,seed,k=2):
+    """okresowe komorki (Voronoi): odleglosci do k najblizszych ziaren i ich numery; jednostka = rozstaw"""
+    r=np.random.RandomState(seed); g=int(np.sqrt(n)); P=(np.stack(np.meshgrid(np.arange(g),np.arange(g)),-1).reshape(-1,2)+r.rand(g*g,2)*.92)/g; q=(np.stack(np.meshgrid(np.arange(M),np.arange(M)),-1).reshape(-1,2)+.5)/M; d,i=cKDTree(P%1,boxsize=1).query(q,k=k); return d.reshape(M,M,k)*g,i.reshape(M,M,k)
 def C(h): return np.array([int(h[i:i+2],16)/255 for i in (1,3,5)])
 class T:
     def __init__(s,w,h,col,ro=.85,tint=1):
@@ -22,7 +28,7 @@ class T:
     def rc(s,x0,y0,x1,y1): return (s.x>=x0)&(s.x<x1)&(s.y>=y0)&(s.y<y1)
     def dirt(s,a=.12,seed=3,streak=True):
         n=fbm(6,seed); s.c*=(1-a*n)[...,None]
-        if streak: k=gf(np.random.RandomState(seed).rand(M,M),(90,1.5),mode='wrap'); k=(k-k.min())/(k.max()-k.min()); s.c*=(1-a*1.1*np.clip(k-.45,0,1)*(s.win<.5))[...,None]
+        if streak: k=gf(np.random.RandomState(seed).rand(M,M),(90*K,1.5*K),mode='wrap'); k=(k-k.min())/(k.max()-k.min()); s.c*=(1-a*1.1*np.clip(k-.45,0,1)*(s.win<.5))[...,None]
         s.r=np.clip(s.r+.08*(n-.5),0.02,1)
     def window(s,x0,y0,x1,y1,mull=(1,1),frame='#e9e7e0',depth=.12,curtain=0,glass='#10181d',f=.05,sill=True):
         s.put(s.rc(x0-f*1.6,y0-f*1.6,x1+f*1.6,y1+f*1.6),dh=.02,tint=None)
@@ -35,10 +41,10 @@ class T:
             m=s.rc(x0+f,y0+f,x1-f,y1-f)&((s.x<x0+(x1-x0)*curtain)|(s.x>x1-(x1-x0)*curtain))&(s.win>.5); s.c[m]=C('#5a5a55')*(.7+.3*np.sin(s.x[m]*55))[:,None]
         if sill: s.put(s.rc(x0-.1,y0-.12,x1+.1,y0-.02),h=.07,tint=.5,col='#efece4')
     def done(s,ns=1.0,ao=.9):
-        h=gf(s.h,1.2,mode='wrap'); px=M/s.w; py=M/s.hh; gx=(np.roll(h,-1,1)-np.roll(h,1,1))/2*px*ns; gy=(np.roll(h,1,0)-np.roll(h,-1,0))/2*py*ns
-        l=np.sqrt(gx**2+gy**2+1); nx,ny=-gx/l,-gy/l; occ=sum(np.clip(gf(s.h,q,mode='wrap')-s.h,0,.3)/.3 for q in (6,20,50))/3; c=s.c*(1-ao*np.clip(occ*1.9,0,.85))[...,None]
-        A=np.clip(c,0,1); B=np.stack([nx*.5+.5,ny*.5+.5,s.r],-1); D=np.stack([s.win,s.t,s.t*0],-1)
-        return [np.clip(q,0,1).reshape(N,S,N,S,3).mean((1,3)) for q in (A,B,D)]
+        h=gf(s.h,(.8 if HD else 1.2)*K,mode='wrap'); px=M/s.w; py=M/s.hh; gx=(np.roll(h,-1,1)-np.roll(h,1,1))/2*px*ns; gy=(np.roll(h,1,0)-np.roll(h,-1,0))/2*py*ns
+        l=np.sqrt(gx**2+gy**2+1); nx,ny=-gx/l,-gy/l; occ=sum(np.clip(gf(s.h,q*K,mode='wrap')-s.h,0,.3)/.3 for q in (6,20,50))/3; c=s.c*(1-ao*np.clip(occ*1.9,0,.85))[...,None]
+        A=np.clip(c,0,1); B=np.stack([nx*.5+.5,ny*.5+.5,s.r],-1); hc=np.clip(gf(s.h,1.0*K,mode='wrap'),-.6,.12); lo,hi=hc.min(),hc.max(); D=np.stack([s.win,s.t,(hc-lo)/max(hi-lo,1e-5)],-1)
+        return [np.clip(q,0,1).reshape(N,S,N,S,3).mean((1,3)).astype('f4') for q in (A,B,D)]+[(float(hi-lo),s.w,s.hh)]
 L=[]
 def tile(f): L.append((f.__name__,f)); return f
 @tile
@@ -157,7 +163,7 @@ def grass():
     t=T(4,4,'#5f7d35',.95); n=gf(R.rand(M,M),(5,.8),mode='wrap')+gf(R.rand(M,M),(1.2,3),mode='wrap')*.6; n=(n-n.min())/(n.max()-n.min()); b=fbm(4,61); t.h+=.05*n; t.c*=(.45+1.0*n)[...,None]; t.c=t.c*(1-.25*b[...,None])+C('#8d8a45')*.25*b[...,None]; return t.done(.45,.5)
 @tile
 def pavers():
-    t=T(3,3,'#d3a48b',.8); br=.25; row=np.floor(t.y/br); o=(row%2)*.25; k=np.floor((t.x+o)/.5)%6+row*7; v=np.random.RandomState(3).rand(200)[k.astype(int)%200]; t.c*=(.84+.24*v)[...,None]; m=((t.y%br)<.018)|(((t.x+o)%.5)<.018); t.put(m,h=-.015,tint=1); t.c[m]*=.62; t.h+=.004*noise(150,63); t.dirt(.14,65,False); return t.done(.8)
+    t=T(3,3,'#d3a48b',.8); br=.25; row=np.floor(t.y/br); o=(row%2)*.25; k=np.floor((t.x+o)/.5)%6+row*7; v=np.random.RandomState(3).rand(200)[k.astype(int)%200]; t.c*=(.80+.28*v+.12*(fbm(30,163,4)-.5))[...,None]; ex=np.minimum(np.minimum(t.y%br,br-t.y%br),np.minimum((t.x+o)%.5,.5-(t.x+o)%.5)); t.h+=.006*(v-.5)-.016*np.clip(1-ex/.02,0,1)**.8+.003*fbm(90,63,3); t.c*=(1-.5*np.clip(1-ex/.012,0,1))[...,None]; t.dirt(.14,65,False); return t.done(.8)
 def mural(seed,pal,kind):
     im=Image.new('RGB',(M,M),pal[0]); d=ImageDraw.Draw(im); r=np.random.RandomState(seed)
     if kind==0:   # slonce, fale, ptaki - wlasny motyw
@@ -183,10 +189,17 @@ def rooftile(): t=T(3,3,'#c0643f',.8); t.h+=.07*np.abs(np.sin(t.x/3*np.pi*12))+.
 def glass_gold(): return curtain('#6d6248','#4a4334','g')
 @tile
 def concrete(): t=T(5,5,'#b7b2a7',.9); t.h+=.012*fbm(40,77,5); t.put((t.x%2.5<.025)|(t.y%2.5<.025),dh=-.02,tint=1); t.dirt(.3,79); return t.done(.7)
-res=[f() for _,f in L]; assert len(res)==24
-for k,(n,q) in enumerate((('a',86),('n',86),('m',80))):
-    im=np.concatenate([r[k] for r in res],0); Image.fromarray((im*255+.5).astype('uint8')).save(f'{OUT}/city_{n}.webp',quality=q,method=4)
-print([n for n,_ in L],[os.path.getsize(f'{OUT}/city_{n}.webp') for n in 'anm'])
+from textures_ground import install; install(globals())
+def _go(k): np.random.seed(k); return L[k][1]()
+with Pool(4) as po: res=po.map(_go,range(len(L)),1)
+assert len(res)==24
+def save(im,f,q): Image.fromarray((im*255+.5).astype('uint8')).save(f,quality=q,method=4)
+if HD:   # 1024 px na warstwe, 4 arkusze po 6 warstw (2x3), zeby telefon zdekodowal je po kolei
+    for k,(n,q) in enumerate((('a',84),('n',82),('m',80))):
+        for c in range(4): save(np.concatenate([np.concatenate([res[c*6+y*2+x][k] for x in(0,1)],1) for y in range(3)],0),f'{OUT}/hd_{n}{c}.webp',q)
+    json.dump([round(r[3][0],4) for r in res],open(OUT+'/hd.json','w')); print(sum(os.path.getsize(f'{OUT}/hd_{n}{c}.webp') for n in 'anm' for c in range(4))); raise SystemExit
+for k,(n,q) in enumerate((('a',88),('n',88),('m',80))): save(np.concatenate([r[k] for r in res],0),f'{OUT}/city_{n}.webp',q)
+print([os.path.getsize(f'{OUT}/city_{n}.webp') for n in 'anm'])
 if os.environ.get('PREV'):
     im=Image.new('RGB',(6*256,4*256))
     for i,r in enumerate(res): im.paste(Image.fromarray((r[0]*255).astype('uint8')).resize((256,256)),(i%6*256,i//6*256))
