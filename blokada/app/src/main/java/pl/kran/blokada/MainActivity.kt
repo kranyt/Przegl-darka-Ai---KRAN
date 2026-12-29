@@ -38,6 +38,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.setDecorFitsSystemWindows(false)
         setContentView(buildUi())
         thread { loadApps().let { runOnUiThread { apps = it; refresh() } } }
     }

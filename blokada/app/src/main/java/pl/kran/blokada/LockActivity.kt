@@ -39,6 +39,7 @@ class LockActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        window.setDecorFitsSystemWindows(false)
         setContentView(buildUi())
         onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { goHome() }
         bind(intent)
@@ -112,7 +113,7 @@ class LockActivity : Activity() {
             addView(dots, LinearLayout.LayoutParams(MATCH_PARENT, dp(38)))
         }
         for (line in listOf("123", "456", "789", " 0<")) {
-            val row = LinearLayout(this)
+            val row = LinearLayout(this).apply { isBaselineAligned = false }
             for (c in line) {
                 val key: View = when (c) {
                     ' ' -> View(this)
