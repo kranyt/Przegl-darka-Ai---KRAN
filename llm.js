@@ -535,9 +535,9 @@ const api = {
       const res = await fetch(server.url.replace(/\/+$/, '') + '/v1/chat/completions', {
         method: 'POST', signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json', 'X-DziobSi-Device': deviceId, ...(server.key ? { Authorization: 'Bearer ' + server.key } : {}) },
-        body: JSON.stringify({ model: 'wzrok', max_tokens: 140, temperature: 0.1, stream: false, messages: [{ role: 'user', content: [
+        body: JSON.stringify({ model: 'wzrok', max_tokens: 90, temperature: 0.1, stream: false, messages: [{ role: 'user', content: [
           { type: 'image_url', image_url: { url: dataUrl } },
-          { type: 'text', text: 'Describe this image in detail in 2-4 sentences: the main objects, animals or people (what they are doing), the place, the colors and any visible text.' },
+          { type: 'text', text: 'Describe this image in 2-3 short sentences: what is in it (objects, animals or people and what they are doing), where it is, and any visible text.' },
         ] }] }),
       });
       if (res.status === 429) { const j = await res.json().catch(() => ({})); if (j.dziobsi) setCredits(j.dziobsi); throw new Error('kredyty'); }
@@ -549,6 +549,10 @@ const api = {
   },
   async chat(userText, onText, opts = {}) {
     served = null;
+    if ((opts.seen || opts.ocr) && srvModel !== 'dokladny' && srvModel !== 'max') { // zdjęcia i zadania – zawsze mądrzejszy model
+      const keep = srvModel; srvModel = 'dokladny';
+      try { return await api.chat(userText, onText, opts); } finally { srvModel = keep; }
+    }
     curDeadline = opts.noDeadline || !BUDGET[srvModel] ? 0 : (opts.t0 || Date.now()) + BUDGET[srvModel];
     try { return await chatOnce(userText, onText, opts); } catch (e) {
       if (!crashed(e)) throw e;
@@ -571,11 +575,17 @@ function copies(src, out) {
   return n > 0 && hit / n > 0.45;
 }
 
+// pytanie o zdjęcie: opis z rozpoznawania obrazu podany jako to, co DziobSi „widzi”
+const seenAsk = (userText, seen, hard) => `${userText}\n\n[Zdjęcie, które Ci wysłałem – widzisz na nim (opis po angielsku): „${seen.caption}”` + (seen.text ? `\nNapis na zdjęciu: „${seen.text}”` : '') + `]\n` +
+  (hard ? '(Widzisz to zdjęcie dzięki temu opisowi. NIE pisz, że nie masz dostępu do zdjęcia. Opisz po polsku w 2–3 zdaniach, co na nim jest, i odpowiedz na moją wiadomość.)'
+    : '(Odpowiedz na moją wiadomość po polsku, w 2–3 zdaniach, tak jakbyś sam widział to zdjęcie. Nie wspominaj o opisie ani o rozpoznawaniu obrazu. Nie zmyślaj rzeczy, których nie ma w opisie.)');
+const REFUSE = /nie mam (dost[eę]pu|mo[zż]liwo[sś]ci)|nie (widz[eę]|mog[eę] (zobaczy[cć]|obejrze[cć]|odpowiedzie[cć]))|nie jestem w stanie (zobaczy|obejrze|ogl[aą]da)|nie wida[cć] (tu|tutaj) zdj|jako (model|sztuczna inteligencja) nie/i;
+
 async function chatOnce(userText, onText, opts = {}) {
   {
     const ctx = opts.context;
     // przed odpowiedzią DziobSi doinformowuje się: fakty trafiają do wiadomości, a model odpowiada własnymi słowami
-    const ask = opts.seen ? `${userText}\n\n[Do wiadomości dołączyłem zdjęcie. Rozpoznawanie obrazu opisało je tak (po angielsku): „${opts.seen.caption}”` + (opts.seen.text ? `\nWidoczny na zdjęciu tekst: „${opts.seen.text}”` : '') + `]\n(Odpowiedz na moją wiadomość po polsku, na podstawie tego, co jest na zdjęciu – tak, jakbyś sam je widział. Nie wspominaj o opisie ani o rozpoznawaniu obrazu. Nie zmyślaj rzeczy, których nie ma w opisie.)` : opts.ocr ? `${userText}\n\n[Tekst ze zdjęcia (odczytany automatycznie, mogą być drobne błędy w literach):\n${opts.ocr.text}]` + (opts.ocr.calc ? `\n[Pewne wyniki obliczeń z tego zadania (policzone kalkulatorem, są poprawne): ${opts.ocr.calc}]` : '') + `\n(To moje zadanie domowe. Rozwiąż je krok po kroku, krótko i prosto, po polsku. Gdy są wyniki obliczeń – użyj ich, nie licz sam od nowa. Na końcu napisz „Odpowiedź:” i wynik.)` : opts.hint ? `${userText}\n\n[Wskazówka dla Ciebie: ${opts.hint.replace(/[\p{Extended_Pictographic}\u{FE0F}]/gu, '').trim()}]\n(Odpowiedz zgodnie z tym, po polsku.)` : opts.attach ? `${userText}\n\n[Do wiadomości dołączyłem ${opts.attach}. Nie widzisz go – znasz tylko ten opis.]\n(Odpowiedz krótko, własnymi słowami, nie zmyślaj szczegółów, których nie ma w opisie.)` : ctx ? `${userText}\n\n[Informacje z internetu – hasło „${ctx.title}”: ${ctx.facts}]\n(Najpierw zrozum te informacje, potem odpowiedz DOKŁADNIE na moje pytanie w 1–2 prostych zdaniach, swoimi słowami – tak, jak wytłumaczyłbyś to koledze. Nie przepisuj tekstu z encyklopedii i pomiń to, o co nie pytałem.)` : userText;
+    const ask = opts.seen ? seenAsk(userText, opts.seen) : opts.ocr ? `${userText}\n\n[Tekst ze zdjęcia (odczytany automatycznie, mogą być drobne błędy w literach):\n${opts.ocr.text}]` + (opts.ocr.calc ? `\n[Pewne wyniki obliczeń z tego zadania (policzone kalkulatorem, są poprawne): ${opts.ocr.calc}]` : '') + `\n(To moje zadanie domowe. Rozwiąż je krok po kroku, krótko i prosto, po polsku. Gdy są wyniki obliczeń – użyj ich, nie licz sam od nowa. Na końcu napisz „Odpowiedź:” i wynik.)` : opts.hint ? `${userText}\n\n[Wskazówka dla Ciebie: ${opts.hint.replace(/[\p{Extended_Pictographic}\u{FE0F}]/gu, '').trim()}]\n(Odpowiedz zgodnie z tym, po polsku.)` : opts.attach ? `${userText}\n\n[Do wiadomości dołączyłem ${opts.attach}. Nie widzisz go – znasz tylko ten opis.]\n(Odpowiedz krótko, własnymi słowami, nie zmyślaj szczegółów, których nie ma w opisie.)` : ctx ? `${userText}\n\n[Informacje z internetu – hasło „${ctx.title}”: ${ctx.facts}]\n(Najpierw zrozum te informacje, potem odpowiedz DOKŁADNIE na moje pytanie w 1–2 prostych zdaniach, swoimi słowami – tak, jak wytłumaczyłbyś to koledze. Nie przepisuj tekstu z encyklopedii i pomiń to, o co nie pytałem.)` : userText;
     // poprzednia rozmowa tylko, gdy wiadomość do niej nawiązuje („a dlaczego?”, „to ile ma lat?”, „jeszcze jeden”) –
     // inaczej model ciągnie stare tematy (np. dalej poleca filmy, gdy piszesz „mam dość szkoły”)
     const followUp = (() => {
@@ -604,7 +614,12 @@ async function chatOnce(userText, onText, opts = {}) {
     // krótki kontekst: ostatnie 3 wymiany, najwyżej ~1200 znaków
     if (convo.length > 80) convo = [...convo.slice(0, 2), ...convo.slice(-76)]; // początek rozmowy zostaje zawsze
     let text = await generate([...conv(), { role: 'user', content: ask }], onText, { long: !!(ctx || opts.attach || opts.seen), creative: LONG_OK.test(userText) || !!opts.ocr });
-    const quick = speed === 'fast' || (lite && !opts.ocr); // tryb szybki / zwykły: bez dodatkowych poprawek (każda to kolejne liczenie)
+    if (opts.seen && (!text || REFUSE.test(text))) { // model udaje, że nie widzi zdjęcia – druga próba z mocniejszym poleceniem
+      onText && onText('');
+      const again = await generate([{ role: 'user', content: seenAsk(userText, opts.seen, true) }], onText, { long: true, temperature: 0.4 });
+      if (again && !REFUSE.test(again)) text = again;
+    }
+    const quick = speed === 'fast' || (lite && !opts.ocr && !opts.seen); // tryb szybki / zwykły: bez dodatkowych poprawek (każda to kolejne liczenie)
     const canRetry = () => !quick && timeLeft() > 4000;   // poprawka tylko, gdy zmieści się w limicie czasu
     if (canRetry() && ctx && text && copies(ctx.facts, text)) {
       const own = await generate([...conv(), { role: 'user', content: ask + '\n(Nie przepisuj – powiedz to prościej, swoimi słowami.)' }], onText, { long: true, temperature: 0.5 });

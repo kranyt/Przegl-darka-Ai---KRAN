@@ -30,15 +30,21 @@ for name, url, words in IMGS:
         print(f'{name}: nie pobrano zdjęcia ({e})'); continue
     data = 'data:image/jpeg;base64,' + base64.b64encode(small).decode()
     try:
-        cap, t1 = post({'model': 'wzrok', 'max_tokens': 140, 'temperature': 0.1, 'messages': [{'role': 'user', 'content': [
+        cap, t1 = post({'model': 'wzrok', 'max_tokens': 90, 'temperature': 0.1, 'messages': [{'role': 'user', 'content': [
             {'type': 'image_url', 'image_url': {'url': data}},
-            {'type': 'text', 'text': 'Describe this image in detail in 2-4 sentences: the main objects, animals or people (what they are doing), the place, the colors and any visible text.'}]}]})
+            {'type': 'text', 'text': 'Describe this image in 2-3 short sentences: what is in it (objects, animals or people and what they are doing), where it is, and any visible text.'}]}]})
     except Exception as e:
         print(f'{name}: BŁĄD rozpoznawania ({e})'); continue
-    ask = (f'Co jest na tym zdjęciu?\n\n[Do wiadomości dołączyłem zdjęcie. Rozpoznawanie obrazu opisało je tak (po angielsku): „{cap}”]\n'
-           '(Odpowiedz na moją wiadomość po polsku, na podstawie tego, co jest na zdjęciu – tak, jakbyś sam je widział. Nie wspominaj o opisie ani o rozpoznawaniu obrazu. Nie zmyślaj rzeczy, których nie ma w opisie.)')
-    pl, t2 = post({'model': 'szybki', 'max_tokens': 96, 'temperature': 0.3, 'messages': [
-        {'role': 'system', 'content': 'Jesteś DziobSi – miła polska sztuczna inteligencja. Piszesz tylko po polsku, krótko.'}, {'role': 'user', 'content': ask}]})
+    def seen_ask(hard):
+        return (f'Co jest na tym zdjęciu?\n\n[Zdjęcie, które Ci wysłałem – widzisz na nim (opis po angielsku): „{cap}”]\n' +
+                ('(Widzisz to zdjęcie dzięki temu opisowi. NIE pisz, że nie masz dostępu do zdjęcia. Opisz po polsku w 2–3 zdaniach, co na nim jest, i odpowiedz na moją wiadomość.)' if hard else
+                 '(Odpowiedz na moją wiadomość po polsku, w 2–3 zdaniach, tak jakbyś sam widział to zdjęcie. Nie wspominaj o opisie ani o rozpoznawaniu obrazu. Nie zmyślaj rzeczy, których nie ma w opisie.)'))
+    SYS = {'role': 'system', 'content': 'Jesteś DziobSi – miła polska sztuczna inteligencja. Piszesz tylko po polsku, krótko.'}
+    pl, t2 = post({'model': 'dziobsi', 'max_tokens': 110, 'temperature': 0.3, 'messages': [SYS, {'role': 'user', 'content': seen_ask(False)}]})
+    import re
+    if re.search(r'nie mam (dost[eę]pu|mo[zż]liwo[sś]ci)|nie (widz[eę]|mog[eę] (zobaczy|obejrze|odpowiedzie))|nie jestem w stanie (zobaczy|obejrze)', pl, re.I):
+        pl2, t3 = post({'model': 'dziobsi', 'max_tokens': 110, 'temperature': 0.4, 'messages': [{'role': 'user', 'content': seen_ask(True)}]})
+        pl, t2 = '[2. próba] ' + pl2, t2 + t3
     hit = any(w in cap.lower() for w in words)
     ok += hit
     print(f'\n[{name}] {"✅" if hit else "❌"} rozpoznawanie {t1:.1f} s: {cap}\n   po polsku ({t2:.1f} s): {pl}')
