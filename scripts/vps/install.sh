@@ -106,7 +106,24 @@ if [ "${EXTRA:-1}" = 1 ]; then
   [ "$TINY_FILE" = "$FILE" ] && TINY_FILE=""
 fi
 echo "   zwykły: $([ -n "$FAST_FILE" ] && echo tak || echo "główny") · błyskawiczny: $([ -n "$TINY_FILE" ] && echo tak || echo brak)"
-FAST_PORT=8081; TINY_PORT=8082
+FAST_PORT=8081; TINY_PORT=8082; VISION_PORT=8083
+# rozpoznawanie zdjęć: mały model widzący obrazy (opisuje, co jest na zdjęciu) + jego „oko” (mmproj)
+VIS_FILE=""; VIS_PROJ=""
+if [ "${VISION:-1}" = 1 ] && [ "$RAM_MB" -ge 3500 ]; then
+  log "Pobieram model do rozpoznawania zdjęć"
+  for VREPO in ggml-org/SmolVLM2-500M-Video-Instruct-GGUF ggml-org/SmolVLM-500M-Instruct-GGUF ggml-org/SmolVLM2-256M-Video-Instruct-GGUF; do
+    LIST=$(curl -fsSL --max-time 20 "https://huggingface.co/api/models/$VREPO" | grep -oP '"rfilename":"\K[^"]+\.gguf' || true)
+    M=$(echo "$LIST" | grep -vi mmproj | grep -i 'Q8_0' | head -1); [ -n "$M" ] || M=$(echo "$LIST" | grep -vi mmproj | head -1)
+    J=$(echo "$LIST" | grep -i mmproj | grep -i 'Q8_0' | head -1); [ -n "$J" ] || J=$(echo "$LIST" | grep -i mmproj | head -1)
+    [ -n "$M" ] && [ -n "$J" ] || continue
+    ok=1
+    for f in "$M" "$J"; do
+      [ -s "$DIR/models/$f" ] || { curl -fsL --retry 3 -o "$DIR/models/$f.part" "https://huggingface.co/$VREPO/resolve/main/$f" && mv -f "$DIR/models/$f.part" "$DIR/models/$f"; } || { rm -f "$DIR/models/$f.part"; ok=0; }
+    done
+    [ "$ok" = 1 ] && { VIS_FILE=$M; VIS_PROJ=$J; break; }
+  done
+fi
+echo "   rozpoznawanie zdjęć: $([ -n "$VIS_FILE" ] && echo tak || echo brak)"
 # model dostaje 90% mocy całego serwera (CPUQuota), 10% zostaje dla nginx, kredytów i SSH
 QUOTA=$(( CORES * 90 ))
 
@@ -177,11 +194,36 @@ UNIT
 }
 [ -n "$FAST_FILE" ] && extra_unit dziobsi-fast "$FAST_FILE" $FAST_PORT dziobsi-szybki
 [ -n "$TINY_FILE" ] && extra_unit dziobsi-mini "$TINY_FILE" $TINY_PORT dziobsi-mini
+if [ -n "$VIS_FILE" ]; then
+cat > /etc/systemd/system/dziobsi-vision.service <<UNIT
+[Unit]
+Description=DziobSi – rozpoznawanie zdjęć
+After=network-online.target
+
+[Service]
+User=dziobsi
+ExecStart=$DIR/llama-server -m $DIR/models/$VIS_FILE --mmproj $DIR/models/$VIS_PROJ --host 127.0.0.1 --port $VISION_PORT \\
+  -c 8192 -np 2 -n 200 -t $CORES -tb $CORES --no-ui --api-key-file /etc/dziobsi/api-key --alias dziobsi-wzrok
+Restart=always
+RestartSec=3
+Nice=-5
+CPUQuota=${QUOTA}%
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=$DIR /etc/dziobsi
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+fi
 systemctl daemon-reload
 systemctl enable -q dziobsi
 systemctl restart dziobsi
 if [ -n "$FAST_FILE" ]; then systemctl enable -q dziobsi-fast; systemctl restart dziobsi-fast; else systemctl disable --now dziobsi-fast 2>/dev/null || true; fi
 if [ -n "$TINY_FILE" ]; then systemctl enable -q dziobsi-mini; systemctl restart dziobsi-mini; else systemctl disable --now dziobsi-mini 2>/dev/null || true; fi
+if [ -n "$VIS_FILE" ]; then systemctl enable -q dziobsi-vision; systemctl restart dziobsi-vision; else systemctl disable --now dziobsi-vision 2>/dev/null || true; fi
 
 KREDYTY_OPIS=$([ "$CREDITS_LIMIT" -gt 0 ] && echo "${CREDITS_LIMIT} na telefon dziennie" || echo "dzienne, dzielone automatycznie wg liczby osób (co ${CREDITS_STEP} os.), serwer wykorzystany min. w $(awk "BEGIN{print $CREDITS_TARGET*100}")%")
 log "Kredyty: $KREDYTY_OPIS"
@@ -195,7 +237,7 @@ After=dziobsi.service
 
 [Service]
 User=dziobsi
-Environment=CREDITS_LIMIT=$CREDITS_LIMIT CREDITS_TARGET=$CREDITS_TARGET CREDITS_STEP=$CREDITS_STEP SLOTS=$SLOTS UPSTREAM=http://127.0.0.1:$PORT UPSTREAM_FAST=${FAST_FILE:+http://127.0.0.1:$FAST_PORT} UPSTREAM_TINY=${TINY_FILE:+http://127.0.0.1:$TINY_PORT} CREDITS_DB=/var/lib/dziobsi/credits.db PORT=8090
+Environment=CREDITS_LIMIT=$CREDITS_LIMIT CREDITS_TARGET=$CREDITS_TARGET CREDITS_STEP=$CREDITS_STEP SLOTS=$SLOTS UPSTREAM=http://127.0.0.1:$PORT UPSTREAM_FAST=${FAST_FILE:+http://127.0.0.1:$FAST_PORT} UPSTREAM_TINY=${TINY_FILE:+http://127.0.0.1:$TINY_PORT} UPSTREAM_VISION=${VIS_FILE:+http://127.0.0.1:$VISION_PORT} CREDITS_DB=/var/lib/dziobsi/credits.db PORT=8090
 StateDirectory=dziobsi
 ExecStart=/usr/bin/python3 $DIR/credits.py
 Restart=always
@@ -260,6 +302,7 @@ server {
     }
 
     location = /v1/chat/completions {
+        client_max_body_size 700k;  # zdjęcie do rozpoznania (zmniejszone w telefonie do ok. 50 KB)
         if (\$request_method = OPTIONS) {
             add_header Access-Control-Allow-Origin * always;
             add_header Access-Control-Allow-Methods "POST, OPTIONS" always;
@@ -308,7 +351,7 @@ printf '   odpowiedź: %s\n   czas: %.1f s · RAM Mózgu AI: %s MB\n' "$ANS" "$(
 cat <<DONE
 
 ✅ Gotowe! Serwer obsługuje wszystkich użytkowników DziobSi (${SLOTS} odpowiedzi naraz – przy tłoku nikt nie czeka w kolejce, odpowiedzi liczą się tylko trochę dłużej).
-   modele: dokładny$([ -n "$FAST_FILE" ] && echo ", zwykły")$([ -n "$TINY_FILE" ] && echo ", błyskawiczny") · kredyty: $KREDYTY_OPIS
+   modele: dokładny$([ -n "$FAST_FILE" ] && echo ", zwykły")$([ -n "$TINY_FILE" ] && echo ", błyskawiczny")$([ -n "$VIS_FILE" ] && echo ", rozpoznawanie zdjęć") · kredyty: $KREDYTY_OPIS
 Te dwie linijki wpisuje się RAZ do aplikacji (plik server-config.js) – użytkownicy nic nie ustawiają:
    adres:  $URL
    klucz:  $KEY

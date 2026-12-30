@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ccr-b750805c-pi5q7j]
-    paths: ['scripts/vps/**', 'tests/server-test.js', 'llm.js', 'app.js', 'server-config.js', 'tests/server-test.js', '.github/workflows/vps-test.yml']
+    paths: ['scripts/vps/**', 'tests/vision-test.py', 'tests/server-test.js', 'llm.js', 'app.js', 'server-config.js', 'tests/server-test.js', '.github/workflows/vps-test.yml']
 jobs:
   test:
     runs-on: ubuntu-latest   # 4 rdzenie, Ubuntu 24.04 – podobnie jak tani VPS
@@ -32,6 +32,11 @@ jobs:
               echo "PORÓWNANIE [$([ ${#P} -gt 50 ] && echo 'z karami' || echo 'bez kar')] $Q → $A"
             done
           done
+      - name: Rozpoznawanie zdjęć (prawdziwe zdjęcia z Wikimedia)
+        run: |
+          systemctl is-active dziobsi-vision || { sudo journalctl -u dziobsi-vision -n 40 --no-pager; exit 1; }
+          ps -o rss=,args= -C llama-server | awk '{printf "RAM: %d MB  %s\n", $1/1024, $NF}'
+          sudo python3 tests/vision-test.py
       - uses: actions/setup-node@v4
         with:
           node-version: 22

@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.58.0';
+  const APP_VERSION = '3.59.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -658,16 +658,24 @@
     if (att) { // zdjęcie / film: opis z analizy obrazu trafia do Mózgu AI, który odpowiada własnymi słowami
       const llm = window.DziobLLM;
       lastSrc = 'basic';
+      // rozpoznawanie, CO jest na zdjęciu (model wizyjny na serwerze) – startuje od razu, równolegle z odczytem tekstu
+      let seeing = null;
+      if (llm && llm.canSee && llm.canSee() && aiOn() && navigator.onLine !== false && (att.url || att.thumb)) {
+        seeing = (att.kind === 'image' && att.url ? DziobHomework.small(att.url) : Promise.resolve(att.thumb))
+          .then(d => llm.see(d)).catch(e => { console.warn('rozpoznawanie zdjęcia:', e); return ''; });
+      }
       // zdjęcie z tekstem (np. zadanie domowe): odczyt tekstu w telefonie + dokładne liczenie działań
+      let txt = '';
       if (att.kind === 'image' && att.url && window.DziobHomework) {
         let ocr = null;
         try {
-          waitNote = '📖 Czytam tekst ze zdjęcia…';
-          ocr = await DziobHomework.readText(att, p => { waitNote = `📖 Czytam tekst ze zdjęcia… ${p}%`; });
+          waitNote = '📖 Czytam zdjęcie…';
+          ocr = await DziobHomework.readText(att, p => { waitNote = `📖 Czytam zdjęcie… ${p}%`; });
         } catch (e) { console.warn('OCR:', e); ocr = null; }
         waitNote = '';
-        const txt = ocr && ocr.text;
-        if (txt && (txt.match(/[\p{L}\d]/gu) || []).length >= 6) {
+        txt = (ocr && ocr.text) || '';
+        if ((txt.match(/[\p{L}\d]/gu) || []).length < 6 || (ocr && ocr.confidence < 45 && !DziobHomework.findMath(txt).length)) txt = ''; // szum zamiast tekstu
+        if (txt && DziobHomework.isTask(txt, text)) {
           const calcs = DziobHomework.findMath(txt);
           const quote = '📖 Odczytałem ze zdjęcia:\n' + txt.split('\n').slice(0, 12).map(l => '> ' + l).join('\n') + (txt.split('\n').length > 12 ? '\n> …' : '');
           if (calcs.length && DziobHomework.onlyMath(txt)) {
@@ -684,6 +692,21 @@
             } catch (e) { console.error(e); }
           }
           return quote + (calcs.length ? '\n\n🧮 Obliczenia:\n' + calcs.map(x => '• ' + x).join('\n') : '\n\nMózg AI jest teraz niedostępny, więc nie rozwiążę reszty zadania – ale tekst masz odczytany powyżej 🐦');
+        }
+      }
+      // co jest na zdjęciu: opis z rozpoznawania obrazu → DziobSi odpowiada po polsku, jakby sam widział zdjęcie
+      if (seeing) {
+        waitNote = '👀 Patrzę na zdjęcie…';
+        const caption = await seeing;
+        waitNote = '';
+        if (caption && llm.ready) {
+          try {
+            const ask = text || (att.kind === 'video' ? 'Co jest na tym filmie?' : 'Co jest na tym zdjęciu?');
+            const out = await llm.chat(Brain.fixInput(ask), () => {}, { seen: { caption: caption.slice(0, 700), text: txt.slice(0, 300) }, noDeadline: true });
+            const sv = llm.lastServed(); lastCredit = sv && sv.cost ? sv.cost : 0;
+            const c = spellfix(cleanup(out));
+            if (c) { lastSrc = 'ai'; return c; }
+          } catch (e) { console.error(e); }
         }
       }
       if (llm && llm.ready && aiOn()) {

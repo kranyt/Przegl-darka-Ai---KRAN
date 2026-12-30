@@ -153,5 +153,24 @@
     return (t.match(/\p{L}/gu) || []).length <= 6;
   }
 
-  window.DziobHomework = { readText, findMath, onlyMath, solveLinear, _prepare: prepare };
+  // zmniejszone zdjęcie (JPEG) do rozpoznania na serwerze – mało danych, szybkie wysłanie
+  async function small(url, max = 512) {
+    const img = new Image(); img.src = url;
+    await new Promise((ok, bad) => { img.onload = ok; img.onerror = () => bad(new Error('Nie umiem otworzyć zdjęcia')); });
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.8);
+  }
+
+  // czy odczytany tekst to zadanie do zrobienia (a nie np. napis na koszulce)
+  function isTask(text, ask) {
+    const letters = (text.match(/\p{L}/gu) || []).length;
+    if (/odr[oó]b|zadani|rozwi[aą]|lekcj|prac[aęy] domow|oblicz|policz|przet[lł]umacz|sprawd[zź]/i.test(ask || '')) return true;
+    if (findMath(text).length) return true;
+    return letters >= 20 && /zadani|zad\.|oblicz|rozwi[aą]|uzupe[lł]nij|podkre[sś]l|napisz|odpowiedz|wyja[sś]nij|przet[lł]umacz|[cć]wiczeni|ile |dlaczego|wymie[nń]|opisz|\?/i.test(text);
+  }
+
+  window.DziobHomework = { readText, findMath, onlyMath, solveLinear, small, isTask, _prepare: prepare };
 })();
