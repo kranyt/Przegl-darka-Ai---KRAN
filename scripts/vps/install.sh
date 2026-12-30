@@ -109,8 +109,8 @@ BIG_FILE=""; BIG_PORT=8084
 FREE_MB=$(df --output=avail -m "$DIR" | tail -1)
 if [ "${BIG:-1}" = 1 ] && [ "${EXTRA:-1}" = 1 ]; then
   BPICK=""
-  if [ "$RAM_MB" -ge 20000 ] && [ "$FREE_MB" -ge 9000 ]; then BPICK=$(hf_file Bielik-11B-v2.3-Instruct Q4_K_M)
-  elif [ "$RAM_MB" -ge 12000 ] && [ "$FREE_MB" -ge 6500 ]; then BPICK=$(hf_file Bielik-7B-Instruct-v0.1 Q4_K_M); fi
+  if [ "$RAM_MB" -ge 22000 ] && [ "$FREE_MB" -ge 9000 ]; then BPICK=$(hf_file Bielik-11B-v2.3-Instruct Q4_K_M)
+  elif [ "$RAM_MB" -ge 15000 ] && [ "$FREE_MB" -ge 6500 ]; then BPICK=$(hf_file Bielik-7B-Instruct-v0.1 Q4_K_M); fi
   if [ -n "$BPICK" ]; then
     log "Pobieram największy model (tryb maksymalny)"
     BREPO=$(echo "$BPICK" | cut -d/ -f1-2); BIG_FILE=$(echo "$BPICK" | cut -d/ -f3-)
