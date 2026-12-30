@@ -233,7 +233,13 @@ const serverSet = () => !!(server && server.url) && !serverOff;
 const useServer = () => serverSet() && Date.now() - serverDownAt > 10000; // po błędzie: 10 s przerwy, potem znowu serwer
 // ustawienia: dokładność = model na serwerze (mini = błyskawiczny, szybki = zwykły – domyślny, dokladny = najmądrzejszy) i szybkość odpowiedzi (fast | normal | exact)
 const SRV_MODEL_KEY = 'dziobsi:srvModel', SPEED_KEY = 'dziobsi:speed';
-const SRV_MODELS = ['mini', 'szybki', 'dokladny'];
+const SRV_MODELS = ['mini', 'szybki', 'dokladny', 'max'];
+// limit czasu na całą odpowiedź (od wysłania wiadomości): zwykły < 2 s, dokładny ≤ 8 s, maksymalny – bez limitu
+const BUDGET = { mini: 1400, szybki: 1750, dokladny: 7600, max: 0 };
+let curDeadline = 0; // 0 = bez limitu
+const timeLeft = () => (curDeadline ? curDeadline - Date.now() : Infinity);
+// koniec ostatniego pełnego zdania (do przycięcia odpowiedzi w limicie czasu)
+const lastSentence = t => { const m = t.match(/^[\s\S]*[.!?…](?=\s|$)/); return m && m[0].trim().length > 12 ? m[0].trim() : ''; };
 let srvModel = (() => { try { const m = localStorage.getItem(SRV_MODEL_KEY); return SRV_MODELS.includes(m) ? m : 'szybki'; } catch (e) { return 'szybki'; } })();
 let speed = (() => { try { return localStorage.getItem(SPEED_KEY) || 'normal'; } catch (e) { return 'normal'; } })();
 async function viaServer(messages, maxTokens, opts = {}, timeoutMs = 40000, onText = null) {
@@ -242,7 +248,7 @@ async function viaServer(messages, maxTokens, opts = {}, timeoutMs = 40000, onTe
     const res = await fetch(server.url.replace(/\/+$/, '') + '/v1/chat/completions', {
       method: 'POST', signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', 'X-DziobSi-Device': deviceId, ...(server.key ? { Authorization: 'Bearer ' + server.key } : {}) },
-      body: JSON.stringify({ model: srvModel === 'dokladny' ? 'dziobsi' : srvModel, messages, max_tokens: maxTokens, temperature: opts.temperature || 0.3, top_p: 0.85, top_k: 30, min_p: 0.05,
+      body: JSON.stringify({ model: srvModel === 'dokladny' || srvModel === 'max' ? 'dziobsi' : srvModel, messages, max_tokens: maxTokens, temperature: opts.temperature || 0.3, top_p: 0.85, top_k: 30, min_p: 0.05,
         // bez kar frequency/presence – na serwerze rozbijały słowa („Kot y”); łagodna kara za powtórzenia wystarcza
         repeat_penalty: 1.1, repeat_last_n: 64, cache_prompt: true, stream: !!onText }),
     });
@@ -271,6 +277,11 @@ async function viaServer(messages, maxTokens, opts = {}, timeoutMs = 40000, onTe
           if (j.dziobsi) { setCredits(j.dziobsi); served = { cost: ((served && served.cost) || 0) + (j.dziobsi.cost || 0) }; }
           const piece = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
           if (piece) { text += piece; if (looping(text)) { try { ctrl.abort(); } catch (e) { /* nic */ } return text; } onText(noThink(text)); }
+          // limit czasu: kończymy na ostatnim pełnym zdaniu (a gdy go brak – chwilę później, na całym słowie)
+          if (curDeadline && Date.now() > curDeadline) {
+            const ls = lastSentence(text);
+            if (ls || Date.now() > curDeadline + 1500) { try { ctrl.abort(); } catch (e) { /* nic */ } return ls || text.replace(/\s+\S*$/, '…'); }
+          }
         }
       }
       return text;
@@ -326,6 +337,8 @@ async function generate(turns, onText, opts = {}) {
   let maxTok = opts.short ? 40 : opts.creative ? 200 : (safe ? 56 : 72) + (opts.long ? 24 : 0);
   if (speed === 'fast') maxTok = Math.min(maxTok, opts.creative ? 110 : 50); // krócej = szybciej
   else if (speed === 'exact') maxTok = Math.min(160, maxTok + 56);          // dłużej i dokładniej
+  if (srvModel === 'max') maxTok = 160;                                       // maksymalny: pełna długość
+  else if (curDeadline) maxTok = Math.min(maxTok, srvModel === 'dokladny' ? 110 : 64);
   // bez modelu w telefonie zawsze pytamy serwer (przerwa po błędzie ma sens tylko, gdy jest zapas w telefonie)
   if (serverSet() && (useServer() || state !== 'ready')) {
     // na serwerze pamięć zawsze w instrukcji (jedna wiadomość systemowa pasuje do każdego szablonu rozmowy)
@@ -512,8 +525,10 @@ const api = {
     try { if (convo.length) localStorage.setItem(CONVO_KEY, JSON.stringify(convo)); else localStorage.removeItem(CONVO_KEY); } catch (e) { /* brak */ }
   },
 
+  timed: () => !!BUDGET[srvModel],
   async chat(userText, onText, opts = {}) {
     served = null;
+    curDeadline = opts.noDeadline || !BUDGET[srvModel] ? 0 : (opts.t0 || Date.now()) + BUDGET[srvModel];
     try { return await chatOnce(userText, onText, opts); } catch (e) {
       if (!crashed(e)) throw e;
       // silnik się wywrócił: uruchom go ponownie (za drugim razem w trybie oszczędnym) i spróbuj jeszcze raz
@@ -539,7 +554,7 @@ async function chatOnce(userText, onText, opts = {}) {
   {
     const ctx = opts.context;
     // przed odpowiedzią DziobSi doinformowuje się: fakty trafiają do wiadomości, a model odpowiada własnymi słowami
-    const ask = opts.hint ? `${userText}\n\n[Wskazówka dla Ciebie: ${opts.hint.replace(/[\p{Extended_Pictographic}\u{FE0F}]/gu, '').trim()}]\n(Odpowiedz zgodnie z tym, po polsku.)` : opts.attach ? `${userText}\n\n[Do wiadomości dołączyłem ${opts.attach}. Nie widzisz go – znasz tylko ten opis.]\n(Odpowiedz krótko, własnymi słowami, nie zmyślaj szczegółów, których nie ma w opisie.)` : ctx ? `${userText}\n\n[Informacje z internetu – hasło „${ctx.title}”: ${ctx.facts}]\n(Najpierw zrozum te informacje, potem odpowiedz DOKŁADNIE na moje pytanie w 1–2 prostych zdaniach, swoimi słowami – tak, jak wytłumaczyłbyś to koledze. Nie przepisuj tekstu z encyklopedii i pomiń to, o co nie pytałem.)` : userText;
+    const ask = opts.ocr ? `${userText}\n\n[Tekst ze zdjęcia (odczytany automatycznie, mogą być drobne błędy w literach):\n${opts.ocr.text}]` + (opts.ocr.calc ? `\n[Pewne wyniki obliczeń z tego zadania (policzone kalkulatorem, są poprawne): ${opts.ocr.calc}]` : '') + `\n(To moje zadanie domowe. Rozwiąż je krok po kroku, krótko i prosto, po polsku. Gdy są wyniki obliczeń – użyj ich, nie licz sam od nowa. Na końcu napisz „Odpowiedź:” i wynik.)` : opts.hint ? `${userText}\n\n[Wskazówka dla Ciebie: ${opts.hint.replace(/[\p{Extended_Pictographic}\u{FE0F}]/gu, '').trim()}]\n(Odpowiedz zgodnie z tym, po polsku.)` : opts.attach ? `${userText}\n\n[Do wiadomości dołączyłem ${opts.attach}. Nie widzisz go – znasz tylko ten opis.]\n(Odpowiedz krótko, własnymi słowami, nie zmyślaj szczegółów, których nie ma w opisie.)` : ctx ? `${userText}\n\n[Informacje z internetu – hasło „${ctx.title}”: ${ctx.facts}]\n(Najpierw zrozum te informacje, potem odpowiedz DOKŁADNIE na moje pytanie w 1–2 prostych zdaniach, swoimi słowami – tak, jak wytłumaczyłbyś to koledze. Nie przepisuj tekstu z encyklopedii i pomiń to, o co nie pytałem.)` : userText;
     // poprzednia rozmowa tylko, gdy wiadomość do niej nawiązuje („a dlaczego?”, „to ile ma lat?”, „jeszcze jeden”) –
     // inaczej model ciągnie stare tematy (np. dalej poleca filmy, gdy piszesz „mam dość szkoły”)
     const followUp = (() => {
@@ -550,13 +565,14 @@ async function chatOnce(userText, onText, opts = {}) {
     // pamięć rozmowy: model ZAWSZE widzi pierwszą wymianę tego czatu (nie zapomina początku), krótką notkę ze środka
     // i ostatnie wymiany (więcej, gdy wiadomość nawiązuje do poprzednich)
     const cut = (m, n) => ({ role: m.role, content: m.content.length > n ? m.content.slice(0, n) + '…' : m.content });
+    const lite = srvModel === 'mini' || srvModel === 'szybki'; // krótki kontekst = szybszy start odpowiedzi
     const conv = () => {
       if (!convo.length) return [];
-      const tailN = safe ? 2 : followUp ? (ctx ? 2 : 4) : 2;
+      const tailN = safe || lite ? 2 : followUp ? (ctx ? 2 : 4) : 2;
       const head = convo.slice(0, 2), tail = convo.slice(Math.max(2, convo.length - tailN));
       const mid = convo.slice(2, Math.max(2, convo.length - tailN)).filter(m => m.role === 'user').map(m => m.content.slice(0, 70));
-      const out = head.map(m => cut(m, 280));
-      if (mid.length) {
+      const out = head.map(m => cut(m, lite ? 200 : 280));
+      if (mid.length && !lite) {
         let note = '', list = mid.length > 8 ? [...mid.slice(0, 3), '…', ...mid.slice(-4)] : mid;
         note = '[Notatka: w tej rozmowie pisałem też: ' + list.map(x => x === '…' ? '…' : '„' + x + '”').join('; ') + ']';
         out.push({ role: 'user', content: note }, { role: 'assistant', content: 'Pamiętam.' });
@@ -566,20 +582,21 @@ async function chatOnce(userText, onText, opts = {}) {
     if (state !== 'ready' && !serverSet()) throw new Error('Mózg AI nie jest gotowy');
     // krótki kontekst: ostatnie 3 wymiany, najwyżej ~1200 znaków
     if (convo.length > 80) convo = [...convo.slice(0, 2), ...convo.slice(-76)]; // początek rozmowy zostaje zawsze
-    let text = await generate([...conv(), { role: 'user', content: ask }], onText, { long: !!(ctx || opts.attach), creative: LONG_OK.test(userText) });
-    const quick = speed === 'fast'; // tryb szybki: bez dodatkowych poprawek (każda to kolejne liczenie)
-    if (!quick && ctx && text && copies(ctx.facts, text)) {
+    let text = await generate([...conv(), { role: 'user', content: ask }], onText, { long: !!(ctx || opts.attach), creative: LONG_OK.test(userText) || !!opts.ocr });
+    const quick = speed === 'fast' || (lite && !opts.ocr); // tryb szybki / zwykły: bez dodatkowych poprawek (każda to kolejne liczenie)
+    const canRetry = () => !quick && timeLeft() > 4000;   // poprawka tylko, gdy zmieści się w limicie czasu
+    if (canRetry() && ctx && text && copies(ctx.facts, text)) {
       const own = await generate([...conv(), { role: 'user', content: ask + '\n(Nie przepisuj – powiedz to prościej, swoimi słowami.)' }], onText, { long: true, temperature: 0.5 });
       if (own && !copies(ctx.facts, own)) text = own;
     }
-    if (!quick && text && /^(jak|co|kto|gdzie|kiedy|dlaczego|czemu|ile|napisz|opowiedz|podaj|wyja[sś]nij)/i.test(userText.trim()) && /nie jestem (pew|w stanie)|nie wiem,? jak|nie potrafi[eę]|nie umiem/i.test(text)) {
+    if (canRetry() && text && /^(jak|co|kto|gdzie|kiedy|dlaczego|czemu|ile|napisz|opowiedz|podaj|wyja[sś]nij)/i.test(userText.trim()) && /nie jestem (pew|w stanie)|nie wiem,? jak|nie potrafi[eę]|nie umiem/i.test(text)) {
       onText && onText('');
       const sure = await generate([...conv(), { role: 'user', content: ask + '\n(Odpowiedz konkretnie – znasz odpowiedź.)' }], onText, { temperature: 0.5, long: true, creative: LONG_OK.test(userText) });
       if (sure && !/nie jestem (pew|w stanie)|nie wiem,? jak|nie potrafi[eę]|nie umiem/i.test(sure)) text = sure;
     }
-    { const cap = /stolic\p{L}* (\p{L}+)/iu.exec(userText); if (text && cap && !/stolic/i.test(text)) { onText && onText(''); const t2 = await generate([{ role: 'user', content: ask + '\n(Odpowiedz jednym zdaniem, zaczynając od: „Stolicą ' + cap[1] + ' jest”.)' }], onText, { temperature: 0.3, short: true }); if (t2 && /stolic/i.test(t2)) text = t2; } }
+    { const cap = /stolic\p{L}* (\p{L}+)/iu.exec(userText); if (text && cap && canRetry() && !/stolic/i.test(text)) { onText && onText(''); const t2 = await generate([{ role: 'user', content: ask + '\n(Odpowiedz jednym zdaniem, zaczynając od: „Stolicą ' + cap[1] + ' jest”.)' }], onText, { temperature: 0.3, short: true }); if (t2 && /stolic/i.test(t2)) text = t2; } }
     const longMsg = words(userText).length >= 3; // krótkie wiadomości („Eli”, „ale co”) nie są sprawdzane pod kątem powtarzania
-    if (!text || (longMsg && echoes(userText, text))) {
+    if ((!text || (longMsg && echoes(userText, text))) && canRetry()) {
       // model powtórzył wiadomość albo nic nie powiedział – spróbuj jeszcze raz
       onText && onText('');
       const again = await generate([...conv(), { role: 'user', content: ask + '\n(Odpowiedz mi własnymi słowami.)' }], onText, { temperature: 0.55, long: !!ctx });
@@ -588,7 +605,8 @@ async function chatOnce(userText, onText, opts = {}) {
     }
     const topic = topicOf(userText);
     void topic; // (bez ponownego generowania – liczy się szybkość)
-    if (english(text)) {
+    if (english(text) && !canRetry()) text = ''; // brak czasu na poprawkę – aplikacja odpowie sama (po polsku)
+    else if (english(text)) {
       // model odpłynął na angielski – zapytaj jeszcze raz, prosząc o polski
       onText && onText('');
       const pl = await generate([...conv(), { role: 'user', content: ask + '\n(Odpowiedz po polsku.)' }], onText, { long: !!ctx });
@@ -597,7 +615,7 @@ async function chatOnce(userText, onText, opts = {}) {
     const prevs = convo.filter(m => m.role === 'assistant').slice(-3).map(m => m.content);
     const prev = prevs[prevs.length - 1];
     let fresh = dropRepeats(text, prevs);
-    if (!quick && fresh.length < 25 && prevs.length) {
+    if (canRetry() && fresh.length < 25 && prevs.length) {
       // całe zdanie już padło wcześniej – jedna krótka, szybka nowa próba
       onText && onText('');
       const again = await generate([...convo, { role: 'user', content: userText + '\n(Odpowiedz inaczej niż wcześniej.)' }], onText, { temperature: 0.55, short: true });

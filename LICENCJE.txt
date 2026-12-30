@@ -16,3 +16,5 @@ Zdjęcia w obrazach ze zdjęć: Wikimedia Commons – autor i licencja każdego 
 Postać 3D w rozmowie na żywo: model człowieka z MakeHuman / MPFB (https://static.makehumancommunity.org/mpfb.html), licencja CC0.
 Animacja postaci: TalkingHead, Mika Suominen (https://github.com/met4citizen/TalkingHead), licencja MIT
 (pełny tekst: vendor/talkinghead/LICENSE). Grafika 3D: three.js (https://threejs.org), licencja MIT (pełny tekst: vendor/talkinghead/LICENSE-three).
+
+Czytanie tekstu ze zdjęć: Tesseract OCR i tesseract.js (licencja Apache 2.0), polskie dane językowe tessdata (licencja Apache 2.0).

@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.57.0';
+  const APP_VERSION = '3.58.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -652,11 +652,40 @@
   }
 
   let memHint = null;
+  let sendT0 = 0; // moment wysłania wiadomości – od niego liczy się limit czasu odpowiedzi
   async function think(text, typing, att) {
     memHint = null;
     if (att) { // zdjęcie / film: opis z analizy obrazu trafia do Mózgu AI, który odpowiada własnymi słowami
       const llm = window.DziobLLM;
       lastSrc = 'basic';
+      // zdjęcie z tekstem (np. zadanie domowe): odczyt tekstu w telefonie + dokładne liczenie działań
+      if (att.kind === 'image' && att.url && window.DziobHomework) {
+        let ocr = null;
+        try {
+          waitNote = '📖 Czytam tekst ze zdjęcia…';
+          ocr = await DziobHomework.readText(att, p => { waitNote = `📖 Czytam tekst ze zdjęcia… ${p}%`; });
+        } catch (e) { console.warn('OCR:', e); ocr = null; }
+        waitNote = '';
+        const txt = ocr && ocr.text;
+        if (txt && (txt.match(/[\p{L}\d]/gu) || []).length >= 6) {
+          const calcs = DziobHomework.findMath(txt);
+          const quote = '📖 Odczytałem ze zdjęcia:\n' + txt.split('\n').slice(0, 12).map(l => '> ' + l).join('\n') + (txt.split('\n').length > 12 ? '\n> …' : '');
+          if (calcs.length && DziobHomework.onlyMath(txt)) {
+            lastSrc = 'basic';
+            return quote + '\n\n🧮 Rozwiązania:\n' + calcs.map(c => '• ' + (/→ x = /.test(c) ? c.replace(/→ x = (.+)$/, '→ **x = $1**') : c.replace(/= ([^=]+)$/, '= **$1**'))).join('\n');
+          }
+          if (llm && llm.ready && aiOn()) {
+            try {
+              const ask = text || 'Pomóż mi odrobić to zadanie.';
+              const out = await llm.chat(Brain.fixInput(ask), () => {}, { ocr: { text: txt.slice(0, 1500), calc: calcs.join('; ') }, noDeadline: true });
+              const sv = llm.lastServed(); lastCredit = sv && sv.cost ? sv.cost : 0;
+              const c = spellfix(cleanup(out));
+              if (c) { lastSrc = 'ai'; return quote + '\n\n' + c + (calcs.length ? '\n\n🧮 Sprawdzone kalkulatorem:\n' + calcs.map(x => '• ' + x).join('\n') : ''); }
+            } catch (e) { console.error(e); }
+          }
+          return quote + (calcs.length ? '\n\n🧮 Obliczenia:\n' + calcs.map(x => '• ' + x).join('\n') : '\n\nMózg AI jest teraz niedostępny, więc nie rozwiążę reszty zadania – ale tekst masz odczytany powyżej 🐦');
+        }
+      }
       if (llm && llm.ready && aiOn()) {
         try {
           const out = await llm.chat(Brain.fixInput(text || (att.kind === 'video' ? 'Co sądzisz o tym filmie?' : 'Co sądzisz o tym zdjęciu?')), () => {}, { attach: att.desc });
@@ -781,9 +810,12 @@
     if (llm && llm.ready && aiOn() && !TOOL.test(lower) && !/^[\d\s+\-*/().,^%x×:]+$/.test(lower)) {
       // bez gotowych odpowiedzi: każdą pisze Mózg AI; przed odpowiedzią DziobSi doinformowuje się w internecie
       let ctx = null;
-      if (chatMode() === 'essi' && window.DziobWiki && navigator.onLine !== false) { // tylko #EsSi+ ma dostęp do Wikipedii
+      // limit czasu: w trybie zwykłym/błyskawicznym bez szukania w internecie, w dokładnym najwyżej 2,5 s
+      const st = llm.settings ? llm.settings().srvModel : 'max';
+      if (chatMode() === 'essi' && window.DziobWiki && navigator.onLine !== false && st !== 'mini' && st !== 'szybki') { // tylko #EsSi+ ma dostęp do Wikipedii
         waitNote = '🌐 Sprawdzam w internecie…';
-        try { ctx = await DziobWiki.research(Brain.fixInput(text)); } catch (e) { ctx = null; }
+        const wikiMs = st === 'dokladny' ? 2500 : 20000;
+        try { ctx = await Promise.race([DziobWiki.research(Brain.fixInput(text)), new Promise(r => setTimeout(() => r(null), wikiMs))]); } catch (e) { ctx = null; }
         waitNote = '';
       }
       // odpowiedź pokazujemy CAŁĄ naraz (z płynnym wejściem), a w trakcie – kropki z licznikiem czasu
@@ -796,7 +828,7 @@
         b.innerHTML = v ? '<span class="live">' + esc(v) + '</span> <span class="typing"><i></i><i></i><i></i></span>' : '<span class="typing"><i></i><i></i><i></i></span> <span class="wait"></span>';
         if (v) { const bx = typing.parentElement; if (bx) bx.scrollTop = bx.scrollHeight; }
       } : () => {};
-      const ask = () => llm.chat(Brain.fixInput(modelText), live, { context: memHint ? null : ctx, hint: memHint });
+      const ask = () => llm.chat(Brain.fixInput(modelText), live, { context: memHint ? null : ctx, hint: memHint, t0: sendT0 || Date.now() });
       let out = '', err = null;
       try { out = await ask(); } catch (e) {
         console.error(e); err = e;
@@ -830,23 +862,23 @@
       if (clean && /^(a )?co (teraz )?(robisz|porabiasz)/.test(lower) && !/rozmawiam|pomagam|czatuj|odpowiadam|gadam|piszemy|piszę z/i.test(clean)) clean = 'Rozmawiam z Tobą! 🐦 ' + clean.replace(/^(dzi[eę]kuj[eę][^.!?]*[.!?]\s*)?(ja te[zż][^.!?]*[.!?]\s*)?/i, '').replace(/^(cze[sś][cć]|hej|siema)[!,.]?\s*/i, '').replace(/^ja te[zż] si[eę] dobrze bawi[eę]\.?\s*/i, '');
       // przepis: model czasem żartuje zamiast podać przepis
       if (clean && /^(jak (si[eę] )?(zrobi[cć]|ugotowa[cć]|upiec|usma[zż]y[cć]|przygotowa[cć])|przepis na)/.test(lower) && /przepis/.test(memHint || '') && clean.length < 80) {
-        try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(modelText), () => {}, { hint: memHint + ' Zacznij od słowa „Składniki:”.' }))); if (again && again.length > clean.length) clean = again; } catch (e) { /* zostaw */ }
+        if (!llm.timed()) try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(modelText), () => {}, { hint: memHint + ' Zacznij od słowa „Składniki:”.' }))); if (again && again.length > clean.length) clean = again; } catch (e) { /* zostaw */ }
       }
       // rada: odpowiedź bez rad („No to teraz już wiesz…”) – druga próba
       if (clean && /rad[eęy]/.test(memHint || '') && (/^no (to|w[lł]a[sś]nie)\b/i.test(clean) || clean.replace(/[^\p{L}]/gu, '').length < 40 || !/(spr[oó]buj|mo[zż]esz|warto|najlepiej|zr[oó]b|porozmawiaj|zacznij|pami[eę]taj|r[oó]b|powiedz|napisz|przeprosi|1\.|po pierwsze)/i.test(clean))) {
-        try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(modelText), () => {}, { hint: memHint + ' Zacznij od słów „Spróbuj tak:”.' }))); if (again && !/^no to\b/i.test(again)) clean = again; } catch (e) { /* zostaw */ }
+        if (!llm.timed()) try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(modelText), () => {}, { hint: memHint + ' Zacznij od słów „Spróbuj tak:”.' }))); if (again && !/^no to\b/i.test(again)) clean = again; } catch (e) { /* zostaw */ }
       }
       if (clean && /dobr[aą] nowin/.test(memHint || '') && !/gratul|brawo|super|[sś]wietn|ekstra|gratki|wow|wspania|ciesz/i.test(clean)) clean = (/urodzin/.test(lower) ? 'Wszystkiego najlepszego! 🎂🎉 ' : 'Gratulacje! 🎉 ') + clean;
       if (clean && /z[lł]y nastr[oó]j/.test(memHint || '')) clean = clean.replace(/(^|[.!?…]\s+)(no to |to )?dobrze, [zż]e[^.!?…]*[.!?…]\s*/gi, '$1').trim();
       if (clean && /polecenie/.test(memHint || '')) clean = clean.replace(/^ostatnio (bardzo )?(mi si[eę] podoba[lł]\p{L}*|czyta[lł]em|ogl[aą]da[lł]em|gra[lł]em( w)?)\s*/iu, 'Polecam ');
       // pytanie o wiedzę, a model się wykręca („Czy masz inne pytania?”, „Ale jak się masz?”) – druga próba
       if (clean && !memHint && /^(co|jak|dlaczego|czemu|ile|kto|gdzie|kiedy|czy|po co|z czego|sk[aą]d)\b/.test(lower) && /(czy masz (jakie[sś] )?inne pytani|porozmawia[cć] o czym[sś] innym|ale jak si[eę] (masz|czujesz)|jak si[eę] czujesz og[oó]lnie|o czym chcesz|nie wiem, o czym m[oó]wisz|czytam artyku[lł]|^.{0,60}\.\.\.$)/i.test(clean)) {
-        try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(modelText), () => {}, { hint: 'Odpowiedz rzeczowo i konkretnie na to pytanie w 1–3 zdaniach. Nie zadawaj pytań.' }))); if (again && !/czy masz (jakie[sś] )?inne pytani|ale jak si[eę] masz/i.test(again)) clean = again; } catch (e) { /* zostaw */ }
+        if (!llm.timed()) try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(modelText), () => {}, { hint: 'Odpowiedz rzeczowo i konkretnie na to pytanie w 1–3 zdaniach. Nie zadawaj pytań.' }))); if (again && !/czy masz (jakie[sś] )?inne pytani|ale jak si[eę] masz/i.test(again)) clean = again; } catch (e) { /* zostaw */ }
       }
       if (clean && /(?<!\p{L})(w[oó]dk|alkohol|piwo|piwa|wino|wina|rum|whisk|drink)(?!\p{L})/iu.test(clean) && !/(alkohol|piw|win|w[oó]dk)/i.test(lower)) clean = clean.split(/(?<=[.!?…])\s+/).filter(x => !/(?<!\p{L})(w[oó]dk|alkohol|piwo|piwa|wino|wina|rum|whisk|drink)(?!\p{L})/iu.test(x)).join(' ') || 'Tego nie polecę 🙂 Zapytaj mnie o coś innego!';
       // wiersz / rap / rymowanka bez wersów – druga próba
       if (clean && /(wiersz|rym|rap|piosenk|limeryk|bajk|histori|opowiadani|[zż]yczeni|list)/.test(lowerH) && /tekst/.test(memHint || '') && (!/\n/.test(clean) && /(wiersz|rym|rap|piosenk|limeryk)/.test(lowerH) || /czy (mo[zż]esz|m[oó]g[lł]by[sś])|podaj (tytu|przyk)|o czym chcesz|co ci si[eę] marzy/i.test(clean))) {
-        try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(modelText), () => {}, { hint: 'Napisz 4–6 krótkich rymowanych wersów, KAŻDY w nowej linii. Bez wstępu i bez komentarza.' }))); if (again && /\n/.test(again)) clean = again; } catch (e) { /* zostaw */ }
+        if (!llm.timed()) try { const again = spellfix(cleanup(await llm.chat(Brain.fixInput(modelText), () => {}, { hint: 'Napisz 4–6 krótkich rymowanych wersów, KAŻDY w nowej linii. Bez wstępu i bez komentarza.' }))); if (again && /\n/.test(again)) clean = again; } catch (e) { /* zostaw */ }
       }
       if (clean && /(wiersz|rym|rap|piosenk|limeryk)/.test(lower) && /tekst/.test(memHint || '') && !/\n/.test(clean)) clean = clean.replace(/([,.!?…])\s+(?=\p{Lu})/gu, '$1\n');
       // model nazywa użytkownika memem z wcześniejszej wiadomości („No dobra, skibidi!”)
@@ -906,7 +938,7 @@
     const typing = addBubble('model', '');
     typing.querySelector('.body').innerHTML = '<span class="typing"><i></i><i></i><i></i></span> <span class="wait"></span>';
     // licznik czasu w dymku (zanim pojawi się tekst) + przycisk ■ do przerwania czekania
-    const t0 = Date.now();
+    const t0 = Date.now(); sendT0 = t0;
     const tick = setInterval(() => {
       const w = typing.querySelector('.wait'); if (!w) return;
       const sec = Math.round((Date.now() - t0) / 1000);
@@ -1512,16 +1544,16 @@
   });
   renderMemory();
   /* model na serwerze i szybkość odpowiedzi */
-  const ACC = ['mini', 'szybki', 'dokladny'];
+  const ACC = ['mini', 'szybki', 'dokladny', 'max'];
   function renderSpeed() {
     const L = window.DziobLLM; if (!L || !L.settings) return;
     const st = L.settings(), cr = (L.info().credits || {});
     $('#accRange').value = String(Math.max(0, ACC.indexOf(st.srvModel)));
-    $('#accChip').textContent = { mini: '⚡ Błyskawiczny', szybki: '⚖️ Zwykły', dokladny: '🎯 Dokładny' }[st.srvModel];
+    $('#accChip').textContent = { mini: '⚡ Błyskawiczny', szybki: '⚖️ Zwykły', dokladny: '🎯 Dokładny', max: '🧠 Maksymalny' }[st.srvModel];
     document.querySelectorAll('.acc-labels span').forEach((e, k) => e.classList.toggle('on', ACC[k] === st.srvModel));
     document.querySelectorAll('#speedSeg button').forEach(b => b.classList.toggle('active', b.dataset.s === st.speed));
-    const missing = cr.models && !cr.models.includes(st.srvModel) && st.srvModel !== 'dokladny';
-    $('#speedInfo').textContent = ({ mini: 'Błyskawiczny: najszybszy, ale najprostsze odpowiedzi i więcej pomyłek. ', szybki: 'Zwykły (domyślny): szybki i wystarczająco mądry na co dzień. ', dokladny: 'Dokładny: najmądrzejszy, ale pisze ok. 3× wolniej. ' }[st.srvModel]) +
+    const missing = cr.models && !cr.models.includes(st.srvModel) && st.srvModel !== 'dokladny' && st.srvModel !== 'max';
+    $('#speedInfo').textContent = ({ mini: 'Błyskawiczny: odpowiedź w ok. 1,5 s – najprostsza i najkrótsza. ', szybki: 'Zwykły (domyślny): odpowiedź w mniej niż 2 s. ', dokladny: 'Dokładny: mądrzejszy model, odpowiedź w maks. 8 s. ', max: 'Maksymalny: najmądrzejszy, pełne odpowiedzi – bez limitu czasu. ' }[st.srvModel]) +
       ({ fast: 'Szybka: krótkie odpowiedzi, bez dodatkowych poprawek.', normal: 'Normalna: zwykła długość, z poprawkami błędów.', exact: 'Dokładna: dłuższe, pełniejsze odpowiedzi – trwa dłużej.' }[st.speed]) +
       (missing ? ' ⚠️ Serwer nie ma jeszcze tego modelu – odpowiada inny, najbliższy.' : '');
   }
