@@ -43,6 +43,7 @@ TIERS = {
 UPSTREAM = os.environ.get('UPSTREAM', 'http://127.0.0.1:8080')
 UPSTREAM_FAST = os.environ.get('UPSTREAM_FAST', '')  # model zwykły (1.5B); puste = główny
 UPSTREAM_VISION = os.environ.get('UPSTREAM_VISION', '')  # rozpoznawanie zdjęć; puste = brak
+UPSTREAM_BIG = os.environ.get('UPSTREAM_BIG', '')  # drugi, największy model (tryb maksymalny); puste = główny
 UPSTREAM_TINY = os.environ.get('UPSTREAM_TINY', '')  # model błyskawiczny (najmniejszy); puste = zwykły albo główny
 DB = os.environ.get('CREDITS_DB', '/var/lib/dziobsi/credits.db')
 PORT = int(os.environ.get('PORT', '8090'))
@@ -128,7 +129,7 @@ def info(device):
             'ads': tinfo('small'), 'ads_big': tinfo('big'), 'carry_over': False,
             'reset_in': seconds_to_midnight(), 'daily': True, 'people_basis': p['users_basis'],
             'slow': bool(total >= p['budget'] and not FIXED),
-            'models': ['dokladny', 'szybki'] + (['mini'] if UPSTREAM_TINY else []) + (['wzrok'] if UPSTREAM_VISION else [])}
+            'models': ['dokladny', 'szybki', 'mini'] + (['max'] if UPSTREAM_BIG else []) + (['wzrok'] if UPSTREAM_VISION else [])}
 
 
 def charge(device, cost):
@@ -231,6 +232,8 @@ class H(BaseHTTPRequestHandler):
         m = getattr(self, 'model', '')
         if m == 'wzrok':
             return UPSTREAM_VISION
+        if m == 'max':
+            return UPSTREAM_BIG or UPSTREAM
         if m == 'mini':
             return UPSTREAM_TINY or UPSTREAM_FAST or UPSTREAM
         if m == 'szybki':
@@ -328,7 +331,7 @@ class H(BaseHTTPRequestHandler):
         # odpowiedź nie dłuższa niż zostało kredytów
         try:
             req = json.loads(raw)
-            req['max_tokens'] = max(8, min(int(req.get('max_tokens') or 160), 160, st['left'] - PER_QUESTION if st['left'] > PER_QUESTION + 8 else 8))
+            req['max_tokens'] = max(8, min(int(req.get('max_tokens') or 160), 400 if str(req.get('model') or '') == 'max' else 160, st['left'] - PER_QUESTION if st['left'] > PER_QUESTION + 8 else 8))
             stream = bool(req.get('stream'))
             self.model = str(req.get('model') or '')
             if self.model == 'wzrok' and not UPSTREAM_VISION:

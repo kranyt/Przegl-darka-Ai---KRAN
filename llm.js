@@ -237,6 +237,12 @@ const SRV_MODELS = ['mini', 'szybki', 'dokladny', 'max'];
 // limit czasu na całą odpowiedź (od wysłania wiadomości): zwykły < 2 s, dokładny ≤ 8 s, maksymalny – bez limitu
 const BUDGET = { mini: 1400, szybki: 1750, dokladny: 7600, max: 0 };
 let curDeadline = 0; // 0 = bez limitu
+let curMinUntil = 0;  // własne minimum: do tej chwili DziobSi może dalej poprawiać i rozwijać odpowiedź
+// własny czas odpowiedzi (ustawiany w aplikacji): { min, max } w ms, 0 = automatycznie według trybu
+const TIME_KEY = 'dziobsi:time';
+let userTime = (() => { try { const t = JSON.parse(localStorage.getItem(TIME_KEY) || '{}'); return { min: +t.min || 0, max: +t.max || 0 }; } catch (e) { return { min: 0, max: 0 }; } })();
+const budget = () => userTime.max || BUDGET[srvModel];
+const patient = () => curMinUntil && Date.now() < curMinUntil - 1500; // jest jeszcze czas do minimum
 const timeLeft = () => (curDeadline ? curDeadline - Date.now() : Infinity);
 // koniec ostatniego pełnego zdania (do przycięcia odpowiedzi w limicie czasu)
 const lastSentence = t => { const m = t.match(/^[\s\S]*[.!?…](?=\s|$)/); return m && m[0].trim().length > 12 ? m[0].trim() : ''; };
@@ -248,7 +254,7 @@ async function viaServer(messages, maxTokens, opts = {}, timeoutMs = 40000, onTe
     const res = await fetch(server.url.replace(/\/+$/, '') + '/v1/chat/completions', {
       method: 'POST', signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', 'X-DziobSi-Device': deviceId, ...(server.key ? { Authorization: 'Bearer ' + server.key } : {}) },
-      body: JSON.stringify({ model: srvModel === 'dokladny' || srvModel === 'max' ? 'dziobsi' : srvModel, messages, max_tokens: maxTokens, temperature: opts.temperature || 0.3, top_p: 0.85, top_k: 30, min_p: 0.05,
+      body: JSON.stringify({ model: srvModel === 'dokladny' ? 'dziobsi' : srvModel, messages, max_tokens: maxTokens, temperature: opts.temperature || 0.3, top_p: 0.85, top_k: 30, min_p: 0.05,
         // bez kar frequency/presence – na serwerze rozbijały słowa („Kot y”); łagodna kara za powtórzenia wystarcza
         repeat_penalty: 1.1, repeat_last_n: 64, cache_prompt: true, stream: !!onText }),
     });
@@ -337,8 +343,9 @@ async function generate(turns, onText, opts = {}) {
   let maxTok = opts.short ? 40 : opts.creative ? 200 : (safe ? 56 : 72) + (opts.long ? 24 : 0);
   if (speed === 'fast') maxTok = Math.min(maxTok, opts.creative ? 110 : 50); // krócej = szybciej
   else if (speed === 'exact') maxTok = Math.min(160, maxTok + 56);          // dłużej i dokładniej
-  if (srvModel === 'max') maxTok = 160;                                       // maksymalny: pełna długość
-  else if (curDeadline) maxTok = Math.min(maxTok, srvModel === 'dokladny' ? 110 : 64);
+  if (srvModel === 'max') maxTok = Math.max(maxTok, 300);                    // maksymalny: pełna długość (największy model)
+  else if (curDeadline && !userTime.max) maxTok = Math.min(maxTok, { dokladny: 110, szybki: 56, mini: 36 }[srvModel] || 64); // test 3000 pytań: tyle mieści się w limicie
+  if (userTime.min >= 10000) maxTok = Math.max(maxTok, Math.min(srvModel === 'max' ? 400 : 160, Math.round(userTime.min / 1000) * (srvModel === 'szybki' || srvModel === 'mini' ? 20 : 8)));
   // bez modelu w telefonie zawsze pytamy serwer (przerwa po błędzie ma sens tylko, gdy jest zapas w telefonie)
   if (serverSet() && (useServer() || state !== 'ready')) {
     // na serwerze pamięć zawsze w instrukcji (jedna wiadomość systemowa pasuje do każdego szablonu rozmowy)
@@ -525,7 +532,9 @@ const api = {
     try { if (convo.length) localStorage.setItem(CONVO_KEY, JSON.stringify(convo)); else localStorage.removeItem(CONVO_KEY); } catch (e) { /* brak */ }
   },
 
-  timed: () => !!BUDGET[srvModel],
+  timed: () => !!budget() && !(userTime.min >= 10000),
+  getTime: () => ({ ...userTime }),
+  setTime(t) { userTime = { min: Math.max(0, +t.min || 0), max: Math.max(0, +t.max || 0) }; if (userTime.max && userTime.min > userTime.max) userTime.min = userTime.max; try { localStorage.setItem(TIME_KEY, JSON.stringify(userTime)); } catch (e) { /* brak */ } emit(); },
   canSee: () => serverSet() && !(credits && credits.models && !credits.models.includes('wzrok')),
   /* rozpoznawanie zdjęcia na serwerze: zwraca opis (po angielsku – model wizyjny pisze po angielsku) */
   async see(dataUrl) {
@@ -553,7 +562,8 @@ const api = {
       const keep = srvModel; srvModel = 'dokladny';
       try { return await api.chat(userText, onText, opts); } finally { srvModel = keep; }
     }
-    curDeadline = opts.noDeadline || !BUDGET[srvModel] ? 0 : (opts.t0 || Date.now()) + BUDGET[srvModel];
+    curDeadline = opts.noDeadline || !budget() ? 0 : (opts.t0 || Date.now()) + budget();
+    curMinUntil = userTime.min ? (opts.t0 || Date.now()) + userTime.min : 0;
     try { return await chatOnce(userText, onText, opts); } catch (e) {
       if (!crashed(e)) throw e;
       // silnik się wywrócił: uruchom go ponownie (za drugim razem w trybie oszczędnym) i spróbuj jeszcze raz
@@ -596,7 +606,7 @@ async function chatOnce(userText, onText, opts = {}) {
     // pamięć rozmowy: model ZAWSZE widzi pierwszą wymianę tego czatu (nie zapomina początku), krótką notkę ze środka
     // i ostatnie wymiany (więcej, gdy wiadomość nawiązuje do poprzednich)
     const cut = (m, n) => ({ role: m.role, content: m.content.length > n ? m.content.slice(0, n) + '…' : m.content });
-    const lite = srvModel === 'mini' || srvModel === 'szybki'; // krótki kontekst = szybszy start odpowiedzi
+    const lite = (srvModel === 'mini' || srvModel === 'szybki') && !patient(); // krótki kontekst = szybszy start odpowiedzi
     const conv = () => {
       if (!convo.length) return [];
       const tailN = safe || lite ? 2 : followUp ? (ctx ? 2 : 4) : 2;
@@ -620,7 +630,7 @@ async function chatOnce(userText, onText, opts = {}) {
       if (again && !REFUSE.test(again)) text = again;
     }
     const quick = speed === 'fast' || (lite && !opts.ocr && !opts.seen); // tryb szybki / zwykły: bez dodatkowych poprawek (każda to kolejne liczenie)
-    const canRetry = () => !quick && timeLeft() > 4000;   // poprawka tylko, gdy zmieści się w limicie czasu
+    const canRetry = () => (!quick || patient()) && timeLeft() > 4000;   // poprawka tylko, gdy zmieści się w limicie czasu
     if (canRetry() && ctx && text && copies(ctx.facts, text)) {
       const own = await generate([...conv(), { role: 'user', content: ask + '\n(Nie przepisuj – powiedz to prościej, swoimi słowami.)' }], onText, { long: true, temperature: 0.5 });
       if (own && !copies(ctx.facts, own)) text = own;

@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.59.0';
+  const APP_VERSION = '3.60.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -21,6 +21,8 @@
     dcode: { name: `@DCodeBsi/C-v${MB.dcode}` },
   };
   if (store.get('chatModel', null) === null) store.set('chatModel', store.get('useAI', true) ? 'essi' : 'kashi');
+  // 3.60: wszyscy zaczynają od domyślnych ustawień – model #EsSi i dokładność „Zwykły”
+  if (!store.get('defaults360', false)) { store.set('chatModel', 'essi'); try { localStorage.setItem('dziobsi:srvModel', 'szybki'); } catch (e) { /* brak */ } store.set('defaults360', true); }
   const chatMode = () => (MODELS[store.get('chatModel', 'essi')] ? store.get('chatModel', 'essi') : 'essi');
   const aiOn = () => chatMode() !== 'kashi';
   // pytanie o twórcę DziobSi
@@ -835,9 +837,11 @@
       let ctx = null;
       // limit czasu: w trybie zwykłym/błyskawicznym bez szukania w internecie, w dokładnym najwyżej 2,5 s
       const st = llm.settings ? llm.settings().srvModel : 'max';
-      if (chatMode() === 'essi' && window.DziobWiki && navigator.onLine !== false && st !== 'mini' && st !== 'szybki') { // tylko #EsSi+ ma dostęp do Wikipedii
+      const tm = llm.getTime ? llm.getTime() : { min: 0, max: 0 };
+      const roomy = tm.min >= 8000 || (tm.max === 0 && st === 'max') || tm.max >= 15000; // jest czas na szukanie
+      if (chatMode() === 'essi' && window.DziobWiki && navigator.onLine !== false && (roomy || (st !== 'mini' && st !== 'szybki' && !(tm.max && tm.max < 6000)))) { // tylko #EsSi+ ma dostęp do Wikipedii
         waitNote = '🌐 Sprawdzam w internecie…';
-        const wikiMs = st === 'dokladny' ? 2500 : 20000;
+        const wikiMs = roomy ? Math.min(20000, Math.max(4000, (tm.max || 40000) * 0.4)) : 2500;
         try { ctx = await Promise.race([DziobWiki.research(Brain.fixInput(text)), new Promise(r => setTimeout(() => r(null), wikiMs))]); } catch (e) { ctx = null; }
         waitNote = '';
       }
@@ -1576,10 +1580,24 @@
     document.querySelectorAll('.acc-labels span').forEach((e, k) => e.classList.toggle('on', ACC[k] === st.srvModel));
     document.querySelectorAll('#speedSeg button').forEach(b => b.classList.toggle('active', b.dataset.s === st.speed));
     const missing = cr.models && !cr.models.includes(st.srvModel) && st.srvModel !== 'dokladny' && st.srvModel !== 'max';
-    $('#speedInfo').textContent = ({ mini: 'Błyskawiczny: odpowiedź w ok. 1,5 s – najprostsza i najkrótsza. ', szybki: 'Zwykły (domyślny): odpowiedź w mniej niż 2 s. ', dokladny: 'Dokładny: mądrzejszy model, odpowiedź w maks. 8 s. ', max: 'Maksymalny: najmądrzejszy, pełne odpowiedzi – bez limitu czasu. ' }[st.srvModel]) +
+    const tm = L.getTime ? L.getTime() : { min: 0, max: 0 };
+    const fmtT = ms => ms >= 60000 ? (ms / 60000).toLocaleString('pl-PL') + ' min' : (ms / 1000).toLocaleString('pl-PL') + ' s';
+    if (document.activeElement !== $('#tMin')) setT('#tMin', '#tMinU', tm.min);
+    if (document.activeElement !== $('#tMax')) setT('#tMax', '#tMaxU', tm.max);
+    const own = tm.min || tm.max ? `⏱️ Twój czas: ${tm.min ? 'min. ' + fmtT(tm.min) : ''}${tm.min && tm.max ? ', ' : ''}${tm.max ? 'maks. ' + fmtT(tm.max) : ''}. ` : '';
+    $('#speedInfo').textContent = own + ({ mini: 'Błyskawiczny: odpowiedź w ok. 1,5 s – najkrótsza. ', szybki: 'Zwykły (domyślny): odpowiedź w mniej niż 2 s. ', dokladny: 'Dokładny: mądrzejszy model, odpowiedź w maks. 8 s. ', max: 'Maksymalny: największy model, pełne odpowiedzi – bez limitu czasu. ' }[st.srvModel]) +
       ({ fast: 'Szybka: krótkie odpowiedzi, bez dodatkowych poprawek.', normal: 'Normalna: zwykła długość, z poprawkami błędów.', exact: 'Dokładna: dłuższe, pełniejsze odpowiedzi – trwa dłużej.' }[st.speed]) +
       (missing ? ' ⚠️ Serwer nie ma jeszcze tego modelu – odpowiada inny, najbliższy.' : '');
   }
+  // własny czas odpowiedzi: minimum i maksimum w sekundach albo minutach (puste = automatycznie)
+  function setT(inp, unit, ms) {
+    if (!ms) { $(inp).value = ''; return; }
+    const min = ms >= 60000 && ms % 60000 === 0; $(unit).value = min ? 'min' : 's'; $(inp).value = String(ms / (min ? 60000 : 1000));
+  }
+  const readT = (inp, unit) => { const v = parseFloat(String($(inp).value).replace(',', '.')); return v > 0 ? Math.round(v * ($(unit).value === 'min' ? 60000 : 1000)) : 0; };
+  const saveT = () => { if (window.DziobLLM && DziobLLM.setTime) { DziobLLM.setTime({ min: readT('#tMin', '#tMinU'), max: readT('#tMax', '#tMaxU') }); renderSpeed(); } };
+  ['#tMin', '#tMax', '#tMinU', '#tMaxU'].forEach(id => $(id).addEventListener('change', saveT));
+  $('#tReset').addEventListener('click', () => { $('#tMin').value = ''; $('#tMax').value = ''; saveT(); });
   const accChip = $('#accChip'), accPanel = $('#accPanel');
   accChip.addEventListener('click', e => { e.stopPropagation(); accPanel.hidden = !accPanel.hidden; accChip.setAttribute('aria-expanded', String(!accPanel.hidden)); });
   document.addEventListener('click', e => { if (!accPanel.hidden && !accPanel.contains(e.target) && e.target !== accChip) { accPanel.hidden = true; accChip.setAttribute('aria-expanded', 'false'); } });

@@ -56,6 +56,16 @@
               <button data-s="exact">Dokładna</button>
             </div>
           </div>
+          <div class="setting time-set">
+            <span>Czas odpowiedzi <small class="muted">puste = automatycznie</small></span>
+            <div class="time-row">
+              <label>Min. <input id="tMin" type="number" min="0" step="any" inputmode="decimal" placeholder="auto"></label>
+              <select id="tMinU" aria-label="Jednostka minimum"><option value="s">s</option><option value="min">min</option></select>
+              <label>Maks. <input id="tMax" type="number" min="0" step="any" inputmode="decimal" placeholder="auto"></label>
+              <select id="tMaxU" aria-label="Jednostka maksimum"><option value="s">s</option><option value="min">min</option></select>
+              <button id="tReset" class="mini-btn" title="Automatycznie">↺</button>
+            </div>
+          </div>
           <p class="muted" id="speedInfo"></p>
   </div>
 
@@ -250,7 +260,7 @@
           <p class="muted">Samodzielne AI na telefon. 5 000 000 słów, tryb Code, działa bez internetu
             (z internetem potrafi jeszcze więcej).</p>
           <p class="muted"><a href="LICENCJE.txt" target="_blank" rel="noopener">Licencje</a></p>
-          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.59.0</b></div>
+          <div class="setting"><span>Wersja aplikacji</span><b id="appVersion">3.60.0</b></div>
         </div>
       </div>
     </section>

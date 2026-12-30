@@ -101,11 +101,23 @@ if [ "${EXTRA:-1}" = 1 ]; then
     log "Pobieram model zwykły (szybki)"
     FAST_FILE=$(get_model "Bielik-1.5B-v3.0-Instruct-Q4_K_M.gguf")
   fi
-  log "Pobieram model błyskawiczny (najszybszy)"
-  TINY_FILE=$(get_model "Bielik-1.5B-v3.0-Instruct-Q2_K.gguf Bielik-1.5B-v3.0-Instruct-Q3_K_S.gguf Bielik-1.5B-v3.0-Instruct-Q3_K_M.gguf")
-  [ "$TINY_FILE" = "$FILE" ] && TINY_FILE=""
+  # tryb błyskawiczny = model zwykły z krótszą odpowiedzią (najmocniej ściśnięty model pisał bełkot – test 3000 pytań)
+  systemctl disable --now dziobsi-mini 2>/dev/null || true; rm -f /etc/systemd/system/dziobsi-mini.service "$DIR"/models/Bielik-1.5B-v3.0-Instruct-Q2_K.gguf "$DIR"/models/Bielik-1.5B-v3.0-Instruct-Q3_K_S.gguf
 fi
-echo "   zwykły: $([ -n "$FAST_FILE" ] && echo tak || echo "główny") · błyskawiczny: $([ -n "$TINY_FILE" ] && echo tak || echo brak)"
+# drugi, największy model do trybu maksymalnego (bez limitu czasu) – tylko gdy jest dość RAM i miejsca na dysku
+BIG_FILE=""; BIG_PORT=8084
+FREE_MB=$(df --output=avail -m "$DIR" | tail -1)
+if [ "${BIG:-1}" = 1 ] && [ "${EXTRA:-1}" = 1 ]; then
+  BPICK=""
+  if [ "$RAM_MB" -ge 20000 ] && [ "$FREE_MB" -ge 9000 ]; then BPICK=$(hf_file Bielik-11B-v2.3-Instruct Q4_K_M)
+  elif [ "$RAM_MB" -ge 12000 ] && [ "$FREE_MB" -ge 6500 ]; then BPICK=$(hf_file Bielik-7B-Instruct-v0.1 Q4_K_M); fi
+  if [ -n "$BPICK" ]; then
+    log "Pobieram największy model (tryb maksymalny)"
+    BREPO=$(echo "$BPICK" | cut -d/ -f1-2); BIG_FILE=$(echo "$BPICK" | cut -d/ -f3-)
+    [ -s "$DIR/models/$BIG_FILE" ] || { curl -fL --retry 4 -o "$DIR/models/$BIG_FILE.part" "https://huggingface.co/$BREPO/resolve/main/$BIG_FILE" && mv -f "$DIR/models/$BIG_FILE.part" "$DIR/models/$BIG_FILE"; } || { rm -f "$DIR/models/$BIG_FILE.part"; BIG_FILE=""; }
+  fi
+fi
+echo "   zwykły: $([ -n "$FAST_FILE" ] && echo tak || echo "główny") · maksymalny: $([ -n "$BIG_FILE" ] && echo "osobny, największy model" || echo "główny model")"
 FAST_PORT=8081; TINY_PORT=8082; VISION_PORT=8083
 # rozpoznawanie zdjęć: mały model widzący obrazy (opisuje, co jest na zdjęciu) + jego „oko” (mmproj)
 VIS_FILE=""; VIS_PROJ=""
@@ -193,7 +205,11 @@ WantedBy=multi-user.target
 UNIT
 }
 [ -n "$FAST_FILE" ] && extra_unit dziobsi-fast "$FAST_FILE" $FAST_PORT dziobsi-szybki
-[ -n "$TINY_FILE" ] && extra_unit dziobsi-mini "$TINY_FILE" $TINY_PORT dziobsi-mini
+if [ -n "$BIG_FILE" ]; then
+  extra_unit dziobsi-max "$BIG_FILE" $BIG_PORT dziobsi-max
+  # jedna rozmowa naraz, dłuższe odpowiedzi
+  sed -i "s#-c \$(( 2048 \* SLOTS )) -np \$SLOTS -n 160#-c 4096 -np 1 -n 400#; s#-c [0-9]* -np [0-9]* -n 160#-c 4096 -np 1 -n 400#" /etc/systemd/system/dziobsi-max.service
+fi
 if [ -n "$VIS_FILE" ]; then
 cat > /etc/systemd/system/dziobsi-vision.service <<UNIT
 [Unit]
@@ -222,7 +238,7 @@ systemctl daemon-reload
 systemctl enable -q dziobsi
 systemctl restart dziobsi
 if [ -n "$FAST_FILE" ]; then systemctl enable -q dziobsi-fast; systemctl restart dziobsi-fast; else systemctl disable --now dziobsi-fast 2>/dev/null || true; fi
-if [ -n "$TINY_FILE" ]; then systemctl enable -q dziobsi-mini; systemctl restart dziobsi-mini; else systemctl disable --now dziobsi-mini 2>/dev/null || true; fi
+if [ -n "$BIG_FILE" ]; then systemctl enable -q dziobsi-max; systemctl restart dziobsi-max; else systemctl disable --now dziobsi-max 2>/dev/null || true; fi
 if [ -n "$VIS_FILE" ]; then systemctl enable -q dziobsi-vision; systemctl restart dziobsi-vision; else systemctl disable --now dziobsi-vision 2>/dev/null || true; fi
 
 KREDYTY_OPIS=$([ "$CREDITS_LIMIT" -gt 0 ] && echo "${CREDITS_LIMIT} na telefon dziennie" || echo "dzienne, dzielone automatycznie wg liczby osób (co ${CREDITS_STEP} os.), serwer wykorzystany min. w $(awk "BEGIN{print $CREDITS_TARGET*100}")%")
@@ -237,7 +253,7 @@ After=dziobsi.service
 
 [Service]
 User=dziobsi
-Environment=CREDITS_LIMIT=$CREDITS_LIMIT CREDITS_TARGET=$CREDITS_TARGET CREDITS_STEP=$CREDITS_STEP SLOTS=$SLOTS UPSTREAM=http://127.0.0.1:$PORT UPSTREAM_FAST=${FAST_FILE:+http://127.0.0.1:$FAST_PORT} UPSTREAM_TINY=${TINY_FILE:+http://127.0.0.1:$TINY_PORT} UPSTREAM_VISION=${VIS_FILE:+http://127.0.0.1:$VISION_PORT} CREDITS_DB=/var/lib/dziobsi/credits.db PORT=8090
+Environment=CREDITS_LIMIT=$CREDITS_LIMIT CREDITS_TARGET=$CREDITS_TARGET CREDITS_STEP=$CREDITS_STEP SLOTS=$SLOTS UPSTREAM=http://127.0.0.1:$PORT UPSTREAM_FAST=${FAST_FILE:+http://127.0.0.1:$FAST_PORT} UPSTREAM_BIG=${BIG_FILE:+http://127.0.0.1:$BIG_PORT} UPSTREAM_VISION=${VIS_FILE:+http://127.0.0.1:$VISION_PORT} CREDITS_DB=/var/lib/dziobsi/credits.db PORT=8090
 StateDirectory=dziobsi
 ExecStart=/usr/bin/python3 $DIR/credits.py
 Restart=always
@@ -351,7 +367,7 @@ printf '   odpowiedź: %s\n   czas: %.1f s · RAM Mózgu AI: %s MB\n' "$ANS" "$(
 cat <<DONE
 
 ✅ Gotowe! Serwer obsługuje wszystkich użytkowników DziobSi (${SLOTS} odpowiedzi naraz – przy tłoku nikt nie czeka w kolejce, odpowiedzi liczą się tylko trochę dłużej).
-   modele: dokładny$([ -n "$FAST_FILE" ] && echo ", zwykły")$([ -n "$TINY_FILE" ] && echo ", błyskawiczny")$([ -n "$VIS_FILE" ] && echo ", rozpoznawanie zdjęć") · kredyty: $KREDYTY_OPIS
+   modele: dokładny$([ -n "$FAST_FILE" ] && echo ", zwykły"), błyskawiczny$([ -n "$BIG_FILE" ] && echo ", maksymalny")$([ -n "$VIS_FILE" ] && echo ", rozpoznawanie zdjęć") · kredyty: $KREDYTY_OPIS
 Te dwie linijki wpisuje się RAZ do aplikacji (plik server-config.js) – użytkownicy nic nie ustawiają:
    adres:  $URL
    klucz:  $KEY
