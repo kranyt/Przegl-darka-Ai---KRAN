@@ -16,24 +16,24 @@ jobs:
       - name: Porównanie ustawień
         run: |
           U=/etc/systemd/system/dziobsi.service
-          MINI=$(grep -oP '(?<= -m )\S+' /etc/systemd/system/dziobsi-mini.service); FAST=$(grep -oP '(?<= -m )\S+' /etc/systemd/system/dziobsi-szybki.service 2>/dev/null || grep -oP '(?<= -m )\S+' /etc/systemd/system/dziobsi-fast.service)
-          echo "mini: $MINI · zwykły: $FAST"; ls /etc/systemd/system/dziobsi*
+          FAST=$(grep -oP '(?<= -m )\S+' /etc/systemd/system/dziobsi-szybki.service 2>/dev/null || grep -oP '(?<= -m )\S+' /etc/systemd/system/dziobsi-fast.service)
+          echo "zwykły: $FAST"; ls /etc/systemd/system/dziobsi*
           sudo cp $U /tmp/orig.service
           wait_up() { for i in $(seq 1 120); do curl -sf http://127.0.0.1:8080/health >/dev/null && return 0; sleep 2; done; sudo journalctl -u dziobsi -n 30 --no-pager; return 1; }
           run() { # $1 etykieta, $2 dodatkowe opcje
             sudo cp /tmp/orig.service $U
-            [ -n "$2" ] && sudo sed -i "s#--alias dziobsi\$#--alias dziobsi $2#" $U
-            grep -c -- "$2" $U >/dev/null; sudo systemctl daemon-reload; sudo systemctl restart dziobsi
+            if [ -n "$2" ]; then sudo sed -i "s#--alias dziobsi\$#--alias dziobsi $2#" $U; fi
+            sudo systemctl daemon-reload; sudo systemctl restart dziobsi
             wait_up || { echo "WYNIK [$1] nie wystartował"; return 0; }
             python3 tests/speed-train.py "$1" tests/pytania-3000.txt 0 150 dokladny=8080:110 | grep WYNIK
           }
-          python3 tests/speed-train.py zwykly-teraz tests/pytania-3000.txt 0 150 szybki=8081:64 | grep WYNIK
-          python3 tests/speed-train.py blyskawiczny-teraz tests/pytania-3000.txt 0 150 mini=8082:64 | grep WYNIK
+          /opt/dziobsi/llama-server --help 2>&1 | grep -i -A1 'spec\|draft' | head -60
           run dokladny-teraz ""
-          run dokladny-zgadywanie-mini "-md $MINI --draft-max 8 --draft-min 1 -cd 2048"
-          run dokladny-zgadywanie-zwykly "-md $FAST --draft-max 8 --draft-min 1 -cd 2048"
-          run dokladny-zgadywanie-mini-16 "-md $MINI --draft-max 16 --draft-min 2 --draft-p-min 0.6 -cd 2048"
+          run dokladny-zgadywanie-zwykly-8 "-md $FAST --spec-draft-n-max 8"
+          run dokladny-zgadywanie-zwykly-4 "-md $FAST --spec-draft-n-max 4"
+          run dokladny-ngram "--spec-ngram-mod-n-max 8"
   pytania:
+    if: github.event_name == 'workflow_dispatch'
     # 3000 pytań w 4 częściach naraz: szybkość i problemy z odpowiedziami każdego trybu
     runs-on: ubuntu-latest
     timeout-minutes: 300
