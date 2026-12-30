@@ -3,11 +3,15 @@
 import base64, json, subprocess, sys, time, urllib.request
 KEY = open('/etc/dziobsi/api-key').read().strip()
 URL = 'http://127.0.0.1/v1/chat/completions'
+OC = 'https://raw.githubusercontent.com/opencv/opencv/4.x/samples/data/'
+WM = 'https://commons.wikimedia.org/wiki/Special:FilePath/'
+# (nazwa, adres, słowa, po których poznajemy dobre rozpoznanie)
 IMGS = [
-    ('kot', 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Cat03.jpg/640px-Cat03.jpg'),
-    ('jabłko', 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Red_Apple.jpg/640px-Red_Apple.jpg'),
-    ('pies', 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/YellowLabradorLooking_new.jpg/640px-YellowLabradorLooking_new.jpg'),
-    ('rower', 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Left_side_of_Flying_Pigeon.jpg/640px-Left_side_of_Flying_Pigeon.jpg'),
+    ('owoce', OC + 'fruits.jpg', ['fruit', 'apple', 'orange', 'banana', 'grape']),
+    ('małpa', OC + 'baboon.jpg', ['monkey', 'baboon', 'mandrill', 'primate', 'ape']),
+    ('piłkarz', OC + 'messi5.jpg', ['soccer', 'football', 'ball', 'player']),
+    ('kot', WM + 'Cat03.jpg?width=500', ['cat', 'kitten']),
+    ('pies', WM + 'YellowLabradorLooking_new.jpg?width=500', ['dog', 'labrador', 'puppy']),
 ]
 def post(body, dev='telefon-test-wzrok'):
     req = urllib.request.Request(URL, data=json.dumps(body).encode(), headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + KEY, 'X-DziobSi-Device': dev})
@@ -16,9 +20,9 @@ def post(body, dev='telefon-test-wzrok'):
         d = json.loads(r.read())
     return d['choices'][0]['message']['content'].strip(), time.time() - t
 ok = 0
-for name, url in IMGS:
+for name, url, words in IMGS:
     try:
-        raw = subprocess.run(['curl', '-fsSL', '-A', 'DziobSi-test/1.0', url], capture_output=True, check=True).stdout
+        raw = subprocess.run(['curl', '-fsSL', '-A', 'DziobSiTest/1.0 (test aplikacji; github.com)', url], capture_output=True, check=True).stdout
         # jak w telefonie: zmniejszone do 512 px
         try: small = subprocess.run(['convert', '-', '-resize', '512x512>', '-quality', '80', 'jpg:-'], input=raw, capture_output=True).stdout or raw
         except FileNotFoundError: small = raw
@@ -35,7 +39,7 @@ for name, url in IMGS:
            '(Odpowiedz na moją wiadomość po polsku, na podstawie tego, co jest na zdjęciu – tak, jakbyś sam je widział. Nie wspominaj o opisie ani o rozpoznawaniu obrazu. Nie zmyślaj rzeczy, których nie ma w opisie.)')
     pl, t2 = post({'model': 'szybki', 'max_tokens': 96, 'temperature': 0.3, 'messages': [
         {'role': 'system', 'content': 'Jesteś DziobSi – miła polska sztuczna inteligencja. Piszesz tylko po polsku, krótko.'}, {'role': 'user', 'content': ask}]})
-    hit = {'kot': 'cat', 'jabłko': 'apple', 'pies': 'dog', 'rower': 'bicycle'}[name] in cap.lower() or (name == 'rower' and 'bike' in cap.lower())
+    hit = any(w in cap.lower() for w in words)
     ok += hit
     print(f'\n[{name}] {"✅" if hit else "❌"} rozpoznawanie {t1:.1f} s: {cap}\n   po polsku ({t2:.1f} s): {pl}')
 print(f'\nrozpoznane poprawnie: {ok}/{len(IMGS)}')
