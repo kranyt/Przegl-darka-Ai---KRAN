@@ -1,0 +1,48 @@
+name: Trening szybkości (3000 pytań)
+on:
+  workflow_dispatch:
+  push:
+    branches: [ccr-b750805c-pi5q7j]
+    paths: ['tests/speed-train.py', 'tests/pytania-3000.txt', '.github/workflows/speed-train.yml']
+jobs:
+  ustawienia:
+    # porównanie ustawień serwera na tych samych pytaniach: obecne vs. „zgadywanie” słów małym modelem (speculative decoding)
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalacja serwera
+        run: sudo HTTPS=0 VISION=0 bash scripts/vps/install.sh > /tmp/inst.log 2>&1 || { tail -50 /tmp/inst.log; exit 1; }; tail -5 /tmp/inst.log; sudo chmod 644 /etc/dziobsi/api-key
+      - name: Porównanie ustawień
+        run: |
+          U=/etc/systemd/system/dziobsi.service
+          MINI=$(grep -oP '(?<= -m )\S+' /etc/systemd/system/dziobsi-mini.service); FAST=$(grep -oP '(?<= -m )\S+' /etc/systemd/system/dziobsi-szybki.service 2>/dev/null || grep -oP '(?<= -m )\S+' /etc/systemd/system/dziobsi-fast.service)
+          echo "mini: $MINI · zwykły: $FAST"; ls /etc/systemd/system/dziobsi*
+          sudo cp $U /tmp/orig.service
+          wait_up() { for i in $(seq 1 120); do curl -sf http://127.0.0.1:8080/health >/dev/null && return 0; sleep 2; done; sudo journalctl -u dziobsi -n 30 --no-pager; return 1; }
+          run() { # $1 etykieta, $2 dodatkowe opcje
+            sudo cp /tmp/orig.service $U
+            [ -n "$2" ] && sudo sed -i "s#--alias dziobsi\$#--alias dziobsi $2#" $U
+            grep -c -- "$2" $U >/dev/null; sudo systemctl daemon-reload; sudo systemctl restart dziobsi
+            wait_up || { echo "WYNIK [$1] nie wystartował"; return 0; }
+            python3 tests/speed-train.py "$1" tests/pytania-3000.txt 0 150 dokladny=8080:110 | grep WYNIK
+          }
+          python3 tests/speed-train.py zwykly-teraz tests/pytania-3000.txt 0 150 szybki=8081:64 | grep WYNIK
+          python3 tests/speed-train.py blyskawiczny-teraz tests/pytania-3000.txt 0 150 mini=8082:64 | grep WYNIK
+          run dokladny-teraz ""
+          run dokladny-zgadywanie-mini "-md $MINI --draft-max 8 --draft-min 1 -cd 2048"
+          run dokladny-zgadywanie-zwykly "-md $FAST --draft-max 8 --draft-min 1 -cd 2048"
+          run dokladny-zgadywanie-mini-16 "-md $MINI --draft-max 16 --draft-min 2 --draft-p-min 0.6 -cd 2048"
+  pytania:
+    # 3000 pytań w 4 częściach naraz: szybkość i problemy z odpowiedziami każdego trybu
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix: { czesc: [0, 1, 2, 3] }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalacja serwera
+        run: sudo HTTPS=0 VISION=0 bash scripts/vps/install.sh > /tmp/inst.log 2>&1 || { tail -50 /tmp/inst.log; exit 1; }; tail -3 /tmp/inst.log; sudo chmod 644 /etc/dziobsi/api-key
+      - name: 750 pytań (błyskawiczny / zwykły / dokładny na zmianę)
+        run: python3 tests/speed-train.py czesc-${{ matrix.czesc }} tests/pytania-3000.txt $(( ${{ matrix.czesc }} * 750 )) 750 mini=8082:64 szybki=8081:64 dokladny=8080:110
