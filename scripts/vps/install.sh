@@ -110,7 +110,11 @@ FREE_MB=$(df --output=avail -m "$DIR" | tail -1)
 if [ "${BIG:-1}" = 1 ] && [ "${EXTRA:-1}" = 1 ]; then
   BPICK=""
   if [ "$RAM_MB" -ge 22000 ] && [ "$FREE_MB" -ge 9000 ]; then BPICK=$(hf_file Bielik-11B-v2.3-Instruct Q4_K_M)
-  elif [ "$RAM_MB" -ge 15000 ] && [ "$FREE_MB" -ge 6500 ]; then BPICK=$(hf_file Bielik-7B-Instruct-v0.1 Q4_K_M); fi
+  # test optymalizacji: 7B w Q3_K_M = ok. 1 GB mniej RAM niż Q4_K_M, ta sama szybkość, bez gorszych odpowiedzi w teście
+  elif [ "$RAM_MB" -ge 15000 ] && [ "$FREE_MB" -ge 6000 ]; then BPICK=$(hf_file Bielik-7B-Instruct-v0.1 Q4_K_S)
+  elif [ "$RAM_MB" -ge 11500 ] && [ "$FREE_MB" -ge 5000 ]; then BPICK=$(hf_file Bielik-7B-Instruct-v0.1 Q3_K_M); fi
+  # stare wersje dużego modelu (inne ściśnięcie) – usuwamy, żeby nie zajmowały dysku
+  for old in "$DIR"/models/bielik-7b-instruct-v0.1.*.gguf; do [ -e "$old" ] && [ "$(basename "$old")" != "$(basename "${BPICK:-x}")" ] && rm -f "$old"; done
   if [ -n "$BPICK" ]; then
     log "Pobieram największy model (tryb maksymalny)"
     BREPO=$(echo "$BPICK" | cut -d/ -f1-2); BIG_FILE=$(echo "$BPICK" | cut -d/ -f3-)
