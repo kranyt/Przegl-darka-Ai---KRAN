@@ -18,3 +18,5 @@ Animacja postaci: TalkingHead, Mika Suominen (https://github.com/met4citizen/Tal
 (pełny tekst: vendor/talkinghead/LICENSE). Grafika 3D: three.js (https://threejs.org), licencja MIT (pełny tekst: vendor/talkinghead/LICENSE-three).
 
 Czytanie tekstu ze zdjęć: Tesseract OCR i tesseract.js (licencja Apache 2.0), polskie dane językowe tessdata (licencja Apache 2.0).
+
+Słownik znaczeń (data/znaczenia/) – na podstawie polskiego Wikisłownika (pl.wiktionary.org), licencja CC BY-SA 4.0. Treść skrócona i uproszczona.

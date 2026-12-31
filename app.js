@@ -9,7 +9,7 @@
   };
   const fmt = n => n.toLocaleString('pl-PL');
 
-  const APP_VERSION = '3.60.0';
+  const APP_VERSION = '3.61.0';
   // build KAŻDEGO modelu osobno (ile razy zmieniał się jego kod) – z model-builds.js
   const MB = Object.assign({ kashi: 1, doks: 1, essi: 1, dlik: 1, tloku: 1, biok: 1, dcode: 1 }, window.DZIOBSI_MODEL_BUILDS || {});
   // modele DziobSi (wszystkie działają w aplikacji, bez cudzego AI)
@@ -825,6 +825,11 @@
     // działania liczy aplikacja sama (model językowy myli się w rachunkach)
     { const c = !/^\s*\d+\s*[!?.]*\s*$/.test(text) && Brain.calc(text); if (c) { lastSrc = 'basic'; return c; } }
     // krótkie wiadomości grzecznościowe i slang – pewna, naturalna odpowiedź od razu (model lubi tu zmyślać)
+    // „co znaczy X?” – znaczenie ze słownika (Wikisłownik), także dla odmian („co znaczy kotami”)
+    if (window.DziobSlowa) {
+      const m = /^(?:a |ej |hej |dziobsi,? )?(?:co (?:to )?(?:znaczy|oznacza)|jakie (?:jest )?znaczenie(?: ma)?|znaczenie|definicja|zdefiniuj|wyja[sś]nij (?:mi )?(?:s[lł]owo|co znaczy))(?: s[lł]ow[oa]| wyrazu?)? [„"']?([\p{L}-]{2,30})[”"']?\s*[?!.]*$/u.exec(lower.trim());
+      if (m && !SLANG[m[1]] && !slangFind(m[1])) { const e = await DziobSlowa.lookup(m[1]).catch(() => null); if (e) { lastSrc = 'basic'; return DziobSlowa.format(e); } }
+    }
     { const so = social(lower); if (so) { lastSrc = 'basic'; return so; } }
     // pewne fakty z bazy DziobSi (model małego rozmiaru często się w nich myli)
     for (const L of [lowerFix, lowerVoc]) if (L !== lower) { const so = social(L); if (so) { lastSrc = 'basic'; return so; } }
@@ -855,7 +860,10 @@
         b.innerHTML = v ? '<span class="live">' + esc(v) + '</span> <span class="typing"><i></i><i></i><i></i></span>' : '<span class="typing"><i></i><i></i><i></i></span> <span class="wait"></span>';
         if (v) { const bx = typing.parentElement; if (bx) bx.scrollTop = bx.scrollHeight; }
       } : () => {};
-      const ask = () => llm.chat(Brain.fixInput(modelText), live, { context: memHint ? null : ctx, hint: memHint, t0: sendT0 || Date.now() });
+      // znaczenia rzadszych słów z wiadomości – Mózg AI nie musi zgadywać, co znaczą
+      let words = [];
+      if (window.DziobSlowa) try { words = await Promise.race([DziobSlowa.explain(text), new Promise(r => setTimeout(() => r([]), 400))]); } catch (e) { words = []; }
+      const ask = () => llm.chat(Brain.fixInput(modelText), live, { context: memHint ? null : ctx, hint: memHint, t0: sendT0 || Date.now(), words });
       let out = '', err = null;
       try { out = await ask(); } catch (e) {
         console.error(e); err = e;
