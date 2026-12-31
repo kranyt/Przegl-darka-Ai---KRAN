@@ -1,0 +1,23 @@
+name: Słownik znaczeń (Wikisłownik)
+on:
+  workflow_dispatch:
+  push:
+    branches: [ccr-b750805c-pi5q7j]
+    paths: ['scripts/build-meanings.py', '.github/workflows/meanings.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pobranie Wikisłownika
+        run: curl -fsSL -A 'DziobSiBuild/1.0 (github.com)' -o /tmp/plwikt.xml.bz2 https://dumps.wikimedia.org/plwiktionary/latest/plwiktionary-latest-pages-articles.xml.bz2 && ls -la /tmp/plwikt.xml.bz2
+      - name: Budowa słownika znaczeń
+        run: python3 scripts/build-meanings.py /tmp/plwikt.xml.bz2 /tmp/znaczenia && tar -czf /tmp/znaczenia.tar.gz -C /tmp znaczenia && ls -la /tmp/znaczenia.tar.gz
+      - name: Wysłanie jako plik wydania
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release delete slownik-znaczen -y --cleanup-tag 2>/dev/null || true
+          gh release create slownik-znaczen /tmp/znaczenia.tar.gz --prerelease --title "Słownik znaczeń (Wikisłownik, CC BY-SA)" --notes "Dane do aplikacji – nie jest to wersja aplikacji." --target ${{ github.sha }}
