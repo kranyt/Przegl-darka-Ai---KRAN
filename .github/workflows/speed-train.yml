@@ -3,9 +3,10 @@ on:
   workflow_dispatch:
   push:
     branches: [ccr-b750805c-pi5q7j]
-    paths: ['tests/speed-train.py', 'tests/pytania-3000.txt', '.github/workflows/speed-train.yml']
+    paths: ['tests/opt-test.sh', 'tests/speed-train.py', 'tests/pytania-3000.txt', '.github/workflows/speed-train.yml']
 jobs:
   ustawienia:
+    if: github.event_name == 'workflow_dispatch'
     # porównanie ustawień serwera na tych samych pytaniach: obecne vs. „zgadywanie” słów małym modelem (speculative decoding)
     runs-on: ubuntu-latest
     timeout-minutes: 300
@@ -32,6 +33,17 @@ jobs:
           run dokladny-zgadywanie-zwykly-8 "-md $FAST --spec-draft-n-max 8"
           run dokladny-zgadywanie-zwykly-4 "-md $FAST --spec-draft-n-max 4"
           run dokladny-ngram "--spec-ngram-mod-n-max 8"
+  optymalizacja:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Miejsce na dysku
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h / | tail -1
+      - name: Instalacja serwera
+        run: sudo HTTPS=0 VISION=0 bash scripts/vps/install.sh > /tmp/inst.log 2>&1 || { tail -50 /tmp/inst.log; exit 1; }; tail -4 /tmp/inst.log; sudo chmod 644 /etc/dziobsi/api-key
+      - name: Kwantyzacje i ustawienia
+        run: bash tests/opt-test.sh
   pytania:
     if: github.event_name == 'workflow_dispatch'
     # 3000 pytań w 4 częściach naraz: szybkość i problemy z odpowiedziami każdego trybu
