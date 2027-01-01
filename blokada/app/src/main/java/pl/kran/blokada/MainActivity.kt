@@ -1,5 +1,6 @@
 package pl.kran.blokada
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
@@ -32,6 +33,8 @@ class MainActivity : Activity() {
     private var apps = emptyList<App>()
     private lateinit var content: View
     private lateinit var setup: View
+    private lateinit var setupText: TextView
+    private lateinit var setupButton: TextView
     private lateinit var status: TextView
     private lateinit var allButton: TextView
     private val adapter = AppsAdapter()
@@ -51,8 +54,13 @@ class MainActivity : Activity() {
         leftAt = null
         content.visibility = if (open) View.VISIBLE else View.INVISIBLE
         if (!open) startActivity(LockActivity.intent(this, packageName))
+        if (open && !askedForNotifications) {
+            askedForNotifications = true
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
+        }
+        LockService.start(this)
         refresh()
-        content.postDelayed(::refresh, 700) // system włącza usługę z małym opóźnieniem
+        content.postDelayed(::refresh, 700) // usługa startuje z małym opóźnieniem
     }
 
     override fun onStop() {
@@ -77,8 +85,14 @@ class MainActivity : Activity() {
         val on = LockService.instance != null
         val locked = Prefs.locked(this)
         val count = apps.count { it.pkg in locked }
-        setup.visibility = if (on) View.GONE else View.VISIBLE
-        status.text = if (on) "Działa · zablokowane aplikacje: $count" else "Blokada jest wyłączona"
+        val step = Permissions.next(this)
+        setup.visibility = if (step == null) View.GONE else View.VISIBLE
+        if (step != null) {
+            setupText.text = step.text + "\n\nGdy telefon nie pozwala: Informacje o aplikacji → ⋮ → " +
+                "Zezwól na ustawienia z ograniczeniami."
+            setupButton.text = step.button
+        }
+        status.text = if (on) "Działa w tle · zablokowane aplikacje: $count" else "Blokada jest wyłączona"
         allButton.text = if (allLocked()) "Odblokuj wszystkie" else "Zablokuj wszystkie"
         adapter.notifyDataSetChanged()
     }
@@ -100,11 +114,12 @@ class MainActivity : Activity() {
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(18), dp(16), dp(18), dp(18))
-                addView(text("Włącz „Blokada aplikacji” w ułatwieniach dostępu, w sekcji pobranych aplikacji.\n\n" +
-                    "Gdy telefon nie pozwala: Informacje o aplikacji → ⋮ → Zezwól na ustawienia z ograniczeniami.", 14f))
-                addView(GlassButton(context, "Włącz blokadę", 16f) {
-                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                }, lp(dp(48), 14))
+                setupText = text("", 14f)
+                addView(setupText)
+                setupButton = GlassButton(context, "", 16f) {
+                    Permissions.next(this@MainActivity)?.let { startActivity(it.intent) }
+                }
+                addView(setupButton, lp(dp(48), 14))
                 addView(GlassButton(context, "Informacje o aplikacji", 16f) {
                     startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
                 }, lp(dp(48), 10))
@@ -179,6 +194,7 @@ class MainActivity : Activity() {
 
     companion object {
         private var unlocked = false
+        private var askedForNotifications = false
         private var leftAt: Long? = null
 
         fun unlock() {

@@ -1,4 +1,3 @@
 <resources>
     <string name="app_name">Blokada aplikacji</string>
-    <string name="service_description">Sprawdza, jaka aplikacja jest na ekranie, i prosi o PIN lub odcisk palca przed otwarciem zablokowanej. Nie czyta treści ekranu i niczego nie wysyła.</string>
 </resources>
