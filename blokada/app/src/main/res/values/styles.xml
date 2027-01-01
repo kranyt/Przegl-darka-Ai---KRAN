@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.Blokada" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorAccent">#7FC4FF</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+    </style>
+    <color name="bg">#0B1030</color>
+</resources>
