@@ -145,6 +145,28 @@ QUOTA=$(( CORES * 90 ))
 
 log "Tworzę klucz aplikacji i użytkownika usługi"
 id dziobsi >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin dziobsi
+# telefony jako dodatkowe serwery: łączą się tunelem SSH na konto bez powłoki, które pozwala TYLKO wystawić jeden port na 127.0.0.1
+id dziobsi-tel >/dev/null 2>&1 || useradd --create-home --shell /usr/sbin/nologin dziobsi-tel
+install -d -m 700 -o dziobsi-tel -g dziobsi-tel /home/dziobsi-tel/.ssh
+touch /home/dziobsi-tel/.ssh/authorized_keys; chown dziobsi-tel:dziobsi-tel /home/dziobsi-tel/.ssh/authorized_keys; chmod 600 /home/dziobsi-tel/.ssh/authorized_keys
+cat > /usr/local/bin/dziobsi-telefon <<'TEL'
+#!/usr/bin/env bash
+# dziobsi-telefon zwykly|blyskawiczny 'ssh-ed25519 AAAA… nazwa'   – dodaje telefon
+# dziobsi-telefon usun zwykly|blyskawiczny                          – odłącza telefon
+# dziobsi-telefon stan                                              – czy telefony są połączone i jak szybkie
+set -e
+F=/home/dziobsi-tel/.ssh/authorized_keys
+port() { case "$1" in zwykly) echo 9101;; blyskawiczny) echo 9102;; *) echo "rola: zwykly albo blyskawiczny" >&2; exit 1;; esac; }
+case "${1:-stan}" in
+  stan) curl -s http://127.0.0.1:8090/phones; echo;;
+  usun) P=$(port "$2"); sed -i "/permitlisten=\"127.0.0.1:$P\"/d" $F; echo "Odłączono telefon ($2).";;
+  *) P=$(port "$1"); K="${2:-}"; echo "$K" | grep -qE '^ssh-(ed25519|rsa) [A-Za-z0-9+/=]+' || { echo "Wklej klucz z telefonu (zaczyna się od ssh-ed25519)"; exit 1; }
+     sed -i "/permitlisten=\"127.0.0.1:$P\"/d" $F
+     echo "restrict,port-forwarding,permitlisten=\"127.0.0.1:$P\",command=\"/usr/sbin/nologin\" $K" >> $F
+     echo "✅ Dodano telefon jako serwer: $1 (port $P). Na telefonie uruchom: bash ~/dziobsi-start.sh";;
+esac
+TEL
+chmod 755 /usr/local/bin/dziobsi-telefon
 mkdir -p /etc/dziobsi
 [ -s /etc/dziobsi/api-key ] || openssl rand -hex 20 > /etc/dziobsi/api-key
 chown -R dziobsi: /etc/dziobsi "$DIR"; chmod 600 /etc/dziobsi/api-key
@@ -257,7 +279,7 @@ After=dziobsi.service
 
 [Service]
 User=dziobsi
-Environment=CREDITS_LIMIT=$CREDITS_LIMIT CREDITS_TARGET=$CREDITS_TARGET CREDITS_STEP=$CREDITS_STEP SLOTS=$SLOTS UPSTREAM=http://127.0.0.1:$PORT UPSTREAM_FAST=${FAST_FILE:+http://127.0.0.1:$FAST_PORT} UPSTREAM_BIG=${BIG_FILE:+http://127.0.0.1:$BIG_PORT} UPSTREAM_VISION=${VIS_FILE:+http://127.0.0.1:$VISION_PORT} CREDITS_DB=/var/lib/dziobsi/credits.db PORT=8090
+Environment=CREDITS_LIMIT=$CREDITS_LIMIT CREDITS_TARGET=$CREDITS_TARGET CREDITS_STEP=$CREDITS_STEP SLOTS=$SLOTS UPSTREAM=http://127.0.0.1:$PORT UPSTREAM_FAST=${FAST_FILE:+http://127.0.0.1:$FAST_PORT} UPSTREAM_BIG=${BIG_FILE:+http://127.0.0.1:$BIG_PORT} UPSTREAM_VISION=${VIS_FILE:+http://127.0.0.1:$VISION_PORT} CREDITS_DB=/var/lib/dziobsi/credits.db PORT=8090 PHONES=szybki=http://127.0.0.1:9101,mini=http://127.0.0.1:9102
 StateDirectory=dziobsi
 ExecStart=/usr/bin/python3 $DIR/credits.py
 Restart=always

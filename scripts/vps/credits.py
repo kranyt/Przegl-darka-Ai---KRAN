@@ -45,6 +45,10 @@ UPSTREAM_FAST = os.environ.get('UPSTREAM_FAST', '')  # model zwykły (1.5B); pus
 UPSTREAM_VISION = os.environ.get('UPSTREAM_VISION', '')  # rozpoznawanie zdjęć; puste = brak
 UPSTREAM_BIG = os.environ.get('UPSTREAM_BIG', '')  # drugi, największy model (tryb maksymalny); puste = główny
 UPSTREAM_TINY = os.environ.get('UPSTREAM_TINY', '')  # model błyskawiczny (najmniejszy); puste = zwykły albo główny
+# telefony jako dodatkowe serwery (łączą się tunelem SSH): PHONES="szybki=http://127.0.0.1:9101,mini=http://127.0.0.1:9102"
+PHONES = {k.strip(): v.strip() for k, v in (x.split('=', 1) for x in os.environ.get('PHONES', '').split(',') if '=' in x)}
+PHONE_MIN_TPS = float(os.environ.get('PHONE_MIN_TPS', '12'))  # wolniejszy telefon nie dostaje pytań (nie zdążyłby w limicie czasu)
+PHONE_SLOTS = int(os.environ.get('PHONE_SLOTS', '1'))          # ile pytań naraz na jeden telefon
 DB = os.environ.get('CREDITS_DB', '/var/lib/dziobsi/credits.db')
 PORT = int(os.environ.get('PORT', '8090'))
 
@@ -184,6 +188,39 @@ def learn_speed(out):
             db.commit()
 
 
+# ---- telefony: stan (połączony?, szybkość, zajęty?) sprawdzany w tle
+phone = {u: {'ok': False, 'tps': None, 'busy': 0, 'bench': 0} for u in PHONES.values()}
+def phone_usable(u):
+    st = phone.get(u)
+    return bool(st and st['ok'] and st['busy'] < PHONE_SLOTS and (st['tps'] or 0) >= PHONE_MIN_TPS)
+def phone_tps(u, tps):
+    st = phone.get(u)
+    if st and 0.2 < (tps or 0) < 500:
+        st['tps'] = tps if st['tps'] is None else st['tps'] * 0.8 + tps * 0.2
+def phone_watch():
+    while True:
+        for u, st in phone.items():
+            try:
+                with urllib.request.urlopen(u + '/health', timeout=3) as r:
+                    ok = r.status == 200
+            except Exception:
+                ok = False
+            if ok and not st['ok']:
+                st['bench'] = 0  # dopiero się połączył – zmierz szybkość
+            st['ok'] = ok
+            if ok and st['busy'] == 0 and time.time() - st['bench'] > 600:
+                # krótki pomiar szybkości (bez użytkownika) co 10 min
+                st['bench'] = time.time()
+                try:
+                    body = json.dumps({'messages': [{'role': 'user', 'content': 'Opowiedz krótko, czym jest tęcza.'}], 'max_tokens': 32, 'temperature': 0.3}).encode()
+                    q = urllib.request.Request(u + '/v1/chat/completions', data=body, method='POST', headers={'Content-Type': 'application/json'})
+                    with urllib.request.urlopen(q, timeout=120) as r:
+                        phone_tps(u, (json.loads(r.read()).get('timings') or {}).get('predicted_per_second'))
+                except Exception:
+                    st['ok'] = False
+        time.sleep(15)
+
+
 def cleanup():
     with lock:
         old = today(time.time() - 40 * 86400)
@@ -218,15 +255,57 @@ class H(BaseHTTPRequestHandler):
         if self.path.startswith('/credits'):
             d = self.device()
             return self.send(200, info(d)) if d else self.send(400, {'error': 'brak identyfikatora telefonu'})
+        if self.path == '/phones':  # tylko lokalnie (nginx tego nie udostępnia): stan telefonów-serwerów
+            return self.send(200, {r: {'połączony': phone[u]['ok'], 'tokeny_na_s': round(phone[u]['tps'] or 0, 1), 'zajęty': phone[u]['busy'],
+                                       'dostaje_pytania': phone_usable(u) or (phone[u]['ok'] and phone[u]['busy'] >= PHONE_SLOTS)} for r, u in PHONES.items()})
         if self.path == '/health':
             return self.send(200, {'status': 'ok'})
         self.send(404, {'error': 'nie ma'})
 
     def ask(self, raw):
-        up = urllib.request.Request(self.upstream() + '/v1/chat/completions', data=raw, method='POST',
-                                    headers={'Content-Type': 'application/json', 'Authorization': self.headers.get('Authorization', '')})
-        with urllib.request.urlopen(up, timeout=300) as r:
-            return json.loads(r.read())
+        u, r = self.open_up(raw)
+        out = {}
+        try:
+            with r:
+                out = json.loads(r.read())
+            return out
+        finally:
+            self.done_up(u, out.get('timings'))
+
+    def upstreams(self):
+        """kolejność serwerów dla tego pytania: najpierw wolny i dość szybki telefon, potem VPS"""
+        m = getattr(self, 'model', '')
+        order = {'szybki': ['szybki'], 'mini': ['mini', 'szybki']}.get(m, [])
+        out = [PHONES[r] for r in order if r in PHONES and phone_usable(PHONES[r])]
+        return out + [self.upstream()]
+
+    def open_up(self, raw):
+        """połączenie z pierwszym działającym serwerem (telefon się rozłączył → od razu VPS)"""
+        last = None
+        for u in self.upstreams():
+            if u in phone:
+                with lock:  # rezerwacja telefonu (dwa pytania naraz nie trafią na jeden telefon)
+                    if not phone_usable(u): continue
+                    phone[u]['busy'] += 1
+            req = urllib.request.Request(u + '/v1/chat/completions', data=raw, method='POST',
+                                         headers={'Content-Type': 'application/json', 'Authorization': self.headers.get('Authorization', '')})
+            try:
+                r = urllib.request.urlopen(req, timeout=300 if u not in phone else 20)
+                return u, r
+            except urllib.error.HTTPError as e:
+                if u in phone: phone[u]['ok'] = False; phone[u]['busy'] -= 1; last = e; continue
+                raise
+            except Exception as e:
+                if u in phone: phone[u]['ok'] = False; phone[u]['busy'] -= 1
+                last = e
+        raise last or Exception('brak serwera')
+
+    def done_up(self, u, timings):
+        if u in phone:
+            phone[u]['busy'] = max(0, phone[u]['busy'] - 1)
+            phone_tps(u, (timings or {}).get('predicted_per_second'))
+        elif timings:
+            learn_speed({'timings': timings})
 
     def upstream(self):
         m = getattr(self, 'model', '')
@@ -242,10 +321,8 @@ class H(BaseHTTPRequestHandler):
 
     def relay(self, d, raw):
         """odpowiedź na bieżąco (strumień): pierwsze słowa po ~1 s zamiast czekania na całość"""
-        up = urllib.request.Request(self.upstream() + '/v1/chat/completions', data=raw, method='POST',
-                                    headers={'Content-Type': 'application/json', 'Authorization': self.headers.get('Authorization', '')})
         try:
-            r = urllib.request.urlopen(up, timeout=300)
+            u, r = self.open_up(raw)
         except urllib.error.HTTPError as e:
             return self.send(e.code, {'error': 'model: błąd ' + str(e.code)})
         except Exception:
@@ -286,10 +363,9 @@ class H(BaseHTTPRequestHandler):
                             alive = False  # telefon się rozłączył – liczymy to, co policzył model
         except Exception:
             pass
+        self.done_up(u, timings)
         cost = int((usage or {}).get('completion_tokens') or pieces) + PER_QUESTION
         charge(d, cost)
-        if timings:
-            learn_speed({'timings': timings})
         if alive:
             try:
                 self.wfile.write(b'data: ' + json.dumps({'dziobsi': {**info(d), 'cost': cost}}, ensure_ascii=False).encode() + b'\n\ndata: [DONE]\n\n')
@@ -354,7 +430,6 @@ class H(BaseHTTPRequestHandler):
             return self.send(502, {'error': 'model nie odpowiada'})
         cost = int((out.get('usage') or {}).get('completion_tokens') or 0) + PER_QUESTION
         charge(d, cost)
-        learn_speed(out)
         out.pop('timings', None)
         out['dziobsi'] = {**info(d), 'cost': cost}
         self.send(200, out)
@@ -362,4 +437,6 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == '__main__':
     cleanup()
+    if phone:
+        threading.Thread(target=phone_watch, daemon=True).start()
     ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()
